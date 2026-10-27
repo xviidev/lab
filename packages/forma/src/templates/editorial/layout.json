@@ -1,0 +1,72 @@
+{
+  "layers": [
+    {
+      "id": "background",
+      "nodes": [
+        {
+          "id": "paper",
+          "type": "Rect",
+          "attrs": {
+            "width": 1080,
+            "height": 1350,
+            "fill": { "bind": "page.backgroundColor" }
+          }
+        }
+      ]
+    },
+    {
+      "id": "photo",
+      "nodes": [
+        {
+          "id": "photo",
+          "type": "Image",
+          "visibleWhen": "page.image",
+          "image": { "bind": "page.image" },
+          "attrs": { "x": 64, "y": 330, "width": 952, "height": 760 }
+        }
+      ]
+    },
+    {
+      "id": "title",
+      "nodes": [
+        {
+          "id": "title",
+          "type": "Text",
+          "text": { "bind": "page.title" },
+          "attrs": {
+            "x": 64,
+            "y": 80,
+            "width": 952,
+            "height": 220,
+            "fontFamily": "Figtree",
+            "fontSize": 64,
+            "fontStyle": "600",
+            "fill": { "bind": "page.highlightColor" },
+            "wrap": "word"
+          }
+        }
+      ]
+    },
+    {
+      "id": "caption",
+      "nodes": [
+        {
+          "id": "caption",
+          "type": "Text",
+          "text": { "bind": "templateValues.caption" },
+          "attrs": {
+            "x": 64,
+            "y": 1140,
+            "width": 952,
+            "height": 150,
+            "fontFamily": "Figtree",
+            "fontSize": 28,
+            "lineHeight": 1.4,
+            "fill": { "bind": "page.highlightColor" },
+            "wrap": "word"
+          }
+        }
+      ]
+    }
+  ]
+}

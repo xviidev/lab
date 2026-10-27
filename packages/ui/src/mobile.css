@@ -1,0 +1,97 @@
+/* Spark layout contracts. Visual defaults belong to shadcn primitives. */
+.magic-page { min-height: 100dvh; background: var(--background); }
+:is(.magic-page, .spark-sheet) [hidden] { display: none !important; }
+.spark-editor-stack, .workflow-stage { display: flex; min-width: 0; flex-direction: column; gap: 16px; }
+.spark-panel { min-width: 0; }
+.spark-panel .spark-panel-body { gap: 20px; }
+.spark-panel-heading h3 { font: inherit; }
+.spark-help { font-size: 12px; line-height: 1.6; color: var(--muted-foreground); }
+.spark-row-group { display: flex; flex-direction: column; width: 100%; }
+.spark-action-row[data-slot="button"] { width: 100%; min-height: 64px; height: auto; padding: 12px 8px; gap: 12px; white-space: normal; text-align: left; justify-content: flex-start; }
+.spark-action-row:not(:last-child) { border-bottom: 1px solid var(--border); }
+.spark-row-icon { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border-radius: var(--radius-md); background: var(--muted); color: var(--muted-foreground); overflow: hidden; }
+.spark-row-icon svg { width: 20px; height: 20px; }
+.spark-row-icon img { width: 100%; height: 100%; object-fit: contain; }
+.spark-row-copy { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 4px; }
+.spark-row-label { font-size: 12px; color: var(--muted-foreground); font-weight: 400; }
+.spark-row-value { font-size: 14px; color: var(--foreground); font-weight: 500; line-height: 1.5; }
+.spark-action-row > svg:last-child { color: var(--muted-foreground); margin-left: auto; }
+.spark-row-action .spark-row-label { font-size: 14px; font-weight: 500; color: var(--foreground); }
+.spark-row-action .spark-row-value { font-size: 12px; font-weight: 400; color: var(--muted-foreground); }
+.spark-option-field { min-width: 0; gap: 12px; }
+.spark-options[data-slot="toggle-group"] { width: 100%; gap: 8px; }
+.spark-options-chips { flex-wrap: wrap; }
+.spark-options .spark-option { min-height: 40px; height: auto; padding: 8px 12px; white-space: normal; }
+.spark-option-label { display: flex; flex-direction: column; align-items: center; gap: 4px; line-height: 1.4; }
+.spark-option-label small { font-size: 12px; font-weight: 400; color: var(--muted-foreground); }
+.spark-options-ratios { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(40px, 1fr)); }
+.spark-options-ratios .spark-option { flex-direction: column; gap: 8px; padding: 12px 3px; min-height: 84px; font-size: 12px; }
+.spark-ratio-wrap { display: grid; height: 32px; width: 100%; place-items: center; }
+.spark-ratio { display: block; max-height: 32px; border: 1.5px solid currentColor; border-radius: var(--radius-sm); opacity: .7; }
+.spark-options-swatches { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.spark-options-swatches .spark-option { justify-content: flex-start; gap: 10px; padding: 12px; }
+/* White/checkerboard describe output backgrounds, not UI colors. */
+.spark-swatch { width: 26px; height: 26px; border-radius: var(--radius-sm); background: white; border: 1px solid var(--border); flex-shrink: 0; }
+.spark-swatch-transparent { background: repeating-conic-gradient(var(--border) 0 25%, white 0 50%) 50% / 10px 10px; }
+.spark-options-photos { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px !important; }
+.spark-options-photos .spark-option { flex-direction: column; align-items: stretch; gap: 12px; padding: 6px 6px 12px; }
+.spark-option-photo { display: block; position: relative; aspect-ratio: 16/9; width: 100%; border-radius: var(--radius-sm); overflow: hidden; }
+.spark-option-photo img { width: 100%; height: 100%; object-fit: contain; }
+.spark-photo-selected { display: none; position: absolute; top: 8px; right: 8px; border-radius: 50%; width: 24px; height: 24px; background: var(--primary); color: var(--primary-foreground); align-items: center; justify-content: center; }
+.spark-option[data-pressed] .spark-photo-selected { display: flex; }
+.spark-photo-selected svg { width: 14px; height: 14px; }
+.spark-options-photos .spark-option-label { align-items: flex-start; padding: 0 6px; }
+.spark-text-field { gap: 8px; }
+.spark-text-field [data-slot="textarea"] { resize: vertical; }
+.spark-section-caption { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--muted-foreground); }
+.spark-media-tray { display: flex; flex-direction: column; gap: 12px; }
+.spark-media-filmstrip { display: flex; align-items: flex-start; gap: 12px; overflow-x: auto; padding: 2px 1px 8px; }
+.spark-media-tile { width: 116px; flex-shrink: 0; display: flex; flex-direction: column; gap: 8px; }
+.spark-media-image[data-slot="button"] { padding: 0; height: 124px; width: 116px; position: relative; background: var(--muted); overflow: hidden; }
+.spark-media-image > img { width: 100%; height: 100%; object-fit: contain; }
+.spark-media-image [data-slot="badge"] { position: absolute; top: 6px; left: 6px; }
+.spark-media-more { position: absolute; bottom: 6px; right: 6px; border-radius: var(--radius-sm); background: var(--card); padding: 4px; width: 24px !important; height: 24px !important; }
+.spark-media-label { font-size: 12px; color: var(--muted-foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spark-media-add[data-slot="button"] { flex-direction: column; flex-shrink: 0; height: 124px; width: 80px; border-style: dashed; gap: 8px; }
+.spark-media-inspector { height: 190px; max-width: 100%; border-radius: var(--radius-lg); object-fit: contain; background: var(--muted); }
+.spark-media-empty[data-slot="empty"] { border: 1px dashed var(--border); }
+.spark-model-upload { border-radius: var(--radius-lg); overflow: hidden; }
+.spark-model-upload[data-dragging] { outline: 2px solid var(--ring); }
+.spark-model-upload-preview { height: 230px; width: 100%; object-fit: contain; background: var(--muted); border-radius: var(--radius-lg); margin-bottom: 12px; }
+.spark-counter-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.spark-product-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.spark-product-option:is([data-slot="button"], [data-slot="selection-card"]) { display: flex; flex-direction: column; align-items: stretch; gap: 8px; height: auto; padding: 0; white-space: normal; text-align: left; overflow: hidden; }
+.spark-product-image { position: relative; display: block; width: 100%; aspect-ratio: 1; background: var(--muted); overflow: hidden; }
+.spark-product-image img { width: 100%; height: 100%; object-fit: contain; }
+.spark-product-image svg { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 50%; padding: 4px; background: var(--primary); color: var(--primary-foreground); }
+.spark-product-caption { display: flex; flex-direction: column; gap: 4px; padding: 0 8px 8px; }
+.spark-product-caption small { font-size: 11px; font-weight: 400; color: var(--muted-foreground); }
+.spark-product-caption strong { font-size: 12px; font-weight: 500; line-height: 1.4; }
+.spark-product-caption > span { font-size: 12px; font-weight: 400; }
+.spark-picker-filters .spark-options-chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
+.spark-picker-filters .spark-option { white-space: nowrap; }
+.spark-outfit-list { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-xl); overflow: hidden; padding: 0 8px; }
+.spark-outfit-item + .spark-outfit-item { border-top: 1px solid var(--border); }
+.spark-outfit-row { display: flex; align-items: center; gap: 4px; }
+.spark-outfit-row > .spark-action-row { flex: 1; min-width: 0; width: auto; border: 0; min-height: 76px; }
+.spark-outfit-row .spark-row-icon { width: 48px; height: 52px; }
+.spark-upload-field { border: 1px dashed var(--border); border-radius: var(--radius-lg); padding: 0 8px; }
+.spark-upload-field .spark-action-row { border: 0; }
+.spark-prompt-body, .magic-page .spark-tool-active pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 320px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--muted); padding: 16px; font-size: 12px; line-height: 1.7; }
+.evetry-catalog, .evetry-catalog-collections, .evetry-catalog-collection { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.evetry-catalog-collection h3 { font-family: var(--font-heading); font-size: 18px; font-weight: 500; }
+.evetry-catalog-collection > button:first-child { align-self: flex-start; }
+.evetry-catalog-notice { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted-foreground); }
+.evetry-catalog-notice svg { width: 16px; height: 16px; }
+.evetry-catalog-collections { gap: 8px; }
+.evetry-catalog-collection-card[data-slot="button"] { display: flex; align-items: center; gap: 12px; height: auto; padding: 8px; min-height: 64px; white-space: normal; text-align: left; justify-content: flex-start; }
+.evetry-catalog-collection-card img { width: 48px; height: 48px; flex-shrink: 0; border-radius: var(--radius-sm); object-fit: cover; }
+.evetry-catalog-collection-card > span { display: flex; flex-direction: column; min-width: 0; gap: 4px; }
+.evetry-catalog-collection-card strong { font-size: 14px; font-weight: 500; }
+.evetry-catalog-collection-card small { font-size: 12px; font-weight: 400; color: var(--muted-foreground); }
+@media (max-width: 760px) {
+  .spark-options .spark-option { min-height: 44px; }
+}
+@media (min-width: 1100px) {
+  .spark-editor-stack { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}

@@ -1,0 +1,68 @@
+{
+  "id": "editorial",
+  "name": "Editorial Bebas",
+  "description": "Judul, gambar, dan teks bebas untuk sampul atau cerita.",
+  "category": "Konten",
+  "version": 1,
+  "role": "content",
+  "pageLabel": "Editorial",
+  "canvas": { "width": 1080, "height": 1350, "aspectRatio": "4:5" },
+  "fonts": [{ "family": "Figtree", "weights": [400, 600, 700] }],
+  "layers": ["background", "photo", "title", "caption"],
+  "inputs": [
+    {
+      "id": "title",
+      "label": "Judul",
+      "type": "textarea",
+      "source": "page.title",
+      "section": { "id": "content", "label": "Konten halaman" },
+      "defaultValue": "",
+      "maxLength": 100,
+      "rows": 3
+    },
+    {
+      "id": "caption",
+      "label": "Teks",
+      "type": "textarea",
+      "source": "templateValues.caption",
+      "section": { "id": "content", "label": "Konten halaman" },
+      "defaultValue": "",
+      "maxLength": 240,
+      "rows": 4
+    },
+    {
+      "id": "photo",
+      "label": "Gambar",
+      "type": "image",
+      "source": "page.image",
+      "section": { "id": "photo", "label": "Gambar" },
+      "defaultValue": "",
+      "actionLabel": "Pilih dari aset",
+      "selectedActionLabel": "Ganti gambar"
+    },
+    {
+      "id": "background",
+      "label": "Warna latar",
+      "type": "color",
+      "source": "page.backgroundColor",
+      "section": { "id": "colors", "label": "Warna" },
+      "defaultValue": "#fafaf9"
+    },
+    {
+      "id": "text",
+      "label": "Warna teks",
+      "type": "color",
+      "source": "page.highlightColor",
+      "section": { "id": "colors", "label": "Warna" },
+      "defaultValue": "#292524"
+    }
+  ],
+  "components": [],
+  "layouts": {
+    "content": {
+      "heroImage": { "x": 64, "y": 330, "width": 952, "height": 760 },
+      "title": { "x": 64, "y": 80, "width": 952, "maxLines": 3 }
+    }
+  },
+  "pageLayouts": ["content"]
+}

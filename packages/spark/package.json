@@ -1,0 +1,30 @@
+{
+  "name": "@evetry/spark",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    "./models": "./src/magic/model-presets.ts",
+    "./evetry-catalog": "./src/evetry-catalog.tsx",
+    "./workflow": "./src/workflow.tsx",
+    "./magic-state": "./src/magic-state.tsx",
+    ".": "./src/magic/index.tsx",
+    "./mix-match": "./src/magic/mix-match/MixMatchView.tsx",
+    "./foto-produk": "./src/magic/clean-product/CleanProductView.tsx",
+    "./atribut-json": "./src/magic/attribute-json/AttributeJsonView.tsx",
+    "./storyboard": "./src/magic/storyboard/StoryboardView.tsx",
+    "./product-library": "./src/product-library.tsx"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "dependencies": {
+    "@evetry/core": "workspace:*",
+    "lucide-react": "^0.577.0",
+    "@evetry/ui": "workspace:*"
+  }
+}

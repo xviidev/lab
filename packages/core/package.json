@@ -1,0 +1,35 @@
+{
+  "name": "@evetry/core",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    "./storyboard": "./src/storyboard.ts",
+    "./adapters/forma": "./src/adapters/forma.ts",
+    "./images/model-photo": "./src/images/model-photo.ts",
+    "./workspaces": "./src/workspaces.ts",
+    "./projects": "./src/projects.ts",
+    "./editor": "./src/editor.ts",
+    "./evetry-catalog": "./src/evetry-catalog.ts",
+    "./evetry-import": "./src/evetry-import.ts",
+    "./video-settings": "./src/video-settings.ts",
+    "./video/video-project": "./src/video/video-project.ts",
+    "./video/presentation": "./src/video/presentation.ts",
+    "./video/video-storage": "./src/video/video-storage.ts",
+    "./types": "./src/types/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "dependencies": {
+    "zustand": "^5.0.0",
+    "zod": "^4.0.0",
+    "@evetry/ui": "workspace:*",
+    "dexie": "^4.0.0",
+    "@evetry/forma": "workspace:*"
+  }
+}

@@ -1,0 +1,11 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.env*
+!.env.example
+test-results/
+playwright-report/
+
+# Local worktrees, migration snapshots, and browser QA outputs
+.worktrees/
+artifacts/

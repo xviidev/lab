@@ -1,0 +1,117 @@
+/* Shared editor chrome for Forma and Spark; artwork is deliberately outside these selectors. */
+.main-shell:has(:is(.studio-page, .magic-page)) > :is(.topbar, .footer) { display: none; }
+.page:is(.studio-page, .magic-page) { padding: 0; max-width: none; }
+.studio-frame { height: 100dvh; min-height: 0; }
+.editor-commandbar { display: flex; align-items: center; gap: 8px; min-height: 68px; padding: 8px 16px; border-bottom: 1px solid var(--border); background: var(--background); }
+.editor-document[data-slot="button"] { display: flex; flex: 1; min-width: 0; height: auto; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; padding: 6px 8px; }
+.editor-identity { display: flex; gap: 10px; align-items: center; font-size: 12px; font-weight: 500; }
+.editor-identity > span { border-left: 1px solid var(--border); padding-left: 10px; }
+.editor-document-name { display: flex; align-items: center; gap: 6px; max-width: 100%; font-size: 12px; color: var(--muted-foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.editor-canvas-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 16px; font-size: 12px; color: var(--muted-foreground); background: var(--muted); }
+.forma-studio #banner-preview { padding: 0 18px; background: var(--muted); }
+.editor-filmstrip { display: flex; align-items: center; gap: 12px; padding: 12px 4px; background: var(--muted); }
+.editor-page-thumbnail { position: relative; width: 46px; height: 58px; flex-shrink: 0; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--background); }
+.editor-page-number { position: absolute; bottom: 2px; left: 2px; background: var(--background); border-radius: var(--radius-sm); padding: 0 3px; font-size: 10px; }
+.editor-page-thumbnail :is(.konvajs-content, canvas) { width: 100% !important; height: 100% !important; }
+.editor-selection-action { position: absolute; bottom: 102px; left: 0; right: 0; display: flex; justify-content: center; pointer-events: none; }
+.editor-selection-action > button { pointer-events: auto; }
+.forma-studio [data-slot="select-trigger"] { width: 100%; }
+.forma-sidebar { min-height: 0; height: 100%; }
+.forma-sidebar > :is(aside, section) { height: 100%; min-height: 0; }
+.forma-sidebar [data-slot="field-label"] { font-size: 14px; }
+.forma-sidebar :is(input[type="range"], input[type="color"]) { accent-color: var(--primary); }
+.forma-tool-panel { min-height: 0; }
+.forma-tool-panel [data-slot="panel-heading"] { display: none; }
+.forma-tool-panel [data-slot="catalog-panel"] [data-slot="panel-heading"] { display: block; }
+.forma-tool-panel > .forma-sidebar { height: min(65dvh, 42rem); }
+.forma-tool-panel :is(aside, section) { border-right: 0; }
+:is(.forma-dock, .workspace-dock) [data-slot="button"] { height: auto; min-height: 52px; flex-direction: column; padding: 8px 4px; gap: 6px; font-size: 11px; }
+:is(.forma-dock, .workspace-dock) [aria-current="page"] { background: var(--primary); color: var(--primary-foreground); }
+
+.workspace-overlay-toolbar { padding: 16px 16px 0; flex-shrink: 0; }
+.workspace-overlay-body { min-height: 0; flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; display: flex; flex-direction: column; gap: 16px; padding: 16px; }
+.workspace-overlay[data-slot="dialog-content"] :is(.workspace-overlay-body, .workspace-overlay-toolbar) { padding: 0; }
+.editor-tool-overlay .workspace-overlay-body { padding: 0; }
+.workspace-overlay [data-slot="select-trigger"] { max-width: 100%; }
+
+.spark-commandbar { position: sticky; top: 0; z-index: 10; }
+.spark-launchpad { max-width: 48rem; margin: auto; padding: 32px; }
+.spark-intro { display: flex; flex-direction: column; gap: 12px; padding: 0 0 24px; }
+.spark-intro h1 { font-family: var(--font-heading); font-size: 28px; font-weight: 500; letter-spacing: -.5px; }
+.spark-tool-symbol { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius-md); flex-shrink: 0; background: var(--secondary); color: var(--primary); }
+.spark-tool-symbol svg { width: 20px; height: 20px; }
+.spark-tool-active { max-width: 940px; margin: auto; padding: 24px 24px 112px; }
+.spark-workflow-heading { padding-bottom: 16px; }
+.spark-workflow-heading h2 { font-family: var(--font-heading); font-size: 22px; font-weight: 500; }
+.spark-tool-active .admin-page { min-width: 0; }
+.spark-scene-tabs > button { flex-shrink: 0; }
+.workflow-pane[hidden] { display: none !important; }
+.workflow-progress { display: flex; flex-direction: column; gap: 12px; padding: 4px 0 16px; outline: none; scroll-margin-top: 80px; }
+.workflow-progress-caption { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--muted-foreground); }
+.workflow-save-status { display: flex; align-items: center; }
+.workflow-save-status > svg { width: 14px; height: 14px; }
+.workflow-step-list { display: grid; list-style: none; margin: 0; padding: 4px; gap: 4px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--muted); }
+.workflow-step-list > li { min-width: 0; }
+.workflow-step-list .workflow-step-button { width: 100%; min-height: 40px; height: auto; padding: 8px 4px; gap: 6px; font-size: 12px; white-space: normal; line-height: 1.35; }
+.workflow-step-dot { display: grid; place-items: center; width: 18px; height: 18px; flex-shrink: 0; font-size: 11px; }
+.workflow-step-dot svg { width: 14px; height: 14px; }
+.workflow-stage { display: flex; flex-direction: column; gap: 16px; }
+.workflow-footer { position: sticky; bottom: 16px; z-index: 11; margin-top: 20px; border: 1px solid var(--border); background: var(--background); border-radius: var(--radius-xl); padding: 12px; }
+.workflow-footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 850px; margin: auto; }
+.workflow-footer-note { font-size: 12px; line-height: 1.5; color: var(--muted-foreground); }
+.workflow-primary { min-width: 180px; white-space: normal; }
+.workflow-primary-label { min-width: 0; line-height: 1.35; }
+.mobile-wordmark { display: none; }
+
+@media (max-width: 1023px) {
+  .shell:has(:is(.studio-page, .magic-page)) .rail { display: none; }
+  .shell:has(:is(.studio-page, .magic-page)) .main-shell { margin: 0; padding: 0; width: 100%; }
+  .editor-commandbar { min-height: 64px; padding: max(8px, env(safe-area-inset-top)) 8px 8px; gap: 4px; }
+  .editor-document-name { max-width: 125px; }
+  .editor-export-label { display: none; }
+  .editor-canvas-toolbar { padding: 4px 12px; }
+  :is(.forma-dock, .workspace-dock) { border-top: 1px solid var(--border); border-bottom: 0; padding: 8px 4px max(8px, env(safe-area-inset-bottom)); gap: 2px; }
+}
+@media (max-width: 760px) {
+  .spark-launchpad { padding: 24px 16px; }
+  .spark-tool-active { padding: 16px 16px 112px; }
+  .spark-workflow-heading h2 { font-size: 20px; }
+  .workflow-step-list .workflow-step-button { min-height: 44px; font-size: 11px; gap: 4px; }
+  .workflow-progress { scroll-margin-top: 76px; }
+  .workflow-footer { position: fixed; bottom: 0; left: 0; right: 0; margin: 0; padding: 12px 16px max(14px, env(safe-area-inset-bottom)); border-radius: 0; border-inline: 0; border-bottom: 0; }
+  .workflow-footer-inner { gap: 12px; }
+  .workflow-footer-inner > [data-slot="button"] { min-height: 44px; }
+  .workflow-primary { min-width: 44px; flex: 0 0 auto; }
+  .workflow-footer .workflow-button-label { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+  .workflow-footer :is(.workflow-primary, .workflow-back) { width: 44px; padding-inline: 0; }
+  .workflow-footer-note { max-width: 100px; }
+  .mobile-wordmark { display: flex; align-items: center; gap: 8px; }
+  .topbar .breadcrumb { display: none; }
+  /* 44px controls and 16px text avoid accidental taps and browser zoom. */
+  :is(.forma-sidebar, .magic-page, .workspace-overlay) :is([data-slot="input"], [data-slot="textarea"], [data-slot="input-group"], [data-slot="select-trigger"]) { min-height: 44px; }
+  :is(.forma-sidebar, .magic-page, .workspace-overlay) :is([data-slot="input"], [data-slot="textarea"], [data-slot="input-group-control"]) { font-size: 16px; }
+  .workspace-overlay :is([data-slot="drawer-close"], [data-slot="dialog-close"]) { min-width: 44px; min-height: 44px; top: 8px; right: 8px; }
+}
+@media (max-width: 360px) { .workflow-step-dot { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  :is(.forma-studio, .magic-page, .workspace-overlay) *, .workspace-overlay, [data-slot="drawer-overlay"], [data-slot="drawer-viewport"] { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+@media (min-width: 1100px) {
+  .magic-page .spark-tool-active { max-width: 1120px; padding-bottom: 32px; }
+}
+
+/* App workspaces keep navigation and local projects beside the editor. */
+.spark-workspace { display: flex; flex-direction: column; height: 100dvh; min-height: 0; overflow: hidden; width: 100%; }
+.spark-workspace-body { display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; }
+.spark-workspace-sidebar { display: flex; flex-direction: column; width: 24rem; flex-shrink: 0; min-height: 0; border-right: 1px solid var(--border); background: var(--card); }
+.spark-workspace-sidebar[data-open="false"] { display: none; }
+.spark-product-editor { min-height: 100%; }
+.spark-workspace-main { flex: 1; min-height: 0; min-width: 0; overflow-y: auto; overscroll-behavior: contain; }
+.page.spark-workspace { flex: 0 0 auto; height: 100dvh; max-height: 100dvh; min-height: 0; }
+.spark-workspace > .editor-commandbar { flex-shrink: 0; }
+.spark-product-detail-fields > :has(textarea) { grid-column: 1 / -1; }
+
+@media (min-width: 1024px) { .spark-workspace-body { flex-direction: row; } }
+@media (max-width: 1023px) { .spark-workspace { --spark-dock-height: 76px; } .spark-dock { min-height: var(--spark-dock-height); } }
+@media (max-width: 760px) { .spark-workspace .workflow-footer { bottom: calc(var(--spark-dock-height) + env(safe-area-inset-bottom)); } }

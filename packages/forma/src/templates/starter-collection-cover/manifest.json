@@ -1,0 +1,274 @@
+{
+  "id": "starter-collection-cover",
+  "name": "Template Dasar · Sampul Pilihan",
+  "description": "Sampul dengan gambar bebas, koleksi opsional, dan gabungan produk pilihan.",
+  "category": "Koleksi",
+  "version": 1,
+  "role": "cover",
+  "pageLabel": "Sampul",
+  "canvas": {
+    "width": 1080,
+    "height": 1350,
+    "aspectRatio": "4:5"
+  },
+  "fonts": [
+    {
+      "weights": [400, 500, 600, 700],
+      "family": "Space Grotesk"
+    },
+    {
+      "weights": [500, 600, 700, 800],
+      "family": "Figtree"
+    },
+    {
+      "weights": [400],
+      "family": "Mrs Saint Delafield"
+    },
+    {
+      "weights": [500, 600, 700],
+      "family": "Oswald"
+    }
+  ],
+  "layers": ["background", "photo", "logo", "title", "products"],
+  "inputs": [
+    {
+      "id": "collection",
+      "label": "Koleksi acuan (opsional)",
+      "type": "collection",
+      "source": "page.collection",
+      "section": { "id": "data", "label": "Data template" },
+      "description": "Koleksi dan daftar produk dapat dipilih secara terpisah."
+    },
+    {
+      "id": "code",
+      "label": "Kode tautan",
+      "type": "text",
+      "source": "page.code",
+      "section": { "id": "data", "label": "Data template" }
+    },
+    {
+      "id": "title",
+      "label": "Judul",
+      "type": "textarea",
+      "source": "page.title",
+      "section": { "id": "content", "label": "Konten halaman" },
+      "defaultValue": "",
+      "maxLength": 100,
+      "rows": 3,
+      "description": "Gunakan *teks* atau pilih teks lalu tekan tombol highlight.",
+      "actions": ["highlight"],
+      "actionLabels": { "highlight": "Highlight teks pilihan" }
+    },
+    {
+      "id": "sectionTitle",
+      "label": "Judul daftar produk",
+      "type": "text",
+      "source": "templateValues.coverSectionTitle",
+      "section": { "id": "content", "label": "Konten halaman" },
+      "defaultValue": "PRODUK TERSEDIA",
+      "maxLength": 32
+    },
+    {
+      "id": "ctaText",
+      "label": "Ajakan",
+      "type": "text",
+      "source": "templateValues.ctaText",
+      "section": { "id": "content", "label": "Konten halaman" },
+      "defaultValue": "CEK LINK DI BIO",
+      "maxLength": 32
+    },
+    {
+      "id": "codeLabel",
+      "label": "Label kode",
+      "type": "text",
+      "source": "templateValues.codeLabel",
+      "section": { "id": "content", "label": "Konten halaman" },
+      "defaultValue": "CARI NOMOR",
+      "maxLength": 32
+    },
+    {
+      "id": "photo",
+      "label": "Foto halaman",
+      "type": "image",
+      "source": "page.image",
+      "section": { "id": "photo", "label": "Foto" },
+      "defaultValue": "",
+      "actionLabel": "Pilih dari aset",
+      "selectedActionLabel": "Pilih aset lain",
+      "description": "Pilih foto dari pustaka aset."
+    },
+    {
+      "id": "photoZoom",
+      "label": "Perbesaran foto",
+      "type": "range",
+      "source": "page.zoom",
+      "section": { "id": "photo", "label": "Foto" },
+      "defaultValue": 1,
+      "min": 1,
+      "max": 2.5,
+      "step": 0.01,
+      "displayMultiplier": 100,
+      "unit": "%",
+      "description": "Geser foto langsung di pratinjau untuk mengatur posisinya.",
+      "reset": {
+        "label": "Pusatkan foto",
+        "values": { "page.zoom": 1, "page.offsetX": 0, "page.offsetY": 0 }
+      }
+    },
+    {
+      "id": "coverProducts",
+      "label": "Produk di cover",
+      "type": "product-list",
+      "source": "page.featuredProducts",
+      "section": { "id": "products", "label": "Produk di cover" },
+      "maxVisible": 5,
+      "reserveOverflowSlot": true,
+      "overflowDescription": "{count}+ lainnya ditampilkan otomatis pada cover.",
+      "fields": [
+        {
+          "id": "name",
+          "label": "Nama",
+          "source": "name",
+          "override": "templateValues.coverItemDetails.{productId}.name",
+          "maxLength": 48
+        },
+        {
+          "id": "brand",
+          "label": "Brand",
+          "source": "brandName",
+          "override": "templateValues.coverItemDetails.{productId}.brand",
+          "maxLength": 32,
+          "placeholder": "Nama brand"
+        }
+      ],
+      "icon": {
+        "label": "Ganti ikon {name}",
+        "source": "templateValues.coverIcons.{productId}",
+        "fallbackSource": "categoryIcon",
+        "defaultValue": { "name": "sparkles", "color": "#57534e" }
+      }
+    },
+    {
+      "id": "backgroundColor",
+      "label": "Latar banner",
+      "type": "color",
+      "source": "page.backgroundColor",
+      "section": { "id": "colors", "label": "Warna" },
+      "defaultValue": "#f3f3f1"
+    },
+    {
+      "id": "highlightColor",
+      "label": "Teks highlight",
+      "type": "color",
+      "source": "page.highlightColor",
+      "section": { "id": "colors", "label": "Warna" },
+      "defaultValue": "#292929"
+    },
+    {
+      "id": "colorPreset",
+      "label": "Preset warna",
+      "type": "color-presets",
+      "source": "page",
+      "sources": ["page.backgroundColor", "page.highlightColor"],
+      "section": { "id": "colors", "label": "Warna" },
+      "options": [
+        {
+          "id": "monokrom",
+          "label": "Monokrom",
+          "values": {
+            "page.backgroundColor": "#f3f3f1",
+            "page.highlightColor": "#292929"
+          }
+        },
+        {
+          "id": "natural",
+          "label": "Natural",
+          "values": {
+            "page.backgroundColor": "#f4f5f1",
+            "page.highlightColor": "#476653"
+          }
+        },
+        {
+          "id": "hangat",
+          "label": "Hangat",
+          "values": {
+            "page.backgroundColor": "#f5ede5",
+            "page.highlightColor": "#9d6747"
+          }
+        },
+        {
+          "id": "sejuk",
+          "label": "Sejuk",
+          "values": {
+            "page.backgroundColor": "#edf2f3",
+            "page.highlightColor": "#496b76"
+          }
+        }
+      ]
+    }
+  ],
+  "components": [
+    {
+      "id": "hero-image",
+      "label": "Foto utama",
+      "kind": "image",
+      "editable": true,
+      "inputId": "image",
+      "position": {
+        "cover": {
+          "x": 56,
+          "y": 424,
+          "height": 870,
+          "width": 696
+        }
+      }
+    },
+    {
+      "id": "headline",
+      "label": "Judul",
+      "kind": "text",
+      "editable": true,
+      "inputId": "title",
+      "position": {
+        "cover": {
+          "x": 80,
+          "y": 200,
+          "height": 212,
+          "width": 904
+        }
+      }
+    }
+  ],
+  "layouts": {
+    "cover": {
+      "heroImage": {
+        "x": 56,
+        "y": 424,
+        "width": 696,
+        "height": 870
+      },
+      "title": {
+        "x": 80,
+        "y": 200,
+        "width": 904,
+        "maxLines": 3
+      }
+    },
+    "product": {
+      "heroImage": {
+        "x": 56,
+        "y": 164,
+        "width": 664,
+        "height": 830
+      },
+      "title": {
+        "x": 88,
+        "y": 1038,
+        "width": 904,
+        "maxLines": 2
+      }
+    }
+  },
+  "supportedTargets": ["collection", "product"],
+  "pageLayouts": ["cover"]
+}

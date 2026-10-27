@@ -1,0 +1,20 @@
+{
+  "layers": [
+    {
+      "id": "background",
+      "nodes": [
+        { "id": "canvas", "type": "Rect", "attrs": { "width": 1080, "height": 1350, "fill": { "bind": "asset.background" } } },
+        { "id": "frame", "type": "Component", "component": "background" }
+      ]
+    },
+    { "id": "photo", "nodes": [{ "id": "cover-photo", "type": "Component", "component": "photo" }] },
+    { "id": "products", "nodes": [{ "id": "cover-products", "type": "Component", "component": "products" }] },
+    { "id": "logo", "nodes": [{ "id": "evetry-logo", "type": "Component", "component": "logo" }] },
+    {
+      "id": "title",
+      "nodes": [
+        { "id": "cover-title", "type": "Component", "component": "title", "props": { "x": 80, "y": 200, "width": 904, "height": 212, "fontFamily": "Figtree" } }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "baseUrl": ".",
+    "paths": {
+      "@/lib/utils": [
+        "packages/ui/src/lib/utils.ts"
+      ],
+      "@/*": [
+        "apps/lab/src/*"
+      ],
+      "@/types": [
+        "packages/core/src/types/index.ts"
+      ],
+      "@evetry/ui/components": [
+        "packages/ui/src/components"
+      ],
+      "@evetry/ui/components/*": [
+        "packages/ui/src/components/*"
+      ],
+      "@evetry/ui/lib": [
+        "packages/ui/src/lib"
+      ],
+      "@evetry/ui/lib/*": [
+        "packages/ui/src/lib/*"
+      ],
+      "@evetry/ui/hooks": [
+        "packages/ui/src/hooks"
+      ],
+      "@evetry/ui/hooks/*": [
+        "packages/ui/src/hooks/*"
+      ]
+    },
+    "ignoreDeprecations": "6.0",
+    "noEmit": true,
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "types": [
+      "vite/client"
+    ]
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "baseUrl": "../..",
+    "paths": {
+      "@/*": [
+        "apps/lab/src/*"
+      ],
+      "@/lib/utils": [
+        "packages/ui/src/lib/utils.ts"
+      ],
+      "@/types": [
+        "packages/core/src/types/index.ts"
+      ],
+      "@evetry/ui/components": [
+        "packages/ui/src/components"
+      ],
+      "@evetry/ui/components/*": [
+        "packages/ui/src/components/*"
+      ],
+      "@evetry/ui/lib": [
+        "packages/ui/src/lib"
+      ],
+      "@evetry/ui/lib/*": [
+        "packages/ui/src/lib/*"
+      ],
+      "@evetry/ui/hooks": [
+        "packages/ui/src/hooks"
+      ],
+      "@evetry/ui/hooks/*": [
+        "packages/ui/src/hooks/*"
+      ]
+    }
+  },
+  "include": [
+    "src",
+    "vite.config.ts"
+  ]
+}

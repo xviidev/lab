@@ -1,0 +1,212 @@
+import { WorkspaceBack } from "@evetry/ui/components/workspace-navigation";
+import { WorkflowSteps, WorkflowFooter } from "../../workflow";
+import type { CuratedCategory, CuratedProduct } from "@evetry/core/types";
+import type {
+  FashionSlotType,
+  SelectedProductItem,
+  SlotState,
+  ModelPersona,
+} from "../types";
+import { ModelSelectorCard } from "./ModelSelectorCard";
+import { SlotManager } from "./SlotManager";
+import { SettingsPanel } from "./SettingsPanel";
+import { SummaryReviewStep } from "./SummaryReviewStep";
+import { useMixMatchDraft } from "./use-mix-match-draft";
+import { createDefaultDraft } from "./mix-match-draft";
+import type { MixMatchDraft } from "./mix-match-draft";
+import { SparklesIcon, RotateCcwIcon } from "lucide-react";
+import { Button } from "@evetry/ui/components/ui/button";
+import { Alert } from "@evetry/ui/components/ui/alert";
+import { Skeleton } from "@evetry/ui/components/ui/skeleton";
+import { WorkspaceHeader } from "@evetry/ui/components/workspace-header";
+
+interface MixMatchViewProps {
+  products: CuratedProduct[];
+  categories?: CuratedCategory[];
+  onBack?: () => void;
+  initialDraft?: MixMatchDraft;
+  onUse?: (result: {
+    prompt: string;
+    sheet: string;
+    model: ModelPersona;
+  }) => void;
+}
+
+const STEPS = ["Pakaian", "Model", "Pengaturan", "Ringkasan & Hasil"];
+
+export function MixMatchView({
+  products,
+  categories = [],
+  onBack,
+  initialDraft,
+  onUse,
+}: MixMatchViewProps) {
+  const { draft, setDraft, saveStatus, storageError, isRestored } =
+    useMixMatchDraft(products, initialDraft);
+  const { currentStep, slots, settings } = draft;
+  const model = settings.modelPersona;
+  const filledCount = slots.filter((slot) => slot.product).length;
+  const setCurrentStep = (step: number) => {
+    setDraft((previous) => ({ ...previous, currentStep: step }));
+  };
+
+  const handleUpdateSlot = (
+    slotId: string,
+    product: SelectedProductItem | null,
+  ) => {
+    setDraft((previous) => ({
+      ...previous,
+      slots: previous.slots.map((slot) =>
+        slot.slotId === slotId
+          ? {
+              ...slot,
+              product,
+              ...(slot.product?.id !== product?.id
+                ? {
+                    visualDetails: product?.description ?? "",
+                    stylingNote: "",
+                    garmentJson: product?.attributeJson ?? "",
+                  }
+                : {}),
+            }
+          : slot,
+      ),
+    }));
+  };
+  const updateDetails = (
+    slotId: string,
+    changes: Pick<SlotState, "stylingNote">,
+  ) => {
+    setDraft((previous) => ({
+      ...previous,
+      slots: previous.slots.map((slot) =>
+        slot.slotId === slotId ? { ...slot, ...changes } : slot,
+      ),
+    }));
+  };
+  const addSlot = (label: string, id?: FashionSlotType) => {
+    if (slots.length >= 12) return;
+    const slotId = id ?? `custom_${crypto.randomUUID()}`;
+    if (slots.some((slot) => slot.slotId === slotId)) return;
+    setDraft((previous) => ({
+      ...previous,
+      slots: [...previous.slots, { slotId, slotLabel: label, product: null }],
+    }));
+  };
+
+  return (
+    <div className="admin-ui admin-page flex flex-col gap-4">
+      <WorkspaceHeader
+        title={
+          <>
+            <WorkspaceBack
+              onBack={onBack}
+              label={onUse ? "Kembali ke alat utama" : "Semua alat Spark"}
+            />
+            <SparklesIcon className="size-5 text-primary" />
+            <span>Mix & Match</span>
+          </>
+        }
+        actions={
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Atur ulang"
+            disabled={!isRestored}
+            onClick={() => {
+              setDraft(createDefaultDraft());
+            }}
+          >
+            <RotateCcwIcon data-icon="inline-start" />
+          </Button>
+        }
+      />
+      {storageError && <Alert>{storageError}</Alert>}
+      {!isRestored ? (
+        <Skeleton className="h-72 w-full" />
+      ) : (
+        <>
+          <WorkflowSteps
+            name="Mix & Match"
+            steps={STEPS.map((label) => ({
+              label: label === "Ringkasan & Hasil" ? "Hasil" : label,
+            }))}
+            value={currentStep}
+            onChange={setCurrentStep}
+            status={saveStatus}
+          />
+          {currentStep < 3 ? (
+            <div className="flex min-w-0 flex-col gap-4">
+              <div className="min-w-0">
+                {currentStep === 0 && (
+                  <SlotManager
+                    slots={slots}
+                    products={products}
+                    categories={categories}
+                    onUpdateSlot={handleUpdateSlot}
+                    onUpdateDetails={updateDetails}
+                    onAddCustomSlot={addSlot}
+                    onRemoveSlot={(id) =>
+                      setDraft((previous) => ({
+                        ...previous,
+                        slots: previous.slots.filter(
+                          (slot) => slot.slotId !== id,
+                        ),
+                      }))
+                    }
+                  />
+                )}
+                {currentStep === 1 && (
+                  <ModelSelectorCard
+                    model={model}
+                    onChange={(newModel) =>
+                      setDraft((previous) => ({
+                        ...previous,
+                        settings: {
+                          ...previous.settings,
+                          modelPersona: newModel,
+                        },
+                      }))
+                    }
+                  />
+                )}
+                {currentStep === 2 && (
+                  <SettingsPanel
+                    settings={settings}
+                    onChange={(newSettings) =>
+                      setDraft((previous) => ({
+                        ...previous,
+                        settings: newSettings,
+                      }))
+                    }
+                  />
+                )}
+              </div>
+              <WorkflowFooter
+                onBack={
+                  currentStep > 0
+                    ? () => setCurrentStep(currentStep - 1)
+                    : undefined
+                }
+                onNext={() => setCurrentStep(currentStep + 1)}
+                nextLabel="Berikutnya"
+                status={filledCount + " produk dipilih"}
+              />
+            </div>
+          ) : (
+            <SummaryReviewStep
+              onUse={onUse}
+              slots={slots}
+              model={model}
+              settings={settings}
+              onBackToEdit={setCurrentStep}
+            />
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+export const PromptMagicView = MixMatchView;
+
