@@ -1172,6 +1172,7 @@ test("transform-multi-style has 8s ugly before hook and 4 multi-style after look
   )!;
   expect(template).toBeDefined();
   expect(template.frames).toHaveLength(5);
+  expect(template.frames.every((frame) => frame.keyframeMode === "start_only")).toBe(true);
   expect(template.frames[0].seconds).toBe(8);
   expect(template.frames[1].seconds).toBe(4);
   expect(template.frames[2].seconds).toBe(4);
@@ -1186,18 +1187,21 @@ test("transform-multi-style has 8s ugly before hook and 4 multi-style after look
   }));
   const board = buildStoryboard(draft, [product]);
 
-  // Frame 1 has wardrobe exception for the natural unstyled before look (bare face, uncombed morning hair, plain solid shorts without batik)
+  // Frame 1 has wardrobe exception for the natural unstyled before look (bare face, reading glasses, uncombed morning hair, plain solid shorts without batik)
   expect(board.frames[0].imagePrompt).toContain("WARDROBE EXCEPTION — BEFORE LOOK ONLY");
-  expect(board.frames[0].imagePrompt).toContain("everyday at-home loungewear");
-  expect(board.frames[0].imagePrompt).toContain("NATURAL UNSTYLED BEFORE");
-  expect(board.frames[0].imagePrompt).toContain("realistic bare face");
-  expect(board.frames[0].imagePrompt).toContain("No exaggerated theatrical dirt");
+  expect(board.frames[0].imagePrompt).toContain("reading glasses slightly crooked down the nose");
+  expect(board.frames[0].imagePrompt).toContain("NATURAL COMEDY HOOK");
   expect(board.frames[0].imagePrompt).toContain("no batik");
+
+  // All 5 frames use subtle in-place posing anchored on mark for easy video editor jump cuts
+  for (const frame of board.frames) {
+    expect(frame.videoPrompt).toContain("mark");
+  }
 
   // Frames 2, 3, 4, 5 preserve catalog product details and do not have wardrobe exception
   expect(board.frames.slice(1)).toHaveLength(4);
   expect(board.frames[1].imagePrompt).toContain("FIRST STYLING & GLOW UP");
-  expect(board.frames[1].imagePrompt).toContain("clean, radiant, and well-groomed");
+  expect(board.frames[1].imagePrompt).toContain("The glasses are off");
   for (const frame of board.frames.slice(1)) {
     expect(frame.imagePrompt).not.toContain("WARDROBE EXCEPTION");
     expect(frame.imagePrompt).toContain("hero product");

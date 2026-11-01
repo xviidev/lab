@@ -19,6 +19,7 @@ function shot(
   endVisual: string,
   bodyFraming?: StoryboardFrame["bodyFraming"],
   seconds: number = 6,
+  keyframeMode: StoryboardFrame["keyframeMode"] = "start_end",
 ): TemplateFrame {
   return {
     title,
@@ -29,7 +30,7 @@ function shot(
     seconds,
     motionPreset: "",
     focusProductId: null,
-    keyframeMode: "start_end",
+    keyframeMode,
   };
 }
 
@@ -330,43 +331,48 @@ export const STORYBOARD_TEMPLATES: StoryboardTemplate[] = [
     frames: [
       shot(
         "Ugly Mode Before",
-        "BEFORE LOOK (NATURAL UNSTYLED BEFORE): Natural, authentic, and relatable everyday before-look without styling or makeup. The same referenced person has a realistic bare face, unwashed just-woke-up look with subtle natural skin shine, slightly tired eyes, and a relaxed, unstyled expression. No exaggerated theatrical dirt, fake mud, or cartoonish marks — keep skin natural and human with realistic everyday texture. Hair is casual, uncombed morning bedhead with soft natural disarray and a few loose strands, keeping their real haircut and hair texture. Wearing genuine, relatable everyday at-home loungewear: an unironed plain oversized neutral cotton T-shirt with a slightly relaxed collar, simple plain solid-color sweat shorts (solid dark grey or navy cotton shorts, strictly plain, no batik, no ethnic or tribal patterns, no traditional prints), and simple rubber flip-flops with clashing colors. Slouched, unposed casual stance. Preserve the person's authentic facial identity, body proportions, haircut, hair length and color. These generic everyday before clothes are not the selected catalogue products.",
-        "A natural, relaxed stretch or sleepy blink, rubbing an eye and shifting weight casually; keep human anatomy and motion completely natural, grounded and realistic without exaggerated acting.",
-        "The same person pauses in the unstyled, relatable at-home look, holding a natural candid posture before the transformation.",
+        "BEFORE LOOK (NATURAL COMEDY HOOK): Standing centered on mark, facing camera, full-body view. The same referenced person has an authentic unstyled at-home look: wearing oversized thick-rimmed reading glasses slightly crooked down the nose, hair in a loose messy claw-clip with casual stray strands hanging loose, and a bare face without makeup with pale uncolored lips. Comically awkward, relatable blank stare toward camera with a slightly slouched posture. Wearing genuine at-home loungewear: an unironed plain oversized neutral cotton T-shirt with a relaxed collar, simple plain solid-color sweat shorts (strictly plain solid dark grey or navy, no batik, no ethnic or tribal patterns), and simple rubber flip-flops with clashing colors. Authentic candid phone-camera quality without exaggerated dirt, mud, or distorted anatomy. These generic before clothes are not the selected catalogue products.",
+        "Subtle in-place motion: stay centered on mark with feet grounded, an awkward sleepy blink and small shoulder shrug; do not step away from mark.",
+        "The model settles into the candid unstyled before look, centered on mark facing the camera.",
         "full_body",
         8,
+        "start_only",
       ),
       shot(
         "Transformation Look 1",
-        "AFTER LOOK — FIRST STYLING & GLOW UP: Head-to-toe transformation view. The person is now clean, radiant, and well-groomed with completely washed, clear skin and neat, professionally styled hair. Wearing the approved hero product from the MASTER PHOTO seamlessly coordinated with a stylish matching outfit pairing that complements the product. Confident upright stance showcasing the dramatic transformation, the glowing look, and the approved hero product. Preserve the person's identity, face, body proportions and exact product details from the reference photos.",
-        "A confident, sharp posture shift or dynamic turn presenting the first matching outfit and the hero product; preserve visible garment construction and fit.",
-        "The model settles into a poised full-body stance, showing the hero product cleanly coordinated with the first styling.",
+        "AFTER LOOK — FIRST STYLING & GLOW UP: Head-to-toe transformation view standing on the EXACT SAME centered mark. The glasses are off, hair is neatly styled and groomed, and the model stands in a fresh, radiant look with a confident posture. Wearing the approved hero product from the MASTER PHOTO seamlessly coordinated with a stylish matching outfit pairing that complements the product. Keep the camera fixed and the model centered on the exact same standing mark. Preserve the person's identity, face, body proportions and exact product details from the reference photos.",
+        "Subtle in-place posing: stay grounded on mark, a confident posture shift and warm smile facing camera; do not step away from mark.",
+        "The model settles into a poised full-body stance on mark, presenting the hero product cleanly coordinated with the first styling.",
         "full_body",
         4,
+        "start_only",
       ),
       shot(
         "Style Switch Look 2",
-        "AFTER LOOK — SECOND STYLING: Head-to-toe view of the same person wearing the EXACT SAME approved hero product as in the previous shot, but switched into a second distinct complementary outfit pairing (swapping the secondary garments to an alternative casual style, color, or vibe) to showcase the product's versatility. Hair remains neat. Confident stance presenting how the same hero product adapts to this second look. Keep the hero product's construction, fit and color identical.",
-        "A smooth, energetic weight shift and pose variation presenting the second styling combination while keeping the hero product front and center.",
-        "Hold a stable, stylish pose highlighting the same hero product in this second coordinated look.",
+        "AFTER LOOK — SECOND STYLING: Head-to-toe view standing on the EXACT SAME centered mark as before. The same person wears the EXACT SAME approved hero product as in the previous shot, but switched into a second distinct complementary outfit pairing (swapping the secondary garments to an alternative casual style, color, or vibe) to showcase the product's versatility. Hair remains neat. Confident stance on mark presenting how the same hero product adapts to this second look. Keep the hero product's construction, fit and color identical, on the same standing mark.",
+        "Subtle in-place posing: stay grounded on the same mark, a small weight shift and slight turn of torso presenting the second outfit combination while keeping feet planted.",
+        "Hold a stable, stylish pose on mark highlighting the same hero product in this second coordinated look.",
         "full_body",
         4,
+        "start_only",
       ),
       shot(
         "Style Switch Look 3",
-        "AFTER LOOK — THIRD STYLING: Head-to-toe view of the same person wearing the EXACT SAME approved hero product, now switched into a third distinct outfit combination (an elevated, layered, or smart-casual pairing with different secondary garments and color tones). Hair remains neat and styled. Relaxed, fashionable stance emphasizing how naturally the hero product fits a third aesthetic. Keep all details, fit, and color of the hero product intact.",
-        "A gentle lateral step and graceful turn of the torso showcasing the third outfit styling and the hero product's drape; no turns to unsupported angles.",
-        "The model pauses in an elegant full-body stance with the hero product clearly presented in this third styling.",
+        "AFTER LOOK — THIRD STYLING: Head-to-toe view standing on the EXACT SAME centered mark. The same person wears the EXACT SAME approved hero product, now switched into a third distinct outfit combination (an elevated, layered, or smart-casual pairing with different secondary garments and color tones). Hair remains neat and styled. Relaxed, fashionable stance emphasizing how naturally the hero product fits a third aesthetic. Keep all details, fit, and color of the hero product intact on the same standing mark.",
+        "Subtle in-place posing: stay grounded on the same mark, a gentle lateral weight shift and graceful pose adjustment presenting the third outfit styling with feet planted.",
+        "The model pauses in an elegant full-body stance on mark with the hero product clearly presented in this third styling.",
         "full_body",
         4,
+        "start_only",
       ),
       shot(
         "Style Switch Look 4",
-        "AFTER LOOK — FOURTH STYLING & CLOSING: Head-to-toe view of the same person wearing the EXACT SAME approved hero product, styled in a fourth versatile combination (a modern statement pairing with complementary footwear and secondary pieces). The model poses confidently with a welcoming smile, highlighting the product's ultimate styling range. Preserve the hero product's authentic details, proportions, and color exactly.",
-        "A subtle, confident closing pose adjustment and warm smile toward the camera; retain the complete full-body outfit in view.",
-        "A polished, stable closing pose with the approved hero product and fourth complete styling fully readable and grounded.",
+        "AFTER LOOK — FOURTH STYLING & CLOSING: Head-to-toe view standing on the EXACT SAME centered mark. The same person wears the EXACT SAME approved hero product, styled in a fourth versatile combination (a modern statement pairing with complementary footwear and secondary pieces). The model poses confidently with a welcoming smile on mark, highlighting the product's ultimate styling range. Preserve the hero product's authentic details, proportions, and color exactly on the same standing mark.",
+        "Subtle in-place closing pose: stay grounded on the same mark, gentle pose adjustment and confident smile toward the camera; retain the complete full-body outfit on mark.",
+        "A polished, stable closing pose on mark with the approved hero product and fourth complete styling fully readable and grounded.",
         "full_body",
         4,
+        "start_only",
       ),
     ],
   },
@@ -410,7 +416,7 @@ export function storyboardTemplateWardrobePrompt(
     STORYBOARD_TEMPLATES.find((template) => template.id === "transform-multi-style")?.frames.slice(0, 1) ?? [];
   const openings = [...glowUpOpenings, ...multiStyleOpenings];
   if (!openings.some((opening) => opening.visual === frame.visual)) return "";
-  return "WARDROBE EXCEPTION — BEFORE LOOK ONLY: Follow this frame's explicit mismatched casual clothing, natural unstyled hair, and candid at-home grooming brief instead of the MASTER PHOTO outfit. The before clothes are generic, unbranded non-catalogue clothing, not altered versions of the selected products. Keep the same person, face, body proportions, haircut, hair length and color. Only clothing choice, color coordination, hair arrangement, and natural unstyled before grooming may differ. The selected PRODUCT references remain authoritative for AFTER frames only.";
+  return "WARDROBE EXCEPTION — BEFORE LOOK ONLY: Follow this frame's explicit mismatched casual clothing, reading glasses, messy hair, and candid at-home grooming brief instead of the MASTER PHOTO outfit. The before clothes are generic, unbranded non-catalogue clothing, not altered versions of the selected products. Keep the same person, face, body proportions, haircut, hair length and color. Only clothing choice, glasses, color coordination, hair arrangement, and natural unstyled before grooming may differ. The selected PRODUCT references remain authoritative for AFTER frames only.";
 }
 
 export function storyboardTemplateSheetPrompt(
