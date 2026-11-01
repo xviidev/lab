@@ -1186,12 +1186,13 @@ test("transform-multi-style has 8s ugly before hook and 4 multi-style after look
   }));
   const board = buildStoryboard(draft, [product]);
 
-  // Frame 1 has wardrobe exception for the natural unstyled before look (bare face, uncombed morning hair, mismatched clothes)
+  // Frame 1 has wardrobe exception for the natural unstyled before look (bare face, uncombed morning hair, plain solid shorts without batik)
   expect(board.frames[0].imagePrompt).toContain("WARDROBE EXCEPTION — BEFORE LOOK ONLY");
-  expect(board.frames[0].imagePrompt).toContain("everyday Indonesian at-home clothes");
+  expect(board.frames[0].imagePrompt).toContain("everyday at-home loungewear");
   expect(board.frames[0].imagePrompt).toContain("NATURAL UNSTYLED BEFORE");
   expect(board.frames[0].imagePrompt).toContain("realistic bare face");
   expect(board.frames[0].imagePrompt).toContain("No exaggerated theatrical dirt");
+  expect(board.frames[0].imagePrompt).toContain("no batik");
 
   // Frames 2, 3, 4, 5 preserve catalog product details and do not have wardrobe exception
   expect(board.frames.slice(1)).toHaveLength(4);
