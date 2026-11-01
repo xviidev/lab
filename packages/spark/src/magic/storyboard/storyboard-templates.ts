@@ -330,15 +330,15 @@ export const STORYBOARD_TEMPLATES: StoryboardTemplate[] = [
     frames: [
       shot(
         "Ugly Mode Before",
-        "BEFORE LOOK (UGLY MODE): The same referenced person wears deliberately uncoordinated everyday Indonesian at-home clothes: an oversized faded T-shirt, mismatched patterned house shorts and flip-flops, with clashing colors and zero styling. Hair is messy just-woke-up bedhead with uneven tufts; preserve the actual haircut, hair length and color. Use an awkward, slightly slouched stance and an uninspired expression. Preserve the person's face, body proportions and identity. These generic before clothes are not the selected catalogue products.",
-        "A playful, awkward pose adjustment and subtle shoulder shrug; keep anatomy natural and camera steady.",
-        "The same person pauses in the same mismatched at-home clothes and bedhead hair, holding the awkward before expression.",
+        "BEFORE LOOK (FULL UGLY MODE): The same referenced person has dramatically unkempt, messy, tangled bedhead hair with wild flyaways and uneven frizzy tufts sticking in all directions. Skin is visibly unwashed and dirty, with dusty smudges and sweat-and-grease marks across the cheeks, nose, and arms, giving a dull, fatigued appearance. Wearing deliberately uncoordinated everyday Indonesian at-home clothes: an oversized faded, slightly stained rumpled T-shirt, mismatched patterned house shorts, and worn-out flip-flops with clashing colors. Slouched, tired posture and an awkward, uninspired expression. Preserve the person's true facial features, body proportions, haircut, hair length and color. These generic before clothes and unwashed styling are not the selected catalogue products.",
+        "A sluggish, awkward weight shift, scratching the messy hair or wiping a dusty cheek with a tired sigh; keep anatomy natural and camera steady.",
+        "The same person pauses in the disheveled tangled hair, dirty smudged skin, and mismatched at-home clothes, maintaining the awkward before look.",
         "full_body",
         8,
       ),
       shot(
         "Transformation Look 1",
-        "AFTER LOOK — FIRST STYLING: Head-to-toe view of the same person transformed, wearing the approved hero product from the MASTER PHOTO seamlessly coordinated with a stylish matching outfit pairing that complements the product. Hair is neatly groomed and styled. Confident upright stance showcasing the approved hero product and its first coordinated look. Preserve the person's identity, face, body proportions and exact product details from the reference photos.",
+        "AFTER LOOK — FIRST STYLING & GLOW UP: Head-to-toe transformation view. The person is now clean, radiant, and well-groomed with completely washed, clear skin and neat, professionally styled hair. Wearing the approved hero product from the MASTER PHOTO seamlessly coordinated with a stylish matching outfit pairing that complements the product. Confident upright stance showcasing the dramatic transformation, the glowing look, and the approved hero product. Preserve the person's identity, face, body proportions and exact product details from the reference photos.",
         "A confident, sharp posture shift or dynamic turn presenting the first matching outfit and the hero product; preserve visible garment construction and fit.",
         "The model settles into a poised full-body stance, showing the hero product cleanly coordinated with the first styling.",
         "full_body",
@@ -410,14 +410,14 @@ export function storyboardTemplateWardrobePrompt(
     STORYBOARD_TEMPLATES.find((template) => template.id === "transform-multi-style")?.frames.slice(0, 1) ?? [];
   const openings = [...glowUpOpenings, ...multiStyleOpenings];
   if (!openings.some((opening) => opening.visual === frame.visual)) return "";
-  return "WARDROBE EXCEPTION — BEFORE LOOK ONLY: Follow this frame's explicit mismatched casual clothing and messy bedhead brief instead of the MASTER PHOTO outfit. The before clothes are generic, unbranded non-catalogue clothing, not altered versions of the selected products. Keep the same person, face, body proportions, haircut, hair length and color. Only clothing choice, color coordination and hair arrangement may differ. The selected PRODUCT references remain authoritative for AFTER frames only.";
+  return "WARDROBE EXCEPTION — BEFORE LOOK ONLY: Follow this frame's explicit mismatched casual clothing, messy hair and unkempt grooming brief instead of the MASTER PHOTO outfit. The before clothes are generic, unbranded non-catalogue clothing, not altered versions of the selected products. Keep the same person, face, body proportions, haircut, hair length and color. Only clothing choice, color coordination, hair arrangement, and before-look grooming condition may differ. The selected PRODUCT references remain authoritative for AFTER frames only.";
 }
 
 export function storyboardTemplateSheetPrompt(
   frames: ReadonlyArray<Pick<StoryboardFrame, "visual">>,
 ): string {
   return frames.some((frame) => storyboardTemplateWardrobePrompt(frame))
-    ? "BEFORE / AFTER EXCEPTION — BEFORE TO AFTER TRANSFORMATION: Opening Before shots use their explicitly described mismatched clothes and messy bedhead brief. Keep the person's identity and shared scene. All other frames use the approved selected-product outfit from the MASTER PHOTO; never redesign the catalogue products."
+    ? "BEFORE / AFTER EXCEPTION — BEFORE TO AFTER TRANSFORMATION: Opening Before shots use their explicitly described mismatched clothes, messy hair and unkempt grooming brief. Keep the person's identity and shared scene. All other frames use the approved selected-product outfit from the MASTER PHOTO; never redesign the catalogue products."
     : "";
 }
 
