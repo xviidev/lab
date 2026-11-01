@@ -330,9 +330,9 @@ export const STORYBOARD_TEMPLATES: StoryboardTemplate[] = [
     frames: [
       shot(
         "Ugly Mode Before",
-        "BEFORE LOOK (FULL UGLY MODE): The same referenced person has dramatically unkempt, messy, tangled bedhead hair with wild flyaways and uneven frizzy tufts sticking in all directions. Skin is visibly unwashed and dirty, with dusty smudges and sweat-and-grease marks across the cheeks, nose, and arms, giving a dull, fatigued appearance. Wearing deliberately uncoordinated everyday Indonesian at-home clothes: an oversized faded, slightly stained rumpled T-shirt, mismatched patterned house shorts, and worn-out flip-flops with clashing colors. Slouched, tired posture and an awkward, uninspired expression. Preserve the person's true facial features, body proportions, haircut, hair length and color. These generic before clothes and unwashed styling are not the selected catalogue products.",
-        "A sluggish, awkward weight shift, scratching the messy hair or wiping a dusty cheek with a tired sigh; keep anatomy natural and camera steady.",
-        "The same person pauses in the disheveled tangled hair, dirty smudged skin, and mismatched at-home clothes, maintaining the awkward before look.",
+        "BEFORE LOOK (NATURAL UNSTYLED BEFORE): Natural, authentic, and relatable everyday before-look without styling or makeup. The same referenced person has a realistic bare face, unwashed just-woke-up look with subtle natural skin shine, slightly tired eyes, and a relaxed, unstyled expression. No exaggerated theatrical dirt, fake mud, or cartoonish marks — keep skin natural and human with realistic everyday texture. Hair is casual, uncombed morning bedhead with soft natural disarray and a few loose strands, keeping their real haircut and hair texture. Wearing genuine, relatable everyday Indonesian at-home clothes: an unironed plain oversized cotton T-shirt with a slightly relaxed collar, mismatched casual house shorts, and simple rubber flip-flops with clashing colors. Slouched, unposed casual stance. Preserve the person's authentic facial identity, body proportions, haircut, hair length and color. These generic everyday before clothes are not the selected catalogue products.",
+        "A natural, relaxed stretch or sleepy blink, rubbing an eye and shifting weight casually; keep human anatomy and motion completely natural, grounded and realistic without exaggerated acting.",
+        "The same person pauses in the unstyled, relatable at-home look, holding a natural candid posture before the transformation.",
         "full_body",
         8,
       ),
@@ -410,14 +410,14 @@ export function storyboardTemplateWardrobePrompt(
     STORYBOARD_TEMPLATES.find((template) => template.id === "transform-multi-style")?.frames.slice(0, 1) ?? [];
   const openings = [...glowUpOpenings, ...multiStyleOpenings];
   if (!openings.some((opening) => opening.visual === frame.visual)) return "";
-  return "WARDROBE EXCEPTION — BEFORE LOOK ONLY: Follow this frame's explicit mismatched casual clothing, messy hair and unkempt grooming brief instead of the MASTER PHOTO outfit. The before clothes are generic, unbranded non-catalogue clothing, not altered versions of the selected products. Keep the same person, face, body proportions, haircut, hair length and color. Only clothing choice, color coordination, hair arrangement, and before-look grooming condition may differ. The selected PRODUCT references remain authoritative for AFTER frames only.";
+  return "WARDROBE EXCEPTION — BEFORE LOOK ONLY: Follow this frame's explicit mismatched casual clothing, natural unstyled hair, and candid at-home grooming brief instead of the MASTER PHOTO outfit. The before clothes are generic, unbranded non-catalogue clothing, not altered versions of the selected products. Keep the same person, face, body proportions, haircut, hair length and color. Only clothing choice, color coordination, hair arrangement, and natural unstyled before grooming may differ. The selected PRODUCT references remain authoritative for AFTER frames only.";
 }
 
 export function storyboardTemplateSheetPrompt(
   frames: ReadonlyArray<Pick<StoryboardFrame, "visual">>,
 ): string {
   return frames.some((frame) => storyboardTemplateWardrobePrompt(frame))
-    ? "BEFORE / AFTER EXCEPTION — BEFORE TO AFTER TRANSFORMATION: Opening Before shots use their explicitly described mismatched clothes, messy hair and unkempt grooming brief. Keep the person's identity and shared scene. All other frames use the approved selected-product outfit from the MASTER PHOTO; never redesign the catalogue products."
+    ? "BEFORE / AFTER EXCEPTION — BEFORE TO AFTER TRANSFORMATION: Opening Before shots use their explicitly described mismatched casual clothes and natural unstyled look. Keep the person's identity and shared scene. All other frames use the approved selected-product outfit from the MASTER PHOTO; never redesign the catalogue products."
     : "";
 }
 
