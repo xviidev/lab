@@ -1210,3 +1210,36 @@ test("transform-multi-style has 8s ugly before hook and 4 multi-style after look
   // Storyboard sheet prompt includes before/after exception
   expect(storyboardSheetPrompt(board)).toContain("BEFORE / AFTER EXCEPTION");
 });
+
+test("flat-lay-zoom has 2 frames with single-image start_only mode and dramatic zoom on worn look", () => {
+  const template = STORYBOARD_TEMPLATES.find(
+    (item) => item.id === "flat-lay-zoom",
+  )!;
+  expect(template).toBeDefined();
+  expect(template.frames).toHaveLength(2);
+  expect(template.frames.every((frame) => frame.keyframeMode === "start_only")).toBe(true);
+  expect(template.frames[0].seconds).toBe(4);
+  expect(template.frames[1].seconds).toBe(4);
+
+  const draft = selected();
+  draft.frames = template.frames.map((frame) => ({
+    ...frame,
+    id: crypto.randomUUID(),
+    startSource: "derived",
+  }));
+  const board = buildStoryboard(draft, [product]);
+
+  // Frame 1 is flat lay without model
+  expect(board.frames[0].imagePrompt).toContain("FLAT LAY PRESENTATION");
+  expect(board.frames[0].imagePrompt).toContain("Top-down 90-degree overhead");
+  expect(board.frames[0].imagePrompt).not.toContain("WARDROBE EXCEPTION");
+
+  // Frame 2 is on-body with dramatic zoom
+  expect(board.frames[1].imagePrompt).toContain("WORN OUTFIT — DRAMATIC ZOOM");
+  expect(board.frames[1].videoPrompt).toContain("Dramatic dynamic zoom");
+  expect(board.frames[1].bodyFraming).toBe("full_body");
+  expect(board.frames[1].imagePrompt).not.toContain("WARDROBE EXCEPTION");
+
+  // No ugly wardrobe exception on sheet
+  expect(storyboardSheetPrompt(board)).not.toContain("BEFORE / AFTER EXCEPTION");
+});

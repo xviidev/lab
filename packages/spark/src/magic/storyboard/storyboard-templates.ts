@@ -377,6 +377,31 @@ export const STORYBOARD_TEMPLATES: StoryboardTemplate[] = [
     ],
   },
   {
+    id: "flat-lay-zoom",
+    label: "Flat Lay · Zoom Dramatis",
+    description: "Flat lay outfit (4s) → Zoom dramatis saat dipakai (4s)",
+    frames: [
+      shot(
+        "Flat Lay Outfit",
+        "FLAT LAY PRESENTATION: Top-down 90-degree overhead flat lay photograph of the approved product and coordinating outfit items neatly styled and arranged flat on a clean, neutral surface (such as natural linen, light wooden floor, or plain aesthetic tabletop). The garments are arranged flat and wrinkle-free, clearly displaying their full silhouette, cuts, collars, hems, and details. Top-down view with balanced, soft overhead lighting. No person or body parts in this shot.",
+        "Slow, smooth top-down camera push-in or gentle overhead float looking down at the flat lay arrangement; retain all visible product boundaries and surface details without distortion.",
+        "Hold the same clean top-down overhead flat lay view of the neatly arranged outfit.",
+        undefined,
+        4,
+        "start_only",
+      ),
+      shot(
+        "Dramatic Zoom Worn Look",
+        "WORN OUTFIT — DRAMATIC ZOOM: Head-to-toe full-body fashion lookbook view of the referenced person wearing the exact same approved outfit from the flat lay. Standing confidently in the center of the frame, grounded and poised. The model is stylish and well-groomed, perfectly presenting the fit, drape, and proportions of the garments as worn. Preserve all authentic product details, colors, textures, and person identity exactly.",
+        "Dramatic dynamic zoom: swift, impactful camera push-in zooming from the initial full-body framing into a powerful, confident medium lookbook crop, keeping the subject centered and garment details razor-sharp without optical distortion.",
+        "The camera lands steadily on a confident, stylish medium-crop pose showing the outfit fit and drape with polished clarity.",
+        "full_body",
+        4,
+        "start_only",
+      ),
+    ],
+  },
+  {
     id: "reveal",
     label: "Unboxing / Reveal",
     description: "Potongan detail → Produk utuh → Pemakaian",
