@@ -326,11 +326,11 @@ export const STORYBOARD_TEMPLATES: StoryboardTemplate[] = [
     id: "transform-multi-style",
     label: "Transformasi · 1 Produk Multi-Gaya",
     description:
-      "Before santai (8s) → Gaya 1 (4s) → Gaya 2 (4s) → Gaya 3 (4s) → Gaya 4 (4s)",
+      "Ugly mode (8s) → Gaya 1 (4s) → Gaya 2 (4s) → Gaya 3 (4s) → Gaya 4 (4s)",
     frames: [
       shot(
-        "Awkward Before Hook",
-        "BEFORE LOOK: The same referenced person wears deliberately uncoordinated everyday Indonesian at-home clothes: an oversized faded T-shirt, mismatched patterned house shorts and flip-flops, with clashing colors and zero styling. Hair is messy just-woke-up bedhead with uneven tufts; preserve the actual haircut, hair length and color. Use an awkward, slightly slouched stance and an uninspired expression. Preserve the person's face, body proportions and identity. These generic before clothes are not the selected catalogue products.",
+        "Ugly Mode Before",
+        "BEFORE LOOK (UGLY MODE): The same referenced person wears deliberately uncoordinated everyday Indonesian at-home clothes: an oversized faded T-shirt, mismatched patterned house shorts and flip-flops, with clashing colors and zero styling. Hair is messy just-woke-up bedhead with uneven tufts; preserve the actual haircut, hair length and color. Use an awkward, slightly slouched stance and an uninspired expression. Preserve the person's face, body proportions and identity. These generic before clothes are not the selected catalogue products.",
         "A playful, awkward pose adjustment and subtle shoulder shrug; keep anatomy natural and camera steady.",
         "The same person pauses in the same mismatched at-home clothes and bedhead hair, holding the awkward before expression.",
         "full_body",
