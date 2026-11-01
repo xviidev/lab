@@ -1,0 +1,175 @@
+{
+  "id": "tiktok-cover",
+  "name": "Sampul TikTok",
+  "description": "Foto penuh, bingkai tipis, logo Evetry, dan judul dengan gaya Full Banner Fly.",
+  "category": "Konten",
+  "version": 4,
+  "role": "content",
+  "pageLabel": "Sampul TikTok",
+  "canvas": {
+    "width": 1080,
+    "height": 1350,
+    "aspectRatio": "4:5"
+  },
+  "fonts": [
+    {
+      "family": "Bricolage Grotesque Variable",
+      "weights": [
+        700
+      ]
+    },
+    {
+      "family": "Outfit Variable",
+      "weights": [
+        400,
+        700
+      ]
+    }
+  ],
+  "layers": [
+    "background",
+    "photo",
+    "shade",
+    "frame",
+    "logo",
+    "title"
+  ],
+  "inputs": [
+    {
+      "id": "title",
+      "label": "Judul",
+      "type": "textarea",
+      "source": "page.title",
+      "section": {
+        "id": "content",
+        "label": "Konten"
+      },
+      "defaultValue": "3 Cara ==Padukan==\nOutfit Harian",
+      "maxLength": 80,
+      "rows": 3,
+      "formats": [
+        "highlight"
+      ]
+    },
+    {
+      "id": "photo",
+      "label": "Foto utama",
+      "type": "image",
+      "source": "page.image",
+      "section": {
+        "id": "photo",
+        "label": "Foto"
+      },
+      "defaultValue": "",
+      "actionLabel": "Pilih dari aset",
+      "selectedActionLabel": "Ganti foto"
+    },
+    {
+      "id": "zoom",
+      "label": "Perbesar foto",
+      "type": "range",
+      "source": "page.zoom",
+      "section": {
+        "id": "photo",
+        "label": "Foto"
+      },
+      "defaultValue": 1,
+      "min": 1,
+      "max": 3,
+      "step": 0.05
+    },
+    {
+      "id": "offsetX",
+      "label": "Posisi horizontal",
+      "type": "range",
+      "source": "page.offsetX",
+      "section": {
+        "id": "photo",
+        "label": "Foto"
+      },
+      "defaultValue": 0,
+      "min": -100,
+      "max": 100,
+      "step": 1
+    },
+    {
+      "id": "offsetY",
+      "label": "Posisi vertikal",
+      "type": "range",
+      "source": "page.offsetY",
+      "section": {
+        "id": "photo",
+        "label": "Foto"
+      },
+      "defaultValue": 0,
+      "min": -100,
+      "max": 100,
+      "step": 1
+    },
+    {
+      "id": "background",
+      "label": "Warna latar",
+      "type": "color",
+      "source": "page.backgroundColor",
+      "section": {
+        "id": "colors",
+        "label": "Warna"
+      },
+      "defaultValue": "#161616"
+    },
+    {
+      "id": "accent",
+      "label": "Warna sorotan",
+      "type": "color",
+      "source": "page.highlightColor",
+      "section": {
+        "id": "colors",
+        "label": "Warna"
+      },
+      "defaultValue": "#f5b33d"
+    },
+    {
+      "id": "subtitle",
+      "label": "Subjudul",
+      "type": "textarea",
+      "source": "templateValues.subtitle",
+      "section": {
+        "id": "content",
+        "label": "Konten"
+      },
+      "defaultValue": "",
+      "maxLength": 140,
+      "rows": 2,
+      "formats": [
+        "highlight",
+        "italic",
+        "bold",
+        "list"
+      ]
+    }
+  ],
+  "components": [],
+  "layouts": {
+    "content": {
+      "heroImage": {
+        "x": 0,
+        "y": 0,
+        "width": 1080,
+        "height": 1350
+      },
+      "title": {
+        "x": 100,
+        "y": 908,
+        "width": 880,
+        "maxLines": 3
+      }
+    }
+  },
+  "pageLayouts": [
+    "content"
+  ],
+  "assets": {
+    "evetryLogo": "assets/evetry-logo.svg"
+  },
+  "pageKind": "cover"
+}

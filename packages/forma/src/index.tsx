@@ -28,7 +28,7 @@ type EditorChrome = {
   projectsPanel?: ReactNode;
 };
 const toolNames: Record<StudioSidebarMode, string> = {
-  templates: "Pilih template",
+  templates: "Desain halaman",
   content: "Produk",
   design: "Konten halaman",
   text: "Edit teks",

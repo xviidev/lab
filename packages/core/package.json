@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "exports": {
+    "./product-presentation": "./src/product-presentation.ts",
     "./storyboard": "./src/storyboard.ts",
     "./adapters/forma": "./src/adapters/forma.ts",
     "./images/model-photo": "./src/images/model-photo.ts",

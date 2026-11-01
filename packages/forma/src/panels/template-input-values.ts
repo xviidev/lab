@@ -14,7 +14,7 @@ export function createLibraryFillDraft(
 ): BannerPageDraft {
   return createPageDraft(page, {
     [source]: item,
-    "page.title": "title" in item ? item.title : item.name,
+    ...(page.templateId === 'product-cover' ? {} : { "page.title": "title" in item ? item.title : item.name }),
     "page.image": "title" in item ? (item.featuredImage ?? "") : item.image,
     "page.code": code === undefined ? "" : String(code),
   });

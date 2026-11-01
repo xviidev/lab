@@ -1,5 +1,5 @@
 import { DocumentControls } from "../components/document-controls";
-import { useNavigate } from "@tanstack/react-router";
+import { useBlocker, useNavigate } from "@tanstack/react-router";
 import { WorkspaceProjects } from "../components/workspace-projects";
 import {
   lazy,
@@ -8,9 +8,11 @@ import {
   useEffect,
   useMemo,
   useState,
+  useRef,
 } from "react";
 import { Button } from "@evetry/ui/components/ui/button";
 import { Alert, AlertDescription } from "@evetry/ui/components/ui/alert";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@evetry/ui/components/ui/alert-dialog";
 import { Studio } from "@evetry/forma/index";
 import type { SavedStudio, LocalBannerAsset } from "@evetry/forma/studio-types";
 import {
@@ -24,16 +26,32 @@ import { db, defaultBanner } from "@evetry/core/projects";
 import { useEditor } from "@evetry/core/editor";
 import { formaDataFromWorkspace } from "@evetry/core/adapters/forma";
 import "@evetry/forma/template-fonts.css";
+import "@evetry/ui/mobile.css";
 
 const EvetryCatalogPanel = lazy(() =>
   import("@evetry/spark/evetry-catalog").then((module) => ({
     default: module.EvetryCatalogPanel,
   })),
 );
+const ProductLibrary = lazy(() => import('@evetry/spark/product-library').then(module => ({ default: module.ProductLibrary })));
 
 export function Forma() {
   const navigate = useNavigate();
   const [catalogOpen, setCatalogOpen] = useState(false);
+  const [libraryEditor, setLibraryEditor] = useState<{ productId?: string; createNew?: boolean } | null>(null);
+  const [libraryVersion, setLibraryVersion] = useState(0);
+  const dirtyProduct = useRef(false);
+  const [pendingLibraryAction, setPendingLibraryAction] = useState<(() => void) | null>(null);
+  const onProductDirtyChange = useCallback((dirty: boolean) => { dirtyProduct.current = dirty; }, []);
+  const beforeLibraryLeave = useCallback((proceed: () => void) => {
+    if (dirtyProduct.current) setPendingLibraryAction(() => proceed);
+    else proceed();
+  }, []);
+  const blocker = useBlocker({
+    shouldBlockFn: ({ current, next }) => dirtyProduct.current && (current.pathname !== next.pathname || Boolean((current.search as { project?: string }).project && (current.search as { project?: string }).project !== (next.search as { project?: string }).project)),
+    enableBeforeUnload: () => dirtyProduct.current,
+    withResolver: true,
+  });
   const { project, error, persisted } = useProject("forma");
   const {
     workspace,
@@ -204,6 +222,17 @@ export function Forma() {
               Impor Evetry
             </Button>
           }
+          onBeforeLibraryLeave={beforeLibraryLeave}
+          renderProductLibrary={filters => <Suspense fallback={<p role="status">Memuat produk…</p>}>
+            <ProductLibrary key={`${project.id}-${libraryVersion}`} workspace={workspace} compact
+              filters={filters} productId={libraryEditor?.productId} createNew={libraryEditor?.createNew}
+              onOpenProduct={productId => setLibraryEditor({ productId })}
+              onCreate={() => setLibraryEditor({ createNew: true })}
+              onBack={() => beforeLibraryLeave(() => setLibraryEditor(null))}
+              onDirtyChange={onProductDirtyChange}
+              onImport={() => setCatalogOpen(true)}
+              onChange={next => { setWorkspace(next); setNotice('Produk disimpan.'); }} />
+          </Suspense>}
           projectControls={
             <DocumentControls
               name={project.name}
@@ -220,6 +249,26 @@ export function Forma() {
           initialTemplateId="editorial"
         />
       </div>
+      <AlertDialog open={Boolean(pendingLibraryAction) || blocker.status === 'blocked'} onOpenChange={open => {
+        if (!open) { setPendingLibraryAction(null); blocker.reset?.(); }
+      }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Perubahan belum disimpan</AlertDialogTitle>
+            <AlertDialogDescription>Buang perubahan produk yang belum disimpan?</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => { setPendingLibraryAction(null); blocker.reset?.(); }}>Lanjutkan edit</AlertDialogCancel>
+            <AlertDialogAction onClick={() => {
+              dirtyProduct.current = false;
+              setLibraryEditor(null);
+              setLibraryVersion(version => version + 1);
+              if (pendingLibraryAction) { pendingLibraryAction(); setPendingLibraryAction(null); }
+              else blocker.proceed?.();
+            }}>Buang perubahan</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       {notice && (
         <Alert className="mt-4">
           <AlertDescription>{notice}</AlertDescription>

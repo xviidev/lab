@@ -44,6 +44,53 @@ afterEach(async () => {
   await Promise.all(db.tables.map((table) => table.clear()));
 });
 
+test("product photo views persist in IndexedDB, collections and portable project backups", async () => {
+  const owner = project();
+  const source: CuratedProduct = {
+    ...product(),
+    photos: [
+      { id: "front", label: "Depan", image, view: "front" },
+      { id: "back", label: "Belakang", image: detailImage, view: "back" },
+    ],
+  };
+  const workspace = {
+    ...emptyWorkspace(owner.id),
+    collections: [
+      { id: "c", title: "Koleksi", featuredImage: null, products: [product()] },
+    ],
+  };
+  await db.workspaces.put(workspace);
+  await saveLibraryProduct(owner.id, source);
+  const saved = await readWorkspace(owner.id);
+  expect(saved.products[0].photos?.map((photo) => photo.view)).toEqual([
+    "front",
+    "back",
+  ]);
+  expect(saved.collections[0].products[0].photos?.[1].view).toBe("back");
+  const imported = await importProject(
+    new File(
+      [
+        JSON.stringify({
+          version: 1,
+          project: owner,
+          image: null,
+          workspace: saved,
+        }),
+      ],
+      "photo-views.json",
+    ),
+  );
+  expect((await readWorkspace(imported.id)).products[0].photos?.[1].view).toBe(
+    "back",
+  );
+  expect(
+    localProductSchema.safeParse({
+      ...source,
+      photos: [{ ...source.photos![0], view: "invalid" }],
+    }).success,
+  ).toBe(false);
+});
+
 test("legacy products remain valid; enriched products reject invalid JSON and remote gallery photos", () => {
   expect(localProductSchema.parse(product()).description).toBeUndefined();
   for (const attributeJson of ["[]", "null", '"string"', "{broken"])
@@ -65,6 +112,16 @@ test("legacy products remain valid; enriched products reject invalid JSON and re
   expect(libraryProductPhotos(product())).toEqual([
     { id: "primary", label: "Foto utama", image },
   ]);
+  expect(
+    localProductSchema.safeParse({
+      ...product(),
+      sparkCategory: "arbitrary-category",
+    }).success,
+  ).toBe(false);
+  expect(
+    localProductSchema.safeParse({ ...product(), sparkCategory: "auto" })
+      .success,
+  ).toBe(false);
 });
 
 test("editing products updates collection references and preserves independent workflow snapshots", async () => {
@@ -108,6 +165,9 @@ test("attribute writeback preserves the latest product metadata and survives por
   const original = {
     ...product(),
     description: "Deskripsi milik Lab",
+    sparkCategory: "top" as const,
+    categoryName: "Kategori asal Evetry",
+    categoryId: "provider-id",
     photos: [{ id: "detail", label: "Belakang", image: detailImage }],
   };
   await saveLibraryProduct(owner.id, original);

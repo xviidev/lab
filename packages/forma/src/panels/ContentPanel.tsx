@@ -6,7 +6,7 @@ import {
 import { useStudio } from "../studio-context";
 
 export function ContentPanel() {
-  const { activePage, setPageDraft, setSidebarMode, formatTitle, titleRef } =
+  const { activePage, setPageDraft, formatTitle, titleRef } =
     useStudio();
 
   const template =
@@ -17,7 +17,6 @@ export function ContentPanel() {
       page={activePage}
       template={template}
       onPageUpdate={setPageDraft}
-      onOpenAssets={() => setSidebarMode("assets")}
       onHighlight={formatTitle}
       titleRef={titleRef}
     />

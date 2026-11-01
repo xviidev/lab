@@ -1,3 +1,7 @@
+import {
+  PRODUCT_TYPE_IDS,
+  productPhotoViewSchema,
+} from "./product-presentation";
 /** Browser-only feature documents. Each Lab project owns its library and tool drafts. */
 import { z } from "zod";
 import { documentPlanSchema } from "@evetry/forma/document-plan";
@@ -21,6 +25,7 @@ const localImage = z
     "Gunakan gambar lokal yang valid.",
   );
 export const localProductSchema = z.object({
+  sparkCategory: z.enum(PRODUCT_TYPE_IDS).exclude(["auto"]).optional(),
   id: z.string(),
   name: z.string().min(1).max(300),
   brandName: z.string(),
@@ -49,6 +54,7 @@ export const localProductSchema = z.object({
       z.object({
         id: z.string(),
         label: z.string().max(300),
+        view: productPhotoViewSchema.optional(),
         image: localImage.refine(
           (value) => Boolean(value),
           "Foto tidak boleh kosong.",

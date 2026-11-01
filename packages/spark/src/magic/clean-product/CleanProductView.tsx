@@ -11,10 +11,16 @@ import {
 import { FieldGroup } from "@evetry/ui/components/ui/field";
 import { WorkspaceHeader } from "@evetry/ui/components/workspace-header";
 import { WorkspaceBack } from "@evetry/ui/components/workspace-navigation";
-import { SparkChoice, SparkOptions, SparkPanel } from "@evetry/ui/mobile";
-import { CopyIcon, LayoutTemplate, ScanLineIcon } from "lucide-react";
+import { SparkOptions, SparkPanel } from "@evetry/ui/mobile";
+import { CopyIcon, ScanLineIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { useMagicState } from "../../magic-state";
+import { ProductPresentationControls } from "../shared/ProductPresentationControls";
+import {
+  generateProductPhotoPrompt,
+  photoPresentation,
+} from "./product-photo-prompt";
+import type { ProductPresentation } from "@evetry/core/product-presentation";
 import { WorkflowFooter, WorkflowSteps } from "../../workflow";
 import {
   useWorkflowProduct,
@@ -22,10 +28,6 @@ import {
 } from "../shared/workflow-product";
 
 import type { CleanProductInput } from "../engine/clean-product-prompt";
-import {
-  CLEAN_PRESENTATIONS,
-  generateCleanProductPrompt,
-} from "../engine/clean-product-prompt";
 import { parseGarmentJson } from "../mix-match/outfit-config";
 import { ProductPickerModal } from "../shared/ProductPickerModal";
 import { ProductReferenceResult } from "../shared/ProductReferences";
@@ -83,6 +85,27 @@ export function CleanProductView({
     },
     initialContext,
   );
+  const [savedPresentation, setPresentation] =
+    useMagicState<ProductPresentation | null>(
+      "CleanProductView.presentation",
+      null,
+    );
+  const product = {
+    id: source.context?.productId ?? "source-product",
+    sparkCategory: source.context?.sparkCategory,
+    name: source.context?.productName ?? "",
+    categoryName: source.product?.categoryName,
+    categorySlug: source.product?.categorySlug,
+  };
+  const presentation = photoPresentation(
+    product.id,
+    savedPresentation,
+    input.presentation,
+  );
+  const updatePresentation = (patch: Partial<ProductPresentation>) => {
+    setPresentation({ ...presentation, ...patch });
+    clearResult();
+  };
   const references = source.references;
   let jsonError = "";
   try {
@@ -112,16 +135,20 @@ export function CleanProductView({
       const sheet = await references.build();
       if (sheet === null || sequence !== generation.current) return;
       setPrompt(
-        generateCleanProductPrompt({
-          ...input,
-          productType: "auto",
-          attributeJson: source.context.attributeJson,
-          target: [source.context.productName, source.context.description]
-            .filter(Boolean)
-            .join("\n\n"),
-          hasImage: references.images.length > 0,
-          referenceCount: references.images.length,
-        }),
+        generateProductPhotoPrompt(
+          {
+            ...input,
+            productType: "auto",
+            attributeJson: source.context.attributeJson,
+            target: [source.context.productName, source.context.description]
+              .filter(Boolean)
+              .join("\n\n"),
+            hasImage: references.images.length > 0,
+            referenceCount: references.images.length,
+          },
+          product,
+          presentation,
+        ),
       );
       setCopied(false);
       setError("");
@@ -203,19 +230,12 @@ export function CleanProductView({
             </div>
             <FieldGroup className="workflow-pane" hidden={currentStep !== 1}>
               <SparkPanel title="Produk & penataan">
-                <div className="spark-row-group">
-                  <SparkChoice
-                    label="Penataan produk"
-                    value={input.presentation}
-                    options={CLEAN_PRESENTATIONS}
-                    icon={<LayoutTemplate />}
-                    onChange={(value) =>
-                      update({
-                        presentation: value as typeof input.presentation,
-                      })
-                    }
-                  />
-                </div>
+                <ProductPresentationControls
+                  product={product}
+                  value={presentation}
+                  standalone
+                  onChange={updatePresentation}
+                />
               </SparkPanel>
               <SparkPanel title="Tampilan hasil">
                 <SparkOptions
@@ -287,9 +307,8 @@ export function CleanProductView({
               </>
             ) : (
               <p className="text-xs text-muted-foreground">
-                Prompt akan menjaga warna, motif, potongan, jahitan, dan detail
-                asli. Penataan selalu utuh dan tanpa model, dengan hanger yang
-                sesuai atau produk berdiri sendiri.
+                Prompt menjaga bentuk, warna, bahan, dan detail asli produk.
+                Hasil mengikuti display yang dipilih tanpa model manusia.
               </p>
             )}
           </CardContent>
@@ -331,7 +350,7 @@ export function CleanProductView({
           products={products}
           categories={categories}
           title="Pilih Foto Produk Referensi"
-          description="Pilih produk yang ingin dibuat menjadi foto clean tanpa model."
+          description="Pilih produk untuk foto display tanpa model manusia."
           onClose={() => setIsPickerOpen(false)}
           onSelect={(product) => {
             source.choose(product.id);
@@ -342,4 +361,3 @@ export function CleanProductView({
     </div>
   );
 }
-

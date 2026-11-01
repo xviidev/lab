@@ -1,5 +1,5 @@
 {
-  "packages/forma/src/templates/banner-templates.ts": "8fefeda8f7cfe7b771b041f5d710f8046c437116b3a3d85ccb02a6ab6b0ff144",
+  "packages/forma/src/templates/banner-templates.ts": "181dd9cec6ad43277daba3127d6fa6523351dea4c5cf3956f6ce45a0745c172b",
   "packages/forma/src/templates/canvas-measure.ts": "a5b6ef8828ed2adb6dcc1454d35f19c9512b4d618feb89a6d688017e977f7665",
   "packages/forma/src/templates/README.md": "31e8b034d943691bb9631cf5c709973033102997eadab59fc45459a54be62b30",
   "packages/forma/src/templates/scene-helpers.ts": "809199a34b70b59438d706342f858ad4ce22acf25d72adca824fc22eb1072983",
@@ -27,14 +27,14 @@
   "packages/forma/src/templates/starter-product-page/components/logo.tsx": "56f6350cf3e090f4d2bddeb67cfff14e83224f99510b522b75e85d91cb19b178",
   "packages/forma/src/templates/starter-product-page/components/photo.tsx": "f36265386b77054a516d66c24f467d011f3c44e2d783cf55e062932e0a4c45db",
   "packages/forma/src/templates/starter-product-page/components/title.tsx": "eb41521bd3b35dea336842add0f8e4117ac44d744cb834e876cb493008988985",
-  "packages/spark/src/magic/engine/attribute-json-prompt.ts": "1489e46aa919164b52fd1c1cd4ee48d8667280fdc6d83f1559ba0bf46c0d5825",
+  "packages/spark/src/magic/engine/attribute-json-prompt.ts": "596af96f7bbe3a75bf024d40725516f67d9de84fa15caee20ae85b2fa234cc77",
   "packages/spark/src/magic/engine/clean-product-prompt.ts": "b9638bb3bf8ad4a7b1dfa2fe1ff0f71899003187e5b45ab9d9e3fafadf492873",
   "packages/spark/src/magic/engine/prompt-engine.ts": "f1115f4495cee066f1f838a527dedc272a47736171e5aaa2e0e4cf1d428b5fde",
   "packages/spark/src/magic/engine/canvas-hd-exporter.ts": "f26b85b9cd3c784dcfaa9380b32b7fe9a2f956c54244357102b8706da2766960",
   "packages/spark/src/magic/mix-match/outfit-config.ts": "896dda2e1f0bbfb99371ac595c7fca89bccb91b675bb85dd2a0f6923191fac58",
   "packages/spark/src/magic/mix-match/shot-options.ts": "00558f27d30bec0b5a465dc7670ef96a2dd1916755280b1a13c2d4fd071ce953",
-  "apps/lab/public/models/wanita.png": "b596669da8c765dac21f855edcf5a076b6eea4914aa47e6b18cc99a6976cce53",
-  "apps/lab/public/models/pria.png": "28642895655fd514cb50cee3806812021ce12fc36319128d6a697865df5f9385",
-  "apps/lab/public/models/model-wanita-tiga-sudut.png": "fd137e81179b81064f5db8a5a6e4bb9b2307a2ae111922ad3d5e67234f74885f",
-  "apps/lab/public/models/model-pria-tiga-sudut.png": "b170d5b0792f191a5fc2b310311ab3dfe83d8130cdb09a267d2a8d150ed67d6a"
+  "apps/lab/public/models/wanita.png": "277f35e88e95334aaf52ad3ad0657362e33ca12d664d736c87c4ea3c8934b0c0",
+  "apps/lab/public/models/pria.png": "e5eaa784656a3e21bb34f6c5f425685ec53a77b9f8bcd9d6c9bda11f8945bd2a",
+  "apps/lab/public/models/model-wanita-tiga-sudut.png": "90ea52f9aa6eab10a9a405509d67d9d728f44d0af094090a1d683c97c1c504dd",
+  "apps/lab/public/models/model-pria-tiga-sudut.png": "34141d4c7cb5c298906003ab92e0fb259558a22b48dd13c411ede2eb70563ea8"
 }

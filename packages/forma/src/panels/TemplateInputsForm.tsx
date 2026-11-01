@@ -1,9 +1,9 @@
+import { ImageInput } from "./ImageInput";
 import { PanelHeading } from "@evetry/ui/components/workspace-panel";
 import * as React from "react";
 import {
   CrosshairIcon,
   HighlighterIcon,
-  ImageIcon,
   HashIcon,
 } from "lucide-react";
 import { Button } from "@evetry/ui/components/ui/button";
@@ -15,23 +15,21 @@ import {
   FieldSet,
   FieldLegend,
 } from "@evetry/ui/components/ui/field";
-import { Input } from "@evetry/ui/components/ui/input";
+import { ColorPicker } from "@evetry/ui/components/color-picker";
+import { ColorPalettePicker } from "@evetry/ui/components/color-palette-picker";
+import { selectedColorPalette, templateColorPalettes } from "../color-palettes";
 import {
   InputGroup,
   InputGroupInput,
   InputGroupTextarea,
   InputGroupAddon,
   InputGroupButton,
-  InputGroupText,
 } from "@evetry/ui/components/ui/input-group";
 import { Tabs, TabsList, TabsTrigger } from "@evetry/ui/components/ui/tabs";
-import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from "@evetry/ui/components/ui/toggle-group";
 import { Slider } from "@evetry/ui/components/ui/slider";
 import { IconPicker } from "@evetry/ui/components/icon-picker";
 import { TemplateDataInput } from "./TemplateDataInput";
+import { FormattedTextarea } from "./FormattedTextarea";
 import { createPageDraft, readSource } from "./template-input-values";
 import type {
   BannerPage,
@@ -46,7 +44,6 @@ import type {
 interface Props {
   page: BannerPage;
   onPageUpdate: (values: BannerPageDraft) => void;
-  onOpenAssets: () => void;
   onHighlight: () => void;
   titleRef: React.RefObject<HTMLTextAreaElement | null>;
   template: BannerTemplateDefinition;
@@ -55,19 +52,19 @@ interface Props {
 export function BannerSettingsPanel({
   page,
   onPageUpdate,
-  onOpenAssets,
   onHighlight,
   titleRef,
   template,
 }: Props) {
   const [view, setView] = React.useState<"data" | "appearance">("data");
+  const palettes = templateColorPalettes(template);
   const sections = new Map<
     string,
     { label: string; inputs: BannerTemplateInput[] }
   >();
   const inputs = template.inputs.filter(
     (input) =>
-      ["color", "color-presets", "range"].includes(input.type) ===
+      input.type !== 'color-presets' && ["color", "range"].includes(input.type) ===
       (view === "appearance"),
   );
   const dataInputs = inputs.filter(
@@ -82,12 +79,14 @@ export function BannerSettingsPanel({
   if (dataInputs.length)
     sections.set("data", { label: "Data halaman", inputs: dataInputs });
   otherInputs.forEach((input) => {
-    const section = sections.get(input.section.id) ?? {
-      label: input.section.label,
+    const colorSection = view === 'appearance' && input.type === 'color';
+    const sectionId = colorSection ? 'colors' : input.section.id;
+    const section = sections.get(sectionId) ?? {
+      label: colorSection ? 'Warna' : input.section.label,
       inputs: [],
     };
     section.inputs.push(input);
-    sections.set(input.section.id, section);
+    sections.set(sectionId, section);
   });
 
   return (
@@ -120,6 +119,12 @@ export function BannerSettingsPanel({
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-5 scrollbar-gutter-stable">
         <FieldGroup className="gap-8">
+          {view === 'appearance' && palettes.length > 0 && <ColorPalettePicker
+            options={palettes.map(palette => ({ value: palette.id, label: palette.label, colors: Object.values(palette.values) }))}
+            value={selectedColorPalette(page, palettes)} onValueChange={id => {
+              const palette = palettes.find(palette => palette.id === id);
+              if (palette) onPageUpdate(createPageDraft(page, palette.values));
+            }} />}
           {[...sections.entries()].map(([sectionId, section]) => (
             <SettingsSection key={sectionId} title={section.label}>
               {section.inputs.map((input) => (
@@ -127,7 +132,6 @@ export function BannerSettingsPanel({
                   input={input}
                   page={page}
                   onPageUpdate={onPageUpdate}
-                  onOpenAssets={onOpenAssets}
                   onHighlight={onHighlight}
                   titleRef={titleRef}
                   key={input.id}
@@ -153,7 +157,6 @@ function ManifestInput({
   input,
   page,
   onPageUpdate,
-  onOpenAssets,
   onHighlight,
   titleRef,
 }: Omit<Props, "template"> & { input: BannerTemplateInput }) {
@@ -186,93 +189,7 @@ function ManifestInput({
     );
   }
 
-  if (input.type === "color-presets")
-    return (
-      <FieldSet className="min-w-0 gap-3">
-        <FieldLegend variant="label">{input.label}</FieldLegend>
-        <ToggleGroup
-          variant="outline"
-          aria-label={input.label}
-          className="grid w-full grid-cols-2 gap-2"
-          value={(input.options ?? [])
-            .filter((option) =>
-              Object.entries(option.values).every(
-                ([source, optionValue]) =>
-                  readSource(page, source) === optionValue,
-              ),
-            )
-            .map((option) => option.id)}
-          onValueChange={(values) => {
-            const option = input.options?.find(
-              (option) => option.id === values[0],
-            );
-            if (option) onPageUpdate(createPageDraft(page, option.values));
-          }}
-        >
-          {(input.options ?? []).map((option) => {
-            const colors = Object.values(option.values);
-            return (
-              <ToggleGroupItem
-                key={option.id}
-                value={option.id}
-                className="min-h-11 h-auto justify-start gap-2 px-2.5 py-2 text-xs"
-              >
-                <span aria-hidden="true" className="flex shrink-0 gap-1">
-                  {colors.map((color, index) => (
-                    <span
-                      key={`${option.id}-${index}`}
-                      className="size-4 rounded-full border border-border"
-                      style={{ backgroundColor: color }}
-                    />
-                  ))}
-                </span>
-                {option.label}
-              </ToggleGroupItem>
-            );
-          })}
-        </ToggleGroup>
-      </FieldSet>
-    );
-
-  if (input.type === "image")
-    return (
-      <Field>
-        <FieldLabel htmlFor={id}>{input.label}</FieldLabel>
-        <InputGroup className="h-auto py-2">
-          <InputGroupAddon>
-            {typeof value === "string" && value ? (
-              <img
-                src={value}
-                alt=""
-                className="size-10 shrink-0 rounded-md object-cover"
-              />
-            ) : (
-              <span className="grid size-10 shrink-0 place-items-center rounded-md bg-muted">
-                <ImageIcon className="size-5" />
-              </span>
-            )}
-          </InputGroupAddon>
-          <InputGroupText className="min-w-0 flex-1 px-2">
-            {value ? "Foto dipilih" : "Pustaka aset"}
-          </InputGroupText>
-          <InputGroupAddon align="inline-end">
-            <InputGroupButton
-              id={id}
-              variant="outline"
-              size="sm"
-              onClick={onOpenAssets}
-              aria-label={
-                value
-                  ? (input.selectedActionLabel ?? input.actionLabel)
-                  : input.actionLabel
-              }
-            >
-              {value ? "Ganti" : "Pilih"}
-            </InputGroupButton>
-          </InputGroupAddon>
-        </InputGroup>
-      </Field>
-    );
+  if (input.type === "image") return <ImageInput label={input.label} value={typeof value === 'string' ? value : ''} onChange={update} />;
 
   if (input.type === "range") {
     const current = Number(value ?? input.min ?? 0);
@@ -323,15 +240,17 @@ function ManifestInput({
     return (
       <Field>
         <FieldLabel htmlFor={id}>{input.label}</FieldLabel>
-        <Input
-          id={id}
-          type="color"
-          value={String(value ?? "#000000")}
-          onChange={(event) => update(event.target.value)}
-          className="h-11 w-full cursor-pointer p-1"
-        />
+        <ColorPicker id={id} label={input.label} value={String(value ?? '#000000')} onChange={update} />
       </Field>
     );
+
+  if (input.type === "textarea" && input.formats !== undefined)
+    return <Field>
+      <FieldLabel htmlFor={id}>{input.label}</FieldLabel>
+      <FormattedTextarea id={id} value={String(value ?? "")} formats={input.formats}
+        onChange={update} rows={input.rows} maxLength={input.maxLength} placeholder={input.placeholder} />
+      {input.description && <FieldDescription>{input.description}</FieldDescription>}
+    </Field>;
 
   if (input.type === "textarea")
     return (
@@ -430,13 +349,18 @@ function ProductListInput({
           return (
             <div className="flex items-start gap-2">
               <FieldGroup className="min-w-0 flex-1 gap-4">
+                <ImageInput label={`Foto ${item.name}`} value={item.image ?? ''} onChange={image =>
+                  onPageUpdate(createPageDraft(page, { [input.source]: items.map(product => product.id === item.id ? { ...product, image } : product) }))
+                } />
                 {(input.fields ?? []).map((field) => {
                   const override = interpolate(field.override, variables);
                   const fieldId = `${editorId}-${encodeURIComponent(item.id)}-${field.id}`;
                   return (
                     <Field key={field.id}>
                       <FieldLabel htmlFor={fieldId}>{field.label}</FieldLabel>
-                      <InputGroup>
+                      {field.type === 'color' ? <ColorPicker id={fieldId} label={field.label}
+                        value={String(readSource(page, override) ?? page.highlightColor)}
+                        onChange={color => onPageUpdate(createPageDraft(page, { [override]: color }))} /> : <InputGroup>
                         <InputGroupInput
                           id={fieldId}
                           value={String(
@@ -460,7 +384,7 @@ function ProductListInput({
           </InputGroupAddon>
         )}
 
-                      </InputGroup>
+                      </InputGroup>}
                     </Field>
                   );
                 })}

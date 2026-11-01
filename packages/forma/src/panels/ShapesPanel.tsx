@@ -11,6 +11,7 @@ import { Slider } from "@evetry/ui/components/ui/slider";
 import { CircleIcon, SquareIcon } from "lucide-react";
 import { Button } from "@evetry/ui/components/ui/button";
 import { Input } from "@evetry/ui/components/ui/input";
+import { ColorPicker } from "@evetry/ui/components/color-picker";
 import { useStudio } from "../studio-context";
 
 export function ShapesPanel() {
@@ -65,16 +66,15 @@ export function ShapesPanel() {
               <FieldGroup>
                 <Field>
                   <FieldLabel htmlFor={fieldId + "-1"}>Warna Isi</FieldLabel>
-                  <Input
+                  <ColorPicker
                     id={fieldId + "-1"}
-                    type="color"
+                    label="Warna isi"
                     value={selectedDesignObject.fill ?? "#d6d3d1"}
-                    onChange={(event) =>
+                    onChange={(color) =>
                       updateDesignObject(selectedDesignObject.id, {
-                        fill: event.target.value,
+                        fill: color,
                       })
                     }
-                    className="h-9 w-16 p-1"
                   />
                 </Field>
 
@@ -106,16 +106,15 @@ export function ShapesPanel() {
 
                 <Field>
                   <FieldLabel htmlFor={fieldId + "-2"}>Garis Tepi</FieldLabel>
-                  <Input
+                  <ColorPicker
                     id={fieldId + "-2"}
-                    type="color"
+                    label="Warna garis tepi"
                     value={selectedDesignObject.stroke ?? "#737373"}
-                    onChange={(event) =>
+                    onChange={(color) =>
                       updateDesignObject(selectedDesignObject.id, {
-                        stroke: event.target.value,
+                        stroke: color,
                       })
                     }
-                    className="h-9 w-16 p-1"
                   />
                 </Field>
 

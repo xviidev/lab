@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode, type CSSProperties } from "react";
 import { ArrowLeft, ArrowRight, Check, LoaderCircle } from "lucide-react";
 import { Button } from "@evetry/ui/components/ui/button";
 import { cn } from "@evetry/ui/lib/utils";
@@ -56,10 +56,16 @@ export function WorkflowSteps({
       </div>
       <nav aria-label={"Langkah " + name}>
         <ol
-          className="workflow-step-list"
-          style={{
-            gridTemplateColumns: "repeat(" + steps.length + ", minmax(0,1fr))",
-          }}
+          className={cn(
+            "workflow-step-list",
+            steps.length > 4 && "workflow-step-list-many",
+            steps.length > 6 && "workflow-step-list-long",
+          )}
+          style={
+            {
+              "--workflow-step-count": steps.length,
+            } as CSSProperties
+          }
         >
           {steps.map((step, index) => (
             <li

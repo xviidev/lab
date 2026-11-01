@@ -1,0 +1,184 @@
+{
+  "category": "Konten",
+  "version": 2,
+  "role": "content",
+  "canvas": {
+    "width": 1080,
+    "height": 1350,
+    "aspectRatio": "4:5"
+  },
+  "fonts": [
+    {
+      "family": "Bricolage Grotesque Variable",
+      "weights": [
+        700
+      ]
+    },
+    {
+      "family": "Outfit Variable",
+      "weights": [
+        400,
+        700
+      ]
+    },
+    {
+      "family": "Space Grotesk",
+      "weights": [
+        700
+      ]
+    }
+  ],
+  "layers": [
+    "background",
+    "photo",
+    "frame",
+    "logo",
+    "meta",
+    "title",
+    "content"
+  ],
+  "components": [],
+  "pageLayouts": [
+    "content"
+  ],
+  "layouts": {
+    "content": {
+      "heroImage": {
+        "x": 100,
+        "y": 184,
+        "width": 880,
+        "height": 495
+      },
+      "title": {
+        "x": 100,
+        "y": 780,
+        "width": 880,
+        "maxLines": 2
+      }
+    }
+  },
+  "id": "ranked-list",
+  "name": "List · Satu Item",
+  "description": "Satu item per halaman dengan nomor urut, foto, judul, dan penjelasan.",
+  "pageKind": "list",
+  "pageLabel": "List",
+  "inputs": [
+    {
+      "id": "product",
+      "label": "Produk (opsional)",
+      "source": "page.product",
+      "type": "product",
+      "defaultValue": null,
+      "section": {
+        "id": "content",
+        "label": "Item"
+      }
+    },
+    {
+      "id": "itemNumber",
+      "label": "Nomor item",
+      "source": "templateValues.itemNumber",
+      "type": "text",
+      "defaultValue": "01",
+      "section": {
+        "id": "content",
+        "label": "Item"
+      },
+      "maxLength": 3
+    },
+    {
+      "id": "itemTotal",
+      "label": "Total item",
+      "source": "templateValues.itemTotal",
+      "type": "text",
+      "defaultValue": "05",
+      "section": {
+        "id": "content",
+        "label": "Item"
+      },
+      "maxLength": 3
+    },
+    {
+      "id": "itemLabel",
+      "label": "Label item",
+      "source": "templateValues.itemLabel",
+      "type": "text",
+      "defaultValue": "PILIHAN",
+      "section": {
+        "id": "content",
+        "label": "Item"
+      },
+      "maxLength": 24
+    },
+    {
+      "id": "title",
+      "label": "Judul item",
+      "source": "page.title",
+      "type": "textarea",
+      "defaultValue": "Pilih Bahan yang ==Nyaman==",
+      "section": {
+        "id": "content",
+        "label": "Item"
+      },
+      "maxLength": 100,
+      "rows": 2,
+      "formats": [
+        "highlight"
+      ]
+    },
+    {
+      "id": "photo",
+      "label": "Foto item",
+      "source": "page.image",
+      "type": "image",
+      "defaultValue": "",
+      "section": {
+        "id": "content",
+        "label": "Item"
+      },
+      "actionLabel": "Pilih dari aset",
+      "selectedActionLabel": "Ganti foto"
+    },
+    {
+      "id": "body",
+      "label": "Penjelasan",
+      "source": "templateValues.body",
+      "type": "textarea",
+      "defaultValue": "",
+      "section": {
+        "id": "content",
+        "label": "Item"
+      },
+      "maxLength": 480,
+      "rows": 5,
+      "formats": [
+        "highlight",
+        "bold",
+        "italic",
+        "list"
+      ]
+    },
+    {
+      "id": "background",
+      "label": "Warna latar",
+      "source": "page.backgroundColor",
+      "type": "color",
+      "defaultValue": "#161616",
+      "section": {
+        "id": "content",
+        "label": "Konten"
+      }
+    },
+    {
+      "id": "accent",
+      "label": "Warna sorotan",
+      "source": "page.highlightColor",
+      "type": "color",
+      "defaultValue": "#f5b33d",
+      "section": {
+        "id": "content",
+        "label": "Konten"
+      }
+    }
+  ]
+}

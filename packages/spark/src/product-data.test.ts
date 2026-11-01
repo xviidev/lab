@@ -41,6 +41,51 @@ test("explicit selection carries product enrichment and local photos into an ind
   expect(selected).not.toHaveProperty("marketplaces");
 });
 
+test("saved product photo views propagate to picker snapshots, tool contexts and active outfit sources", () => {
+  const source: CuratedProduct = {
+    ...product,
+    photos: [{ ...product.photos![0], view: "back" }],
+  };
+  expect(selectLibraryProduct(source).photos?.[1].view).toBe("back");
+  expect(productToolContext(source).references[1].view).toBe("back");
+  const slots = [
+    {
+      slotId: "top" as const,
+      slotLabel: "Atasan",
+      product: selectLibraryProduct(product),
+    },
+  ];
+  expect(
+    resolveOutfitProducts(slots, [source])[0].product?.photos?.[1].view,
+  ).toBe("back");
+});
+
+test("product editor, picker snapshots and tool contexts use one saved Spark category", () => {
+  const classified = {
+    ...product,
+    name: "A001",
+    sparkCategory: "powerbank" as const,
+    categoryName: "Kategori Evetry",
+    categorySlug: "provider-group",
+    categoryId: "source-id",
+  };
+  const draft = productEditorValues(classified);
+  expect(draft.sparkCategory).toBe("powerbank");
+  expect(draft.categoryName).toBe("Kategori Evetry");
+  expect(draft.categoryId).toBe("source-id");
+  const selected = selectLibraryProduct(classified);
+  expect(selected.sparkCategory).toBe("powerbank");
+  expect(selected.categoryName).toBe("Powerbank");
+  const context = resolveWorkflowContext(
+    [{ ...classified, sparkCategory: "charger" }],
+    classified.id,
+  );
+  expect(context?.sparkCategory).toBe("charger");
+  expect(context?.description).toContain("Kategori: Charger");
+  expect(classified.categoryName).toBe("Kategori Evetry");
+  expect(productEditorValues(product).sparkCategory).toBe("top");
+});
+
 test("clearing an optional legacy field restores the unchanged editor value", () => {
   const legacy = {
     ...product,

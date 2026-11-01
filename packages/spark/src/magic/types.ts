@@ -1,3 +1,9 @@
+import type {
+  ProductPresentation,
+  SparkProductCategory,
+  ProductPhotoView,
+} from "@evetry/core/product-presentation";
+
 export type FashionSlotType =
   | "top"
   | "bottom"
@@ -18,19 +24,27 @@ export interface FashionSlotConfig {
 }
 
 export interface SelectedProductItem {
+  sparkCategory?: SparkProductCategory;
   id: string;
   title: string;
   brand?: string | null;
   price?: number | null;
   imageUrl: string;
   categoryName?: string | null;
+  categorySlug?: string | null;
   description?: string | null;
   attributeJson?: string;
-  photos?: Array<{ id: string; src: string; label: string }>;
+  photos?: Array<{
+    id: string;
+    src: string;
+    label: string;
+    view?: ProductPhotoView;
+  }>;
 }
 
 export interface ModelPersona {
   characterId?: "eva" | "tori";
+  portraitUrl?: string;
   imageUrl: string | null;
   sourceType: "local" | "preset" | "external";
   name: string;
@@ -54,6 +68,7 @@ export interface PromptMagicSettings {
 }
 
 export interface SlotState {
+  presentation?: ProductPresentation;
   slotId: FashionSlotType;
   slotLabel: string;
   product: SelectedProductItem | null;

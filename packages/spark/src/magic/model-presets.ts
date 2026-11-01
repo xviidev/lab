@@ -13,6 +13,7 @@ export const TORI = Object.freeze({
   heightCm: 178,
   weightKg: 68,
   imageUrl: "/models/model-pria-tiga-sudut.png",
+  portraitUrl: "/models/pria.png",
   views: MODEL_REFERENCE_VIEWS,
   physique:
     "Tori is a 25-year-old man, standing 178 cm tall and weighing 68 kg. He has a well-proportioned physique, moderately broad shoulders, an upright posture, and a naturally lean, athletic build. His body proportions are balanced, giving him a masculine yet relaxed appearance.",
@@ -31,6 +32,7 @@ export const EVA = Object.freeze({
   heightCm: 165,
   weightKg: 52,
   imageUrl: "/models/model-wanita-tiga-sudut.png",
+  portraitUrl: "/models/wanita.png",
   views: MODEL_REFERENCE_VIEWS,
   physique:
     "Eva is a 23-year-old woman, standing 165 cm tall and weighing 52 kg. She has a naturally slim, well-proportioned physique, gently sloping shoulders, a slender neck, and a balanced feminine silhouette. Her posture is graceful and relaxed, reflecting a natural sense of elegance.",
@@ -46,6 +48,7 @@ export const EVA_MODEL: Readonly<ModelPersona> = Object.freeze({
   characterId: EVA.id,
   sourceType: "preset",
   imageUrl: EVA.imageUrl,
+  portraitUrl: EVA.portraitUrl,
   name: EVA.name,
   gender: "female",
   ethnicity: "",
@@ -55,6 +58,7 @@ export const TORI_MODEL: Readonly<ModelPersona> = Object.freeze({
   characterId: TORI.id,
   sourceType: "preset",
   imageUrl: TORI.imageUrl,
+  portraitUrl: TORI.portraitUrl,
   name: TORI.name,
   gender: "male",
   ethnicity: "",
@@ -90,13 +94,65 @@ export function currentModel(model: ModelPersona): ModelPersona {
 }
 
 export function modelIdentityPrompt(model: ModelPersona): string {
+  if (model.sourceType === "external" || !model.imageUrl) return "";
+  return "Use only the person shown in the attached model reference image as the identity source. All supplied views show the same person. Preserve that exact face and body proportions across every image; do not infer identity from names or written descriptions and do not invent another face. Replace corresponding clothing only for selected wearable products. For other products follow the requested placement or interaction, retaining reference clothing. Do not copy the reference background or pose unless explicitly requested.";
+}
+
+export interface ModelDescriptionSection {
+  label: string;
+  text: string;
+}
+
+export interface ModelDescriptionInfo {
+  tag: string;
+  meta: string;
+  sections: ModelDescriptionSection[];
+}
+
+export function modelDescriptionInfo(
+  model: ModelPersona,
+): ModelDescriptionInfo {
   const character = modelCharacter(model);
-  if (!character) return "";
-  return [
-    `CHARACTER — ${character.name.toUpperCase()}. The MODEL reference shows front, side and back views of ONE person, not three separate people. Preserve the same face, hair, skin tone, body proportions and identity in every image. The supplied photos are the visual authority; the character profile supports them and must not replace the reference face.`,
-    character.physique,
-    character.appearance,
-    character.personality,
-    `Key characteristics: ${character.characteristics}`,
-  ].join("\n\n");
+  if (character) {
+    const isEva = character.id === "eva";
+    return {
+      tag: "MODEL DESCRIPTION",
+      meta: `${character.name} · ${isEva ? "Female" : "Male"}, ${character.age} yo (${character.heightCm} cm, ${character.weightKg} kg)`,
+      sections: [
+        {
+          label: "Physique:",
+          text: character.physique,
+        },
+        {
+          label: "Appearance:",
+          text: character.appearance,
+        },
+        {
+          label: "Characteristics:",
+          text: character.characteristics,
+        },
+      ],
+    };
+  }
+
+  const genderLabel =
+    model.gender === "female"
+      ? "Female"
+      : model.gender === "male"
+        ? "Male"
+        : "Unisex";
+  return {
+    tag: "MODEL DESCRIPTION",
+    meta: `${model.name || "Model"} · ${genderLabel}${model.ethnicity ? `, ${model.ethnicity}` : ""}`,
+    sections: [
+      {
+        label: "Style & Vibe:",
+        text: model.styleVibe || "Natural fashion presentation.",
+      },
+      {
+        label: "Visual Authority:",
+        text: "Preserve the facial features, hairstyle, and body proportions shown in the reference photos consistently across all frames.",
+      },
+    ],
+  };
 }

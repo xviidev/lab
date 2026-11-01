@@ -1,4 +1,8 @@
 /* Shared editor chrome for Forma and Spark; artwork is deliberately outside these selectors. */
+.product-photo-preview { background-color: var(--background); background-image: conic-gradient(var(--muted) 25%, transparent 0 50%, var(--muted) 0 75%, transparent 0); background-size: 16px 16px; }
+.workspace-color-picker .react-colorful { width: 100%; height: 11rem; }
+.workspace-color-picker .react-colorful__saturation { border-radius: var(--radius) var(--radius) 0 0; }
+.workspace-color-picker .react-colorful__hue { height: 24px; border-radius: 0 0 var(--radius) var(--radius); }
 .main-shell:has(:is(.studio-page, .magic-page)) > :is(.topbar, .footer) { display: none; }
 .page:is(.studio-page, .magic-page) { padding: 0; max-width: none; }
 .studio-frame { height: 100dvh; min-height: 0; }
@@ -46,11 +50,11 @@
 .spark-tool-active .admin-page { min-width: 0; }
 .spark-scene-tabs > button { flex-shrink: 0; }
 .workflow-pane[hidden] { display: none !important; }
-.workflow-progress { display: flex; flex-direction: column; gap: 12px; padding: 4px 0 16px; outline: none; scroll-margin-top: 80px; }
+.workflow-progress { container-type: inline-size; display: flex; flex-direction: column; gap: 12px; padding: 4px 0 16px; outline: none; scroll-margin-top: 80px; }
 .workflow-progress-caption { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--muted-foreground); }
 .workflow-save-status { display: flex; align-items: center; }
 .workflow-save-status > svg { width: 14px; height: 14px; }
-.workflow-step-list { display: grid; list-style: none; margin: 0; padding: 4px; gap: 4px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--muted); }
+.workflow-step-list { display: grid; grid-template-columns: repeat(var(--workflow-step-count), minmax(0, 1fr)); list-style: none; margin: 0; padding: 4px; gap: 4px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--muted); }
 .workflow-step-list > li { min-width: 0; }
 .workflow-step-list .workflow-step-button { width: 100%; min-height: 40px; height: auto; padding: 8px 4px; gap: 6px; font-size: 12px; white-space: normal; line-height: 1.35; }
 .workflow-step-dot { display: grid; place-items: center; width: 18px; height: 18px; flex-shrink: 0; font-size: 11px; }
@@ -115,3 +119,13 @@
 @media (min-width: 1024px) { .spark-workspace-body { flex-direction: row; } }
 @media (max-width: 1023px) { .spark-workspace { --spark-dock-height: 76px; } .spark-dock { min-height: var(--spark-dock-height); } }
 @media (max-width: 760px) { .spark-workspace .workflow-footer { bottom: calc(var(--spark-dock-height) + env(safe-area-inset-bottom)); } }
+
+@container (max-width: 42rem) {
+  .workflow-step-list-many { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container (max-width: 60rem) {
+  .workflow-step-list-long { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@container (max-width: 32rem) {
+  .workflow-step-list-long { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

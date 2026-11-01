@@ -1,5 +1,6 @@
 import { Alert } from "@evetry/ui/components/ui/alert";
 import { Button } from "@evetry/ui/components/ui/button";
+import { cn } from "@evetry/ui/lib/utils";
 import { SparkMediaTray } from "@evetry/ui/mobile";
 import { CheckIcon, CopyIcon, DownloadIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -8,9 +9,12 @@ import type { ProductReferenceImage } from "../engine/canvas-hd-exporter";
 import {
   copyReferenceImageToClipboard,
   downloadReferenceImage,
-  exportProductReferenceSheet,
   MAX_PRODUCT_REFERENCES,
 } from "../engine/canvas-hd-exporter";
+import {
+  exportProductReferenceDocument,
+  LOOKBOOK_LAYOUT_VERSION,
+} from "../engine/lookbook-sheet";
 
 export function useProductReferences(
   onChange: () => void,
@@ -20,7 +24,10 @@ export function useProductReferences(
     "ProductReferences.images",
     initialImages,
   );
-  const [sheet, setSheet] = useMagicState("ProductReferences.sheet", "");
+  const [sheet, setSheet] = useMagicState(
+    `ProductReferences.sheet.v${LOOKBOOK_LAYOUT_VERSION}`,
+    "",
+  );
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string[]>([]);
@@ -52,7 +59,9 @@ export function useProductReferences(
     setBusy(true);
     setError("");
     try {
-      const result = await exportProductReferenceSheet(currentImages.current);
+      const result = await exportProductReferenceDocument(
+        currentImages.current,
+      );
       if (sequence !== revision.current) return null;
       setSheet(result);
       return result;
@@ -124,9 +133,13 @@ export function ProductReferencesInput({
 export function ProductReferenceResult({
   sheet,
   filename,
+  noScroll = false,
+  imageLabel,
 }: {
   sheet: string;
   filename: string;
+  noScroll?: boolean;
+  imageLabel?: string;
 }) {
   const [copied, setCopied] = useState(false);
   const [isCopying, setIsCopying] = useState(false);
@@ -143,21 +156,24 @@ export function ProductReferenceResult({
     setCopied(success);
     if (!success)
       setCopyError(
-        "Gambar tidak dapat disalin di browser ini. Unduh referensi gabungan lalu unggah ke aplikasi AI.",
+        "Gambar tidak dapat disalin di browser ini. Unduh gambar lalu unggah ke aplikasi tujuan.",
       );
   };
   if (!sheet) return null;
   return (
     <div className="flex flex-col gap-2">
       <div
-        className="max-h-80 overflow-y-auto rounded-lg border border-border"
+        className={cn(
+          "rounded-lg border border-border overflow-hidden",
+          noScroll ? "" : "max-h-80 overflow-y-auto",
+        )}
         tabIndex={0}
-        aria-label="Pratinjau referensi gabungan, gulir untuk melihat seluruh gambar"
+        aria-label={`Pratinjau ${imageLabel ?? "referensi gabungan"}, gulir untuk melihat seluruh gambar`}
       >
         <img
           src={sheet}
-          alt="Lembar referensi produk gabungan bernomor"
-          className="h-auto w-full"
+          alt={imageLabel ?? "Lembar referensi produk gabungan bernomor"}
+          className="h-auto w-full object-contain"
         />
       </div>
       <div className="grid gap-2 sm:grid-cols-2">
@@ -167,7 +183,7 @@ export function ProductReferenceResult({
           onClick={() => downloadReferenceImage(sheet, filename)}
         >
           <DownloadIcon data-icon="inline-start" />
-          Unduh Referensi Gabungan
+          {imageLabel ? `Unduh ${imageLabel}` : "Unduh Referensi Gabungan"}
         </Button>
         <Button
           variant="outline"
@@ -189,8 +205,9 @@ export function ProductReferenceResult({
       </div>
       {copyError && <Alert>{copyError}</Alert>}
       <p className="text-xs text-muted-foreground">
-        Sertakan gambar gabungan ini bersama prompt di aplikasi AI. Menyalin
-        prompt hanya menyalin teks.
+        {imageLabel
+          ? "Menyalin prompt hanya menyalin teks. Sertakan gambar secara terpisah."
+          : "Sertakan gambar gabungan ini bersama prompt di aplikasi AI. Menyalin prompt hanya menyalin teks."}
       </p>
     </div>
   );

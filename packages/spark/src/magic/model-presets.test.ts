@@ -15,7 +15,7 @@ import {
   restoreDraftValue,
   createDefaultDraft,
 } from "./mix-match/mix-match-draft";
-import { buildStoryboard } from "./storyboard/storyboard-engine";
+import { buildStoryboardPrimary } from "./storyboard/storyboard-engine";
 import type { CuratedProduct } from "@evetry/core/types";
 
 test("restored preset identity stays canonical while user uploads remain editable", () => {
@@ -37,13 +37,16 @@ test("restored preset identity stays canonical while user uploads remain editabl
     imageUrl: "data:image/png;base64,AA==",
   };
   expect(currentModel(customized)).toEqual(customized);
-  expect(modelIdentityPrompt(customized)).toBe("");
+  expect(modelIdentityPrompt(customized)).toContain(
+    "attached model reference image",
+  );
+  expect(modelIdentityPrompt(customized)).not.toContain(customized.name);
   const copy = currentModel(TORI_MODEL);
   copy.name = "Changed";
   expect(TORI_MODEL.name).toBe("Tori");
 });
 
-test("both model identities supply the complete profile to the lookbook without changing parameter placement", () => {
+test("prompts are generic and use model images without names or physical descriptions", () => {
   for (const [character, model] of [
     [EVA, EVA_MODEL],
     [TORI, TORI_MODEL],
@@ -58,13 +61,13 @@ test("both model identities supply the complete profile to the lookbook without 
       ],
       { ...DEFAULT_SETTINGS, engine: "midjourney", modelPersona: model },
     );
-    expect(result.prompt).toContain(character.physique);
-    expect(result.prompt).toContain(character.appearance);
-    expect(result.prompt).toContain(character.personality);
-    expect(result.prompt).toContain(character.characteristics);
-    expect(result.prompt).toContain(
-      "same face, hair, skin tone, body proportions",
-    );
+    expect(result.prompt).not.toContain(character.physique);
+    expect(result.prompt).not.toContain(character.appearance);
+    expect(result.prompt).not.toContain(character.personality);
+    expect(result.prompt).not.toContain(character.characteristics);
+    expect(result.prompt).not.toContain(character.name);
+    expect(result.prompt).not.toMatch(/evetry|lookbook|Model description/i);
+    expect(result.prompt).toContain("attached model reference image");
     expect(result.prompt.endsWith(`--ar ${DEFAULT_SETTINGS.aspectRatio}`)).toBe(
       true,
     );
@@ -102,13 +105,18 @@ test("storyboard round-trips character ID and carries Eva or Tori through every 
       ),
     );
     expect(draft.model.characterId).toBe(character.id);
-    const board = buildStoryboard(draft, [product]);
+    expect(draft.model.portraitUrl).toBe(character.portraitUrl);
+    const board = buildStoryboardPrimary(draft, [product]);
     expect(board.model.imageUrl).toBe(character.imageUrl);
-    for (const frame of board.frames) {
-      expect(frame.imagePrompt).toContain(character.physique);
-      expect(frame.imagePrompt).toContain(character.appearance);
-      expect(frame.imagePrompt).toContain(character.personality);
-      expect(frame.imagePrompt).toContain(character.characteristics);
+    expect(board.model.portraitUrl).toBe(character.portraitUrl);
+    for (const prompt of [board.primaryPhotoPrompt]) {
+      expect(prompt).toContain("attached model reference image");
+      expect(prompt).not.toContain(character.name);
+      expect(prompt).not.toMatch(/evetry|lookbook|model description/i);
+      expect(prompt).not.toContain(character.physique);
+      expect(prompt).not.toContain(character.appearance);
+      expect(prompt).not.toContain(character.personality);
+      expect(prompt).not.toContain(character.characteristics);
     }
   }
 });
@@ -118,6 +126,7 @@ test("Tanpa model never leaks preset identity even when an old draft retains a c
     const none = { ...preset, sourceType: "external" as const };
     expect(currentModel(none).characterId).toBeUndefined();
     expect(currentModel(none).imageUrl).toBeNull();
+    expect(currentModel(none).portraitUrl).toBeUndefined();
     expect(modelIdentityPrompt(none)).toBe("");
   }
 });

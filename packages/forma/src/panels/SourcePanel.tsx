@@ -20,6 +20,7 @@ export function SourcePanel() {
     sourceCatalog,
     sourceActions,
     sourceImport,
+    renderProductLibrary,
     sourceGenerationError,
     generateSelectedSourcePages,
     data,
@@ -54,6 +55,9 @@ export function SourcePanel() {
       .toLowerCase()
       .includes(query.toLowerCase()),
   );
+  const filters = <Tabs value={targetType} onValueChange={key => {
+    if (key === 'product' || key === 'collection') { setTargetType(key); setQuery(''); }
+  }}><TabsList className="w-full"><TabsTrigger value="product">Produk</TabsTrigger><TabsTrigger value="collection">Koleksi</TabsTrigger></TabsList></Tabs>;
   if (sourceImport)
     return (
       <aside
@@ -69,7 +73,7 @@ export function SourcePanel() {
         aria-label="Produk dan koleksi"
         className="flex h-[min(36rem,65dvh)] min-w-0 flex-col overflow-y-auto border-r border-border bg-card p-4 lg:h-full"
       >
-        <ProductPanel
+        {targetType === 'product' && renderProductLibrary ? renderProductLibrary(filters) : <ProductPanel
           count={targets.length}
           actions={sourceActions}
           query={query}
@@ -81,22 +85,7 @@ export function SourcePanel() {
           emptyLabel={
             targetType === "product" ? "Belum ada produk" : "Belum ada koleksi"
           }
-          filters={
-            <Tabs
-              value={targetType}
-              onValueChange={(key) => {
-                if (key === "product" || key === "collection") {
-                  setTargetType(key);
-                  setQuery("");
-                }
-              }}
-            >
-              <TabsList className="w-full">
-                <TabsTrigger value="product">Produk</TabsTrigger>
-                <TabsTrigger value="collection">Koleksi</TabsTrigger>
-              </TabsList>
-            </Tabs>
-          }
+          filters={filters}
         >
           <ul
             className="grid min-w-0 gap-2"
@@ -114,7 +103,7 @@ export function SourcePanel() {
               </li>
             ))}
           </ul>
-        </ProductPanel>
+        </ProductPanel>}
       </aside>
     );
   const selected = sources

@@ -1,3 +1,8 @@
+import {
+  productDirectionType,
+  sparkCategoryName,
+  normalizeProductPresentation,
+} from "@evetry/core/product-presentation";
 import type { CuratedProduct } from "@evetry/core/types";
 import { libraryProductPhotos } from "@evetry/core/workspaces";
 import type { ProductToolContext } from "./magic/shared/tool-context";
@@ -7,6 +12,7 @@ import type { SelectedProductItem, SlotState } from "./magic/types";
 export function productEditorValues(product: CuratedProduct): CuratedProduct {
   return {
     ...product,
+    sparkCategory: productDirectionType(product),
     description: product.description ?? "",
     notes: product.notes ?? "",
     attributeJson: product.attributeJson ?? "",
@@ -24,7 +30,9 @@ export function selectLibraryProduct(
     brand: product.brandName,
     price: product.minPrice,
     imageUrl: product.image,
-    categoryName: product.categoryName,
+    sparkCategory: productDirectionType(product),
+    categoryName: sparkCategoryName(product),
+    categorySlug: productDirectionType(product),
     description: [product.description, product.notes]
       .filter(Boolean)
       .join("\n\n"),
@@ -33,6 +41,7 @@ export function selectLibraryProduct(
       id: photo.id,
       src: photo.image,
       label: photo.label,
+      ...(photo.view ? { view: photo.view } : {}),
     })),
   };
 }
@@ -43,11 +52,14 @@ export function productToolContext(
   const data = selectLibraryProduct(product);
   return {
     productId: data.id,
+    sparkCategory: data.sparkCategory,
     sourceName: product.brandName,
     productName: data.title,
     description: [
       data.description,
-      product.categoryName ? "Kategori: " + product.categoryName : "",
+      product.categoryName || product.sparkCategory
+        ? "Kategori: " + sparkCategoryName(product)
+        : "",
       product.tags.length ? "Tag: " + product.tags.join(", ") : "",
     ]
       .filter(Boolean)
@@ -99,6 +111,15 @@ export function resolveOutfitProducts(
     const product = selectLibraryProduct(current);
     return {
       ...slot,
+      slotLabel: sparkCategoryName(current),
+      ...(slot.presentation
+        ? {
+            presentation: normalizeProductPresentation(
+              { ...slot.presentation, productId: current.id },
+              current,
+            ),
+          }
+        : {}),
       product,
       visualDetails: product.description ?? "",
       garmentJson: product.attributeJson ?? "",

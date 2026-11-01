@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { Button } from "@evetry/ui/components/ui/button";
 import { Input } from "@evetry/ui/components/ui/input";
+import { ColorPicker } from "@evetry/ui/components/color-picker";
 import { useStudio } from "../studio-context";
 
 export function TextPanel() {
@@ -173,16 +174,15 @@ export function TextPanel() {
               </Field>
               <Field>
                 <FieldLabel htmlFor={fieldId + "-color"}>Warna</FieldLabel>
-                <Input
+                <ColorPicker
                   id={fieldId + "-color"}
-                  type="color"
+                  label="Warna teks"
                   value={selectedDesignObject.fill ?? "#171717"}
-                  onChange={(event) =>
+                  onChange={(color) =>
                     updateDesignObject(selectedDesignObject.id, {
-                      fill: event.target.value,
+                      fill: color,
                     })
                   }
-                  className="h-11 p-1"
                 />
               </Field>
               <Field>

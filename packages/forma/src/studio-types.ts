@@ -224,6 +224,9 @@ export interface StudioProps {
   sourceActions?: ReactNode;
   /** Host-provided inline importer, shown inside the product panel. */
   sourceImport?: ReactNode;
+  /** Host-owned local product editor; persistence/provider metadata stay outside Forma. */
+  renderProductLibrary?: (filters: ReactNode) => ReactNode;
+  onBeforeLibraryLeave?: (proceed: () => void) => void;
   initialDocument?: SavedStudio;
   initiallyUnsaved?: boolean;
   initialAssets?: LocalBannerAsset[];

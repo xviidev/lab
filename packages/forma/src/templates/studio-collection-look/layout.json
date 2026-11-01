@@ -1,0 +1,278 @@
+{
+  "layers": [
+    {
+      "id": "background",
+      "nodes": [
+        {
+          "id": "paper",
+          "type": "Rect",
+          "attrs": {
+            "width": 1080,
+            "height": 1350,
+            "fill": {
+              "bind": "page.backgroundColor"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "photo",
+      "nodes": [
+        {
+          "id": "photo-placeholder",
+          "type": "Rect",
+          "attrs": {
+            "width": 560,
+            "height": 1350,
+            "fill": {
+              "bind": "asset.rule"
+            }
+          }
+        },
+        {
+          "id": "hero-photo",
+          "type": "Image",
+          "visibleWhen": "page.image",
+          "image": {
+            "bind": "page.image"
+          },
+          "attrs": {
+            "x": 0,
+            "y": 0,
+            "width": 560,
+            "height": 1350,
+            "fit": "cover"
+          }
+        }
+      ]
+    },
+    {
+      "id": "frame",
+      "nodes": [
+        {
+          "id": "photo-edge",
+          "type": "Rect",
+          "attrs": {
+            "x": 560,
+            "y": 0,
+            "width": 1,
+            "height": 1350,
+            "fill": {
+              "bind": "asset.rule"
+            }
+          }
+        },
+        {
+          "id": "inset-frame",
+          "type": "Rect",
+          "attrs": {
+            "x": 32,
+            "y": 32,
+            "width": 1016,
+            "height": 1286,
+            "stroke": {
+              "bind": "asset.rule"
+            },
+            "strokeWidth": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "logo",
+      "nodes": [
+        {
+          "id": "evetry-logo",
+          "type": "Image",
+          "image": "asset.logo",
+          "attrs": {
+            "x": 604,
+            "y": 64,
+            "width": 128,
+            "height": 28
+          }
+        }
+      ]
+    },
+    {
+      "id": "heading",
+      "nodes": [
+        {
+          "id": "look-code",
+          "type": "Text",
+          "text": {
+            "bind": "page.code"
+          },
+          "attrs": {
+            "x": 816,
+            "y": 68,
+            "width": 212,
+            "height": 24,
+            "fontFamily": "Space Grotesk",
+            "fontSize": 18,
+            "fontStyle": "500",
+            "align": "right",
+            "fill": {
+              "bind": "asset.muted"
+            },
+            "wrap": "none",
+            "ellipsis": true
+          }
+        },
+        {
+          "id": "title",
+          "type": "Text",
+          "text": {
+            "bind": "page.title"
+          },
+          "attrs": {
+            "x": 604,
+            "y": 136,
+            "width": 424,
+            "height": 130,
+            "fontFamily": "Bricolage Grotesque Variable",
+            "fontSize": 58,
+            "fontStyle": "700",
+            "lineHeight": 1.05,
+            "fill": {
+              "bind": "asset.foreground"
+            }
+          }
+        },
+        {
+          "id": "subtitle",
+          "type": "Text",
+          "text": {
+            "bind": "templateValues.lookSubtitle"
+          },
+          "attrs": {
+            "x": 604,
+            "y": 278,
+            "width": 424,
+            "height": 40,
+            "fontFamily": "Outfit Variable",
+            "fontSize": 28,
+            "fontStyle": "400",
+            "fill": {
+              "bind": "asset.accent"
+            },
+            "wrap": "none",
+            "ellipsis": true
+          }
+        },
+        {
+          "id": "tagline",
+          "type": "Text",
+          "text": {
+            "bind": "templateValues.lookTagline"
+          },
+          "attrs": {
+            "x": 604,
+            "y": 334,
+            "width": 424,
+            "height": 46,
+            "fontFamily": "Space Grotesk",
+            "fontSize": 16,
+            "fontStyle": "500",
+            "lineHeight": 1.3,
+            "fill": {
+              "bind": "asset.muted"
+            },
+            "wrap": "word",
+            "ellipsis": true
+          }
+        },
+        {
+          "id": "section-rule",
+          "type": "Rect",
+          "attrs": {
+            "x": 604,
+            "y": 404,
+            "width": 424,
+            "height": 1,
+            "fill": {
+              "bind": "asset.rule"
+            }
+          }
+        },
+        {
+          "id": "detail-heading",
+          "type": "Text",
+          "text": {
+            "bind": "templateValues.lookSectionTitle"
+          },
+          "attrs": {
+            "x": 604,
+            "y": 382,
+            "width": 424,
+            "height": 24,
+            "fontFamily": "Space Grotesk",
+            "fontSize": 18,
+            "fontStyle": "700",
+            "fill": {
+              "bind": "asset.foreground"
+            },
+            "wrap": "none",
+            "ellipsis": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "products",
+      "nodes": [
+        {
+          "id": "product-rows",
+          "type": "Group",
+          "attrs": {
+            "x": 0,
+            "y": 432
+          },
+          "each": {
+            "bind": "page.coverProducts",
+            "as": "item",
+            "limit": 4,
+            "stepY": 176
+          },
+          "children": [
+            {
+              "id": "product-photo",
+              "type": "Image",
+              "image": {
+                "bind": "item.image"
+              },
+              "attrs": {
+                "x": 604,
+                "y": 0,
+                "width": 144,
+                "height": 160,
+                "fit": "contain"
+              }
+            },
+            {
+              "id": "product-detail",
+              "type": "Component",
+              "component": "product-detail",
+              "props": {
+                "product": {
+                  "bind": "item"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "palette",
+      "nodes": [
+        {
+          "id": "look-palette",
+          "type": "Component",
+          "component": "palette"
+        }
+      ]
+    }
+  ]
+}

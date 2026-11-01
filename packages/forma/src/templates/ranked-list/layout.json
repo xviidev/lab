@@ -1,0 +1,217 @@
+{
+  "layers": [
+    {
+      "id": "background",
+      "nodes": [
+        {
+          "id": "paper",
+          "type": "Rect",
+          "attrs": {
+            "width": 1080,
+            "height": 1350,
+            "fill": {
+              "bind": "page.backgroundColor"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "photo",
+      "nodes": [
+        {
+          "id": "photo-placeholder",
+          "type": "Rect",
+          "attrs": {
+            "x": 100,
+            "y": 184,
+            "width": 880,
+            "height": 495,
+            "fill": {
+              "bind": "asset.rule"
+            }
+          }
+        },
+        {
+          "id": "item-photo",
+          "type": "Image",
+          "visibleWhen": "page.image",
+          "image": {
+            "bind": "page.image"
+          },
+          "attrs": {
+            "x": 100,
+            "y": 184,
+            "width": 880,
+            "height": 495
+          }
+        },
+        {
+          "id": "photo-shade",
+          "type": "Rect",
+          "attrs": {
+            "x": 100,
+            "y": 479,
+            "width": 880,
+            "height": 200,
+            "fillLinearGradientStartPoint": {
+              "x": 0,
+              "y": 0
+            },
+            "fillLinearGradientEndPoint": {
+              "x": 0,
+              "y": 200
+            },
+            "fillLinearGradientColorStops": [
+              0,
+              "rgba(0,0,0,0)",
+              1,
+              "rgba(0,0,0,0.6)"
+            ]
+          }
+        },
+        {
+          "id": "photo-accent",
+          "type": "Rect",
+          "attrs": {
+            "x": 100,
+            "y": 184,
+            "width": 80,
+            "height": 2,
+            "fill": {
+              "bind": "page.highlightColor"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "frame",
+      "nodes": [
+        {
+          "id": "border",
+          "type": "Rect",
+          "attrs": {
+            "x": 60,
+            "y": 60,
+            "width": 960,
+            "height": 1230,
+            "stroke": {
+              "bind": "asset.rule"
+            },
+            "strokeWidth": 1
+          }
+        },
+        {
+          "id": "header-rule",
+          "type": "Line",
+          "attrs": {
+            "points": [
+              100,
+              148,
+              980,
+              148
+            ],
+            "stroke": {
+              "bind": "asset.rule"
+            },
+            "strokeWidth": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "logo",
+      "nodes": [
+        {
+          "id": "evetry-logo",
+          "type": "Image",
+          "image": "asset.logo",
+          "attrs": {
+            "x": 100,
+            "y": 100,
+            "width": 128,
+            "height": 28
+          }
+        }
+      ]
+    },
+    {
+      "id": "title",
+      "nodes": [
+        {
+          "id": "headline",
+          "type": "Text",
+          "text": {
+            "bind": "page.title"
+          },
+          "attrs": {
+            "x": 100,
+            "y": 780,
+            "width": 880,
+            "height": 150,
+            "fontFamily": "Bricolage Grotesque Variable",
+            "fontSize": 60,
+            "fontStyle": "700",
+            "fill": {
+              "bind": "asset.foreground"
+            },
+            "wrap": "word",
+            "verticalAlign": "top",
+            "lineHeight": 1.1
+          }
+        }
+      ]
+    },
+    {
+      "id": "meta",
+      "nodes": [
+        {
+          "id": "item-meta",
+          "type": "Component",
+          "component": "meta"
+        }
+      ]
+    },
+    {
+      "id": "content",
+      "nodes": [
+        {
+          "id": "text-rule",
+          "type": "Rect",
+          "attrs": {
+            "x": 100,
+            "y": 952,
+            "width": 60,
+            "height": 2,
+            "fill": {
+              "bind": "page.highlightColor"
+            }
+          }
+        },
+        {
+          "id": "body",
+          "type": "Text",
+          "text": {
+            "bind": "templateValues.body"
+          },
+          "attrs": {
+            "x": 100,
+            "y": 980,
+            "width": 880,
+            "height": 230,
+            "fontFamily": "Outfit Variable",
+            "fontSize": 32,
+            "fontStyle": "400",
+            "lineHeight": 1.2,
+            "fill": {
+              "bind": "asset.foreground"
+            },
+            "wrap": "word",
+            "ellipsis": true
+          }
+        }
+      ]
+    }
+  ]
+}

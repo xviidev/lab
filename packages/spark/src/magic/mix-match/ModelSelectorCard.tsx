@@ -57,6 +57,7 @@ export function ModelSelectorCard({
       onChange({
         ...model,
         characterId: undefined,
+        portraitUrl: undefined,
         sourceType: "local",
         imageUrl: model.sourceType === "local" ? model.imageUrl : null,
       });
@@ -78,6 +79,7 @@ export function ModelSelectorCard({
       const updated: ModelPersona = {
         ...model,
         characterId: undefined,
+        portraitUrl: undefined,
         imageUrl: dataUrl,
         sourceType: "local",
         name: file.name.replace(/\.[^/.]+$/, "").slice(0, 24) || "Foto Saya",
@@ -146,7 +148,7 @@ export function ModelSelectorCard({
             value={model.imageUrl ?? ""}
             options={PRESET_MODELS.map((preset) => ({
               value: preset.imageUrl!,
-              image: preset.imageUrl!,
+              image: preset.portraitUrl ?? preset.imageUrl!,
               label: preset.name,
               description:
                 modelCharacter(preset)?.id === "eva"
@@ -215,12 +217,17 @@ export function ModelSelectorCard({
       </SparkPanel>
       {character && (
         <SparkPanel title={`Profil ${character.name}`}>
+          <img
+            src={character.imageUrl}
+            alt={`${character.name}: badan tampak depan, samping, dan belakang`}
+            className="w-full object-contain"
+          />
           <p className="text-sm">
             {character.age} tahun · {character.heightCm} cm ·{" "}
             {character.weightKg} kg
           </p>
           <p className="text-sm text-muted-foreground">
-            Referensi wajah dan badan: depan, samping, belakang.
+            Potret wajah dan badan: depan, samping, belakang.
           </p>
           <p className="text-sm text-muted-foreground">
             {character.characteristics}

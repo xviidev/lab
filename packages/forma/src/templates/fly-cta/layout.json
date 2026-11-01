@@ -1,0 +1,155 @@
+{
+  "layers": [
+    {
+      "id": "background",
+      "nodes": [
+        {
+          "id": "paper",
+          "type": "Rect",
+          "attrs": {
+            "width": 1080,
+            "height": 1350,
+            "fill": {
+              "bind": "page.backgroundColor"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "frame",
+      "nodes": [
+        {
+          "id": "border",
+          "type": "Rect",
+          "attrs": {
+            "x": 60,
+            "y": 60,
+            "width": 960,
+            "height": 1230,
+            "stroke": {
+              "bind": "asset.rule"
+            },
+            "strokeWidth": 1
+          }
+        },
+        {
+          "id": "header-rule",
+          "type": "Line",
+          "attrs": {
+            "points": [
+              100,
+              148,
+              980,
+              148
+            ],
+            "stroke": {
+              "bind": "asset.rule"
+            },
+            "strokeWidth": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "logo",
+      "nodes": [
+        {
+          "id": "evetry-logo",
+          "type": "Image",
+          "image": "asset.logo",
+          "attrs": {
+            "x": 100,
+            "y": 100,
+            "width": 128,
+            "height": 28
+          }
+        }
+      ]
+    },
+    {
+      "id": "title",
+      "nodes": [
+        {
+          "id": "headline",
+          "type": "Text",
+          "text": {
+            "bind": "page.title"
+          },
+          "attrs": {
+            "x": 100,
+            "y": 450,
+            "width": 880,
+            "height": 300,
+            "fontFamily": "Bricolage Grotesque Variable",
+            "fontSize": 90,
+            "fontStyle": "700",
+            "fill": {
+              "bind": "asset.foreground"
+            },
+            "wrap": "word",
+            "verticalAlign": "bottom",
+            "lineHeight": 1.05
+          }
+        }
+      ]
+    },
+    {
+      "id": "content",
+      "nodes": [
+        {
+          "id": "body",
+          "type": "Text",
+          "text": {
+            "bind": "templateValues.body"
+          },
+          "attrs": {
+            "x": 100,
+            "y": 800,
+            "width": 780,
+            "height": 210,
+            "fontFamily": "Outfit Variable",
+            "fontSize": 36,
+            "fontStyle": "400",
+            "lineHeight": 1.25,
+            "fill": {
+              "bind": "asset.muted"
+            }
+          }
+        },
+        {
+          "id": "accent-rule",
+          "type": "Rect",
+          "attrs": {
+            "x": 100,
+            "y": 1070,
+            "width": 80,
+            "height": 2,
+            "fill": {
+              "bind": "page.highlightColor"
+            }
+          }
+        },
+        {
+          "id": "action",
+          "type": "Text",
+          "text": {
+            "bind": "templateValues.action"
+          },
+          "attrs": {
+            "x": 100,
+            "y": 1100,
+            "width": 880,
+            "height": 70,
+            "fontFamily": "Outfit Variable",
+            "fontSize": 28,
+            "fontStyle": "700",
+            "fill": {
+              "bind": "page.highlightColor"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

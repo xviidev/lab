@@ -11,6 +11,8 @@ import type {
 import type { SceneNode } from "../templates/scene";
 import type { TemplateContext } from "../templates/template-context";
 import { domMeasureText } from "../templates/canvas-measure";
+import { formattedText } from "../templates/formatted-text";
+import { containImageBounds } from "../templates/image-fit";
 import type { BannerPage, BannerProduct } from "../studio-types";
 import { formatProductPageCounter } from "../studio-document";
 import {
@@ -429,6 +431,7 @@ export function TemplateSceneImage({
       height: sourceHeight,
     };
   }
+  if (fit === 'contain') Object.assign(imageAttrs, containImageBounds({ x: Number(attrs.x ?? 0), y: Number(attrs.y ?? 0), width: Number(attrs.width ?? 0), height: Number(attrs.height ?? 0) }, image));
   return <KonvaImage {...imageAttrs} image={image} crop={crop} />;
 }
 
@@ -507,12 +510,24 @@ export function renderTemplateNode(
       return <Rect key={node.id} {...attrs} />;
     case "Line":
       return <Line key={node.id} {...attrs} />;
-    case "Text":
+    case "Text": {
+      const source = typeof node.text === 'object' ? node.text.bind : undefined;
+      const input = getBannerTemplate(context.page.templateId)?.inputs.find(input => input.source === source);
+      if (input?.formats !== undefined) return renderSceneNode(formattedText({
+        text: text ?? '', formats: input.formats,
+        x: Number(attrs.x ?? 0), y: Number(attrs.y ?? 0),
+        width: Number(attrs.width ?? 1080), height: Number(attrs.height ?? 200),
+        fontSize: Number(attrs.fontSize ?? 32), fontFamily: String(attrs.fontFamily ?? 'Figtree'),
+        fontWeight: String(attrs.fontStyle ?? '400'), lineHeight: Number(attrs.lineHeight ?? 1.1),
+        fill: String(attrs.fill ?? '#ffffff'), highlightFill: context.page.highlightColor,
+        measure: domMeasureText, align: String(attrs.align ?? 'left'), verticalAlign: String(attrs.verticalAlign ?? 'top'),
+      }), node.id);
       return text?.includes("*") ? (
         <TemplateRichText key={node.id} text={text} attrs={attrs} />
       ) : (
         <Text key={node.id} {...attrs} text={text ?? ""} />
       );
+    }
     case "Image":
       return (
         <TemplateSceneImage

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { searchEvetryProducts, loadCollectionProducts } from "./evetry-catalog";
 import type { CatalogProduct } from "./evetry-catalog";
 import { importCatalogItems } from "./evetry-import";
-import { db, defaultSpark, importProject } from "./projects";
+import { db, defaultSpark, defaultBanner, importProject } from "./projects";
 import {
   readWorkspace,
   saveToolDraft,
@@ -405,4 +405,53 @@ describe("Evetry catalog integration", () => {
     });
     expect((await readWorkspace(two.id)).products).toHaveLength(0);
   });
+});
+
+it("Spark imports own a persistent category while Forma retains provider categories independently", async () => {
+  const spark = await project();
+  const forma = {
+    ...spark,
+    id: crypto.randomUUID(),
+    app: "forma" as const,
+    data: defaultBanner,
+  };
+  await db.projects.put(forma);
+  const source = {
+    ...product(),
+    name: "Powerbank USB-C",
+    categoryName: "Elektronik Evetry",
+    categorySlug: "electronics",
+    categoryId: "source-category",
+  };
+  const options = { imageLoader: async () => image };
+  const imported = await importCatalogItems(
+    spark.id,
+    [source],
+    undefined,
+    options,
+  );
+  expect(imported.products[0].sparkCategory).toBe("powerbank");
+  expect(imported.products[0].categoryName).toBe(source.categoryName);
+  await saveLibraryProduct(spark.id, {
+    ...imported.products[0],
+    sparkCategory: "charger",
+  });
+  const reimported = await importCatalogItems(
+    spark.id,
+    [source],
+    undefined,
+    options,
+  );
+  expect(reimported.products[0].sparkCategory).toBe("charger");
+  expect(reimported.products[0].categoryId).toBe("source-category");
+  const separate = await importCatalogItems(
+    forma.id,
+    [source],
+    undefined,
+    options,
+  );
+  expect(separate.products[0].sparkCategory).toBeUndefined();
+  expect(
+    formaDataFromWorkspace(separate.workspace).products[0].category?.name,
+  ).toBe(source.categoryName);
 });

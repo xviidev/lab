@@ -6,9 +6,12 @@ import {
 } from "@evetry/ui/mobile";
 import { Frame, MapPin, PersonStanding, Sun } from "lucide-react";
 import type { PromptMagicSettings } from "../types";
-import { SHOT_OPTIONS } from "./shot-options";
+import {
+  COMPOSITION_OPTIONS,
+  POSE_OPTIONS,
+  LIGHTING_OPTIONS,
+} from "../visual-options";
 
-export { SHOT_OPTIONS } from "./shot-options";
 export { SETTINGS_OPTIONS };
 
 interface SettingsPanelProps {
@@ -26,54 +29,8 @@ export const ENGINE_LABELS = {
 
 import { SETTINGS_OPTIONS } from "@evetry/core/video-settings";
 
-export const POSE_OPTIONS = [
-  {
-    label: "Berdiri Santai Menghadap Kamera",
-    value:
-      "relaxed full-body editorial pose, standing upright with natural weight shift and hands lightly poised",
-  },
-  {
-    label: "Gerakan Melangkah Santai (Candid Walk)",
-    value:
-      "candid walking motion looking slightly away from camera, dynamic fabric movement",
-  },
-  {
-    label: "Sudut 3/4 Profil Pakaian",
-    value:
-      "editorial three-quarter angle showcasing garment profile, one hand gently in pocket",
-  },
-  {
-    label: "Bersandar Santai pada Tiang / Dinding",
-    value:
-      "casual relaxed posture leaning gently against an architectural column, effortlessly stylish",
-  },
-];
-
-export const LIGHTING_OPTIONS = [
-  {
-    label: "Cahaya Studio Rata & Terang (Katalog)",
-    value:
-      "soft diffused cinematic studio lighting, flattering even light on clothing textiles",
-  },
-  {
-    label: "Sinar Matahari Hangat (Golden Hour)",
-    value:
-      "natural warm golden hour sunlight streaming in at an angle, authentic sun-kissed highlights",
-  },
-  {
-    label: "Cahaya Kontras Editorial (Dramatis)",
-    value:
-      "high-fashion directional editorial lighting with soft gentle shadow falloff",
-  },
-  {
-    label: "Cahaya Alami Jendela (Airy)",
-    value:
-      "bright airy Scandinavian overcast daylight, clean true-to-life color rendering",
-  },
-];
-
 const ASPECT_RATIOS = [
-  { label: "3:4 · Lookbook", value: "3:4" },
+  { label: "3:4 · Vertikal", value: "3:4" },
   { label: "4:5 · Portrait", value: "4:5" },
   { label: "1:1 · Kotak", value: "1:1" },
   { label: "9:16 · Vertikal", value: "9:16" },
@@ -117,10 +74,10 @@ export function SettingsPanel({ settings, onChange }: SettingsPanelProps) {
           <SparkChoice
             label="Komposisi"
             value={settings.shotType}
-            options={SHOT_OPTIONS}
+            options={COMPOSITION_OPTIONS}
             onChange={(value) => update("shotType", value)}
             icon={<Frame />}
-            description="Pilih area model dan outfit yang terlihat dalam foto."
+            description="Pilih area tubuh atau produk yang terlihat dalam foto."
           />
           <SparkChoice
             label="Latar & lokasi"

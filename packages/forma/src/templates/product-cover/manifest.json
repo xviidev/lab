@@ -1,0 +1,209 @@
+{
+  "id": "product-cover",
+  "name": "Cover Produk",
+  "description": "Foto penuh dengan teks hook yang menyesuaikan panjang kalimat, bingkai tipis, dan logo Evetry.",
+  "category": "Produk",
+  "version": 2,
+  "role": "product",
+  "pageLabel": "Cover Produk",
+  "canvas": {
+    "width": 1080,
+    "height": 1350,
+    "aspectRatio": "4:5"
+  },
+  "fonts": [
+    {
+      "family": "Bricolage Grotesque Variable",
+      "weights": [
+        700
+      ]
+    },
+    {
+      "family": "Outfit Variable",
+      "weights": [
+        400,
+        700
+      ]
+    }
+  ],
+  "layers": [
+    "background",
+    "photo",
+    "shade",
+    "frame",
+    "logo",
+    "title"
+  ],
+  "inputs": [
+    {
+      "id": "product",
+      "label": "Produk",
+      "type": "product",
+      "source": "page.product",
+      "section": {
+        "id": "source",
+        "label": "Data produk"
+      }
+    },
+    {
+      "id": "title",
+      "label": "Teks hook",
+      "type": "textarea",
+      "source": "page.title",
+      "section": {
+        "id": "content",
+        "label": "Konten"
+      },
+      "defaultValue": "Nyari celana formal tapi nggak pengen kelihatan ==kaku?== 👖✨",
+      "maxLength": 180,
+      "rows": 5,
+      "formats": [
+        "highlight"
+      ]
+    },
+    {
+      "id": "photo",
+      "label": "Foto utama",
+      "type": "image",
+      "source": "page.image",
+      "section": {
+        "id": "photo",
+        "label": "Foto"
+      },
+      "defaultValue": "",
+      "actionLabel": "Pilih dari aset",
+      "selectedActionLabel": "Ganti foto"
+    },
+    {
+      "id": "zoom",
+      "label": "Perbesar foto",
+      "type": "range",
+      "source": "page.zoom",
+      "section": {
+        "id": "photo",
+        "label": "Foto"
+      },
+      "defaultValue": 1,
+      "min": 1,
+      "max": 3,
+      "step": 0.05
+    },
+    {
+      "id": "offsetX",
+      "label": "Posisi horizontal",
+      "type": "range",
+      "source": "page.offsetX",
+      "section": {
+        "id": "photo",
+        "label": "Foto"
+      },
+      "defaultValue": 0,
+      "min": -100,
+      "max": 100,
+      "step": 1
+    },
+    {
+      "id": "offsetY",
+      "label": "Posisi vertikal",
+      "type": "range",
+      "source": "page.offsetY",
+      "section": {
+        "id": "photo",
+        "label": "Foto"
+      },
+      "defaultValue": 0,
+      "min": -100,
+      "max": 100,
+      "step": 1
+    },
+    {
+      "id": "background",
+      "label": "Warna latar",
+      "type": "color",
+      "source": "page.backgroundColor",
+      "section": {
+        "id": "colors",
+        "label": "Warna"
+      },
+      "defaultValue": "#161616"
+    },
+    {
+      "id": "accent",
+      "label": "Warna sorotan",
+      "type": "color",
+      "source": "page.highlightColor",
+      "section": {
+        "id": "colors",
+        "label": "Warna"
+      },
+      "defaultValue": "#f5b33d"
+    },
+    {
+      "id": "subtitle",
+      "label": "Keterangan produk",
+      "type": "textarea",
+      "source": "templateValues.subtitle",
+      "section": {
+        "id": "content",
+        "label": "Konten"
+      },
+      "defaultValue": "",
+      "maxLength": 100,
+      "rows": 2,
+      "formats": [
+        "highlight",
+        "italic",
+        "bold",
+        "list"
+      ]
+    },
+    {
+      "id": "label",
+      "label": "Label atas",
+      "type": "text",
+      "source": "templateValues.label",
+      "section": {
+        "id": "content",
+        "label": "Konten"
+      },
+      "defaultValue": "",
+      "maxLength": 40
+    },
+    {
+      "id": "code",
+      "label": "Kode produk",
+      "type": "text",
+      "source": "page.code",
+      "section": {
+        "id": "source",
+        "label": "Data produk"
+      },
+      "defaultValue": "",
+      "maxLength": 24
+    }
+  ],
+  "components": [],
+  "layouts": {
+    "product": {
+      "heroImage": {
+        "x": 0,
+        "y": 0,
+        "width": 1080,
+        "height": 1350
+      },
+      "title": {
+        "x": 100,
+        "y": 756,
+        "width": 880,
+        "maxLines": 8
+      }
+    }
+  },
+  "pageLayouts": [
+    "product"
+  ],
+  "assets": {
+    "evetryLogo": "assets/evetry-logo.svg"
+  },
+  "pageKind": "cover"
+}

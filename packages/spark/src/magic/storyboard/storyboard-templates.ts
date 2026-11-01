@@ -1,0 +1,459 @@
+import type { StoryboardFrame } from "@evetry/core/storyboard";
+import {
+  LEGACY_STORYBOARD_TEMPLATES,
+  neutralTemplateText,
+} from "./storyboard-legacy-templates";
+
+export interface StoryboardTemplate {
+  id: string;
+  label: string;
+  description: string;
+  frames: Array<Omit<StoryboardFrame, "id" | "startSource">>;
+}
+
+type TemplateFrame = StoryboardTemplate["frames"][number];
+function shot(
+  title: string,
+  visual: string,
+  motion: string,
+  endVisual: string,
+  bodyFraming?: StoryboardFrame["bodyFraming"],
+  seconds: number = 6,
+): TemplateFrame {
+  return {
+    title,
+    visual,
+    motion,
+    endVisual,
+    bodyFraming,
+    seconds,
+    motionPreset: "",
+    focusProductId: null,
+    keyframeMode: "start_end",
+  };
+}
+
+function productTemplate(
+  id: string,
+  label: string,
+  description: string,
+  hero: string,
+  fit: string,
+  detail: string,
+  closing: string,
+  framing?: StoryboardFrame["bodyFraming"],
+): StoryboardTemplate {
+  return {
+    id,
+    label,
+    description,
+    frames: [
+      shot(
+        "Product Look",
+        hero,
+        "A small straight push-in within the approved crop; retain all known product boundaries.",
+        "Hold the same supported view with the product fully readable.",
+        framing,
+      ),
+      shot(
+        "Fit and Shape",
+        fit,
+        "A minimal natural pose adjustment within the same source-supported product angle; otherwise hold still.",
+        "Hold the same supported pose and product presentation.",
+        framing,
+      ),
+      shot(
+        "Visible Detail",
+        detail,
+        "A restrained focus adjustment on the existing visible detail; do not magnify unresolved texture.",
+        "Hold the same clear source-supported detail.",
+      ),
+      shot(
+        "Closing Look",
+        closing,
+        "Hold the supported view with only minimal natural motion; do not turn to an unseen side.",
+        "A stable final view preserving the selected crop and all visible product details.",
+        framing,
+      ),
+    ],
+  };
+}
+
+const PRODUCT_TEMPLATES: StoryboardTemplate[] = [
+  productTemplate(
+    "tops-detail",
+    "Baju · Fokus Atasan",
+    "Atasan → Potongan → Detail → Penutup",
+    "Front-facing upper-body view of the approved top, from the shoulders through its hem. Keep the entire garment visible; do not widen into a full-body outfit shot.",
+    "Show the same upper-body crop with arms relaxed and clear of the top. Reveal only source-established sleeve, collar and hem construction.",
+    "Close-up of a clearly resolved collar, sleeve cuff, seam or print in the supplied top photos.",
+    "Return to the same shoulder-to-hem front view with the top unobstructed.",
+  ),
+  productTemplate(
+    "tops-full-body",
+    "Baju · Seluruh Badan",
+    "Outfit → Fit atasan → Detail → Penutup",
+    "Head-to-toe front-facing view of the approved person and outfit, making the top easy to read.",
+    "Head-to-toe relaxed stance showing the top's actual fit and drape without turning to an unsupported side.",
+    "Close-up of an existing visible top fabric or stitching detail; keep the selected outfit unchanged.",
+    "Head-to-toe front-facing final outfit view with the top unobstructed.",
+    "full_body",
+  ),
+  productTemplate(
+    "outerwear",
+    "Jaket / Outerwear",
+    "Tampilan → Lapisan → Detail → Penutup",
+    "Front view of the approved jacket or outerwear from shoulders to hem, with the source-established fastening state.",
+    "Hold a relaxed front pose with sleeves and outerwear silhouette readable. Keep the original layering; do not open, remove or unzip the garment to reveal unseen lining.",
+    "Close-up of a source-visible jacket seam, cuff, pocket or fastener. Do not operate the mechanism or invent hidden construction.",
+    "Return to a stable front view with the jacket or outerwear completely readable.",
+  ),
+  productTemplate(
+    "dress-full-body",
+    "Dress / Gamis",
+    "Seluruh badan → Siluet → Detail → Penutup",
+    "Head-to-toe front view of the approved dress or gamis, with its entire hem and source-established silhouette visible.",
+    "Hold a natural full-body stance showing the dress's actual drape. Keep feet grounded; do not lift the hem or expose unseen layers.",
+    "Close-up of one clearly resolved dress fabric, seam or pattern detail already present in the references.",
+    "Head-to-toe front-facing final pose; preserve the original dress length, volume and coverage.",
+    "full_body",
+  ),
+  productTemplate(
+    "footwear",
+    "Sepatu / Sandal",
+    "Sepasang → Bentuk → Detail → Penutup",
+    "Show the approved footwear pair at realistic scale in the source-established presentation, worn only if supported by the approved master photo.",
+    "Hold the same supported shoe angle and show its actual silhouette. Do not lift or rotate to reveal an unreferenced sole, heel or inner side.",
+    "Close-up of an existing resolved upper, strap, lace or seam detail. Do not invent logos, tread patterns or unseen fasteners.",
+    "Return to the complete supported footwear view, keeping both items correctly paired.",
+  ),
+  productTemplate(
+    "bag",
+    "Tas",
+    "Tampilan → Cara pakai → Detail → Penutup",
+    "Show the entire approved bag, preserving its actual shape, strap arrangement and source-established carrying pose.",
+    "Hold the approved bag pose with its visible side unobstructed. Keep the source-established opening state; do not unzip or reveal unseen compartments.",
+    "Close-up of a clearly resolved exterior stitch, strap attachment, buckle or logo from the source. Do not fabricate hardware or interior details.",
+    "Return to the complete supported bag view at the same realistic scale.",
+  ),
+  productTemplate(
+    "accessories",
+    "Aksesori",
+    "Tampilan → Pemakaian → Detail → Penutup",
+    "Show the complete approved accessory at realistic scale, retaining the source-established wearing or product-only presentation.",
+    "Hold the supported accessory pose with its identifying details visible. Do not invent a wearer or unseen attachment mechanism.",
+    "Close-up of a clearly resolved source-visible surface, clasp or ornament. Preserve exact shape, finish and any existing markings.",
+    "Return to the complete supported accessory view without adding props or extra items.",
+  ),
+];
+
+export const STORYBOARD_TEMPLATES: StoryboardTemplate[] = [
+  {
+    id: "fashion-walk",
+    label: "OOTD / Fashion Walk",
+    description: "Seluruh badan → Pose → Detail bahan → Penutup",
+    frames: [
+      shot(
+        "Full Look",
+        "Front-facing head-to-toe outfit view, natural stance, arms relaxed and clear of the garments.",
+        "A small straight push-in; keep the entire outfit within view.",
+        "The same full outfit remains visible, slightly closer, with the model standing naturally.",
+        "full_body",
+      ),
+      shot(
+        "Outfit Shape",
+        "Front-facing full outfit, with a subtle weight shift showing the garment drape.",
+        "A gentle weight shift; keep the same supported product-facing angle.",
+        "A relaxed three-quarter stance only if that view is supported by the references; otherwise remain front-facing.",
+        "full_body",
+      ),
+      shot(
+        "Fabric Detail",
+        "Close-up of one clearly resolved fabric, seam or pattern detail visible in the source images.",
+        "A small push-in toward the visible detail; stop before detail becomes unresolved.",
+        "The same source-supported detail fills more of the image without adding texture.",
+      ),
+      shot(
+        "Closing Pose",
+        "Head-to-toe outfit view with a relaxed, confident stance and natural space around the subject.",
+        "A small pose adjustment and natural breathing; no turn to an unseen side.",
+        "Hold a comfortable front-facing closing pose with the complete outfit readable.",
+        "full_body",
+      ),
+    ],
+  },
+  {
+    id: "product-feature",
+    label: "Product Feature",
+    description: "Produk utuh → Detail fungsi → Penutup",
+    frames: [
+      shot(
+        "Hero Shot",
+        "Complete source-supported product view, centered, with natural space around its visible outline.",
+        "A slow straight push-in, retaining the complete known product outline.",
+        "The same visible product view appears slightly closer with its proportions unchanged.",
+      ),
+      shot(
+        "Functional Detail",
+        "Close-up of one visible functional feature: an existing fastener, pocket, port or source logo.",
+        "A restrained focus shift between existing visible details; do not operate unsupported mechanisms.",
+        "The chosen feature is clearly readable in the same supported orientation.",
+      ),
+      shot(
+        "Closing Product View",
+        "Return to the complete supported product view with a balanced composition.",
+        "Hold the product still; no new movement, parts or effects.",
+        "A stable final product view with all originally visible details intact.",
+      ),
+    ],
+  },
+  {
+    id: "pants-studio",
+    label: "Celana · Pinggang ke Bawah",
+    description: "Semua frame dibatasi di bawah pinggang",
+    frames: [
+      shot(
+        "Waist-Down Hero",
+        "Waist-down only: show the waistband through the trouser hems or feet where established by the source. Keep the head, chest, shoulders and upper torso outside the image.",
+        "A small straight push-in below waist level, preserving the waist-down crop.",
+        "A slightly closer waist-to-knee view of the same trousers; no upper body enters the image.",
+        "waist_down",
+      ),
+      shot(
+        "Lower-Body Fit",
+        "Waist-down only: show the trouser silhouette and a clearly visible side seam, from the same supported viewing angle. The model stands still.",
+        "A very small lateral camera move below the waist, only within supported views; otherwise hold the camera.",
+        "The visible leg shape and seam remain readable within the waist-down crop.",
+        "waist_down",
+      ),
+      shot(
+        "Fabric Drape",
+        "Below-waist detail: frame the waistband to knees. One referenced hand gently holds a small, already visible fold of fabric without covering the product detail.",
+        "The hand lightly releases the visible fold; no stretching, new layers or revealed lining.",
+        "The fabric returns to its natural drape, with every visible body part below waist level.",
+        "waist_down",
+      ),
+      shot(
+        "Trouser Texture",
+        "Below-waist close-up of a clearly resolved thigh-area fabric detail, stitch or pattern from the source. Do not include the torso or face.",
+        "A subtle focus adjustment on the existing fabric surface, without magnifying unresolved texture.",
+        "Hold the same clear below-waist fabric detail.",
+        "waist_down",
+      ),
+      shot(
+        "Waist-Down Closing Pose",
+        "Waist-down only: show the complete known trouser silhouette from waistband to hem or feet. Use a natural stance; keep all upper-body regions outside the crop.",
+        "A minimal weight shift, staying within the original supported product angle and crop.",
+        "A stable final waist-down view of the trousers; no face, shoulders, chest or upper torso.",
+        "waist_down",
+      ),
+    ],
+  },
+  {
+    id: "pants-full-body",
+    label: "Celana · Seluruh Badan",
+    description: "Outfit seluruh badan → Fit celana → Bahan → Penutup",
+    frames: [
+      shot(
+        "Full-Body Trouser Look",
+        "Front-facing head-to-toe view of the same referenced person wearing the approved outfit. Make the trousers easy to read without hiding the rest of the outfit.",
+        "A small straight push-in that retains the head and feet within the frame.",
+        "The same full-body outfit view, slightly closer, with trouser proportions unchanged.",
+        "full_body",
+      ),
+      shot(
+        "Full-Body Fit",
+        "Head-to-toe view with a relaxed stance that shows the trouser cut and natural drape from a supported angle.",
+        "A restrained weight shift with both feet grounded; do not reveal an unsupported reverse side.",
+        "Hold the full-body stance with the trousers clearly visible.",
+        "full_body",
+      ),
+      shot(
+        "Trouser Material Detail",
+        "Close-up of an existing visible trouser fabric detail, using the same approved outfit and person.",
+        "A gentle focus adjustment on source-supported texture only.",
+        "Hold the visible fabric detail without inventing fibers, stitching or lining.",
+      ),
+      shot(
+        "Full-Body Closing Look",
+        "Head-to-toe front-facing final outfit view, natural confident posture and trousers unobstructed.",
+        "Minimal breathing motion and a small pose adjustment.",
+        "Hold the same full-body look with the complete outfit visible.",
+        "full_body",
+      ),
+    ],
+  },
+  {
+    id: "glow-up",
+    label: "Ugly to Glow Up",
+    description:
+      "Pakaian tidak serasi → Tutup lensa → Outfit pilihan → Penutup",
+    frames: [
+      {
+        ...shot(
+          "Awkward Before",
+          "BEFORE LOOK: The same referenced person wears deliberately uncoordinated everyday Indonesian at-home clothes: an oversized plain red T-shirt, bright green patterned house shorts and blue flip-flops, with clashing colors and no fashion coordination. Hair is messy just-woke-up bedhead, with uneven tufts and one flattened side; keep the same haircut, hair length and color. Use a slightly slouched, awkward pose and playful expression. Preserve the actual face and body proportions. These generic before clothes are not the selected catalogue products.",
+          "A short, restrained awkward sway; keep anatomy natural and the product-facing view supported.",
+          "The same person pauses in the same mismatched Indonesian house clothes and messy bedhead, maintaining the awkward before look.",
+          "full_body",
+        ),
+      },
+      {
+        ...shot(
+          "Cover-Lens Transition",
+          "The same person in the same mismatched before clothes and messy just-woke-up hair faces the camera. One open palm is already visible, facing the lens.",
+          "Move that visible open palm slowly toward the fixed camera until it covers the lens. Keep the before clothes and hairstyle unchanged throughout this clip. Do not show an on-camera clothing transformation or body morph; join the separate after shot in the video editor.",
+          "The same palm fully covers the lens; the person and clothes are hidden. This provides an occluded endpoint for joining the separately generated after shot.",
+        ),
+      },
+      shot(
+        "Confident Full Look",
+        "AFTER LOOK: Head-to-toe view of the same person wearing the approved selected-product outfit from the MASTER PHOTO, with neatly arranged hair and a poised, confident stance. Preserve the actual face, body proportions, haircut, hair length and color. Match every catalogue garment's fit, colors and construction exactly.",
+        "A small controlled weight shift; no large spin or unsupported product view.",
+        "Hold a confident full-body pose with the same outfit fully readable.",
+        "full_body",
+      ),
+      shot(
+        "Glow-Up Closing Pose",
+        "Head-to-toe final view of the same person, confidently presenting the unchanged outfit with a natural expression.",
+        "Hold the pose with minimal breathing and a subtle smile.",
+        "A stable confident closing look in the approved selected-product outfit with neat hair; do not alter identity, product construction or body shape.",
+        "full_body",
+      ),
+    ],
+  },
+  {
+    id: "transform-multi-style",
+    label: "Transformasi · 1 Produk Multi-Gaya",
+    description:
+      "Before santai (8s) → Gaya 1 (4s) → Gaya 2 (4s) → Gaya 3 (4s) → Gaya 4 (4s)",
+    frames: [
+      shot(
+        "Awkward Before Hook",
+        "BEFORE LOOK: The same referenced person wears deliberately uncoordinated everyday Indonesian at-home clothes: an oversized faded T-shirt, mismatched patterned house shorts and flip-flops, with clashing colors and zero styling. Hair is messy just-woke-up bedhead with uneven tufts; preserve the actual haircut, hair length and color. Use an awkward, slightly slouched stance and an uninspired expression. Preserve the person's face, body proportions and identity. These generic before clothes are not the selected catalogue products.",
+        "A playful, awkward pose adjustment and subtle shoulder shrug; keep anatomy natural and camera steady.",
+        "The same person pauses in the same mismatched at-home clothes and bedhead hair, holding the awkward before expression.",
+        "full_body",
+        8,
+      ),
+      shot(
+        "Transformation Look 1",
+        "AFTER LOOK — FIRST STYLING: Head-to-toe view of the same person transformed, wearing the approved hero product from the MASTER PHOTO seamlessly coordinated with a stylish matching outfit pairing that complements the product. Hair is neatly groomed and styled. Confident upright stance showcasing the approved hero product and its first coordinated look. Preserve the person's identity, face, body proportions and exact product details from the reference photos.",
+        "A confident, sharp posture shift or dynamic turn presenting the first matching outfit and the hero product; preserve visible garment construction and fit.",
+        "The model settles into a poised full-body stance, showing the hero product cleanly coordinated with the first styling.",
+        "full_body",
+        4,
+      ),
+      shot(
+        "Style Switch Look 2",
+        "AFTER LOOK — SECOND STYLING: Head-to-toe view of the same person wearing the EXACT SAME approved hero product as in the previous shot, but switched into a second distinct complementary outfit pairing (swapping the secondary garments to an alternative casual style, color, or vibe) to showcase the product's versatility. Hair remains neat. Confident stance presenting how the same hero product adapts to this second look. Keep the hero product's construction, fit and color identical.",
+        "A smooth, energetic weight shift and pose variation presenting the second styling combination while keeping the hero product front and center.",
+        "Hold a stable, stylish pose highlighting the same hero product in this second coordinated look.",
+        "full_body",
+        4,
+      ),
+      shot(
+        "Style Switch Look 3",
+        "AFTER LOOK — THIRD STYLING: Head-to-toe view of the same person wearing the EXACT SAME approved hero product, now switched into a third distinct outfit combination (an elevated, layered, or smart-casual pairing with different secondary garments and color tones). Hair remains neat and styled. Relaxed, fashionable stance emphasizing how naturally the hero product fits a third aesthetic. Keep all details, fit, and color of the hero product intact.",
+        "A gentle lateral step and graceful turn of the torso showcasing the third outfit styling and the hero product's drape; no turns to unsupported angles.",
+        "The model pauses in an elegant full-body stance with the hero product clearly presented in this third styling.",
+        "full_body",
+        4,
+      ),
+      shot(
+        "Style Switch Look 4",
+        "AFTER LOOK — FOURTH STYLING & CLOSING: Head-to-toe view of the same person wearing the EXACT SAME approved hero product, styled in a fourth versatile combination (a modern statement pairing with complementary footwear and secondary pieces). The model poses confidently with a welcoming smile, highlighting the product's ultimate styling range. Preserve the hero product's authentic details, proportions, and color exactly.",
+        "A subtle, confident closing pose adjustment and warm smile toward the camera; retain the complete full-body outfit in view.",
+        "A polished, stable closing pose with the approved hero product and fourth complete styling fully readable and grounded.",
+        "full_body",
+        4,
+      ),
+    ],
+  },
+  {
+    id: "reveal",
+    label: "Unboxing / Reveal",
+    description: "Potongan detail → Produk utuh → Pemakaian",
+    frames: [
+      shot(
+        "Detail Teaser",
+        "Crop into one clearly visible product detail from the source, leaving the rest outside the image without inventing concealed areas.",
+        "A small horizontal move across the existing visible surface.",
+        "The same supported detail is visible from a slightly shifted crop.",
+      ),
+      shot(
+        "Product Reveal",
+        "Show the complete product view already established by the source references, retaining its real outline and visible construction.",
+        "A small pull-back limited to the known product and image boundaries; no invented parts.",
+        "The same complete supported product view is centered with natural space around it.",
+      ),
+      shot(
+        "Natural Use",
+        "Show a source-supported use or wearing pose with the approved person only if a person reference is supplied. Otherwise retain a product-only presentation.",
+        "A small natural interaction using only existing visible features; no unsupported mechanisms or hidden surfaces.",
+        "Hold the same supported use pose with the product details unobstructed.",
+      ),
+    ],
+  },
+  ...PRODUCT_TEMPLATES,
+];
+
+/** The wardrobe exception belongs only to the opening Before briefs of templates with mismatched before styling.
+ * There is no saved clothing mode, and unrelated/custom frames never inherit it.
+ */
+export function storyboardTemplateWardrobePrompt(
+  frame: Pick<StoryboardFrame, "visual">,
+): string {
+  const glowUpOpenings =
+    STORYBOARD_TEMPLATES.find((template) => template.id === "glow-up")?.frames.slice(0, 2) ?? [];
+  const multiStyleOpenings =
+    STORYBOARD_TEMPLATES.find((template) => template.id === "transform-multi-style")?.frames.slice(0, 1) ?? [];
+  const openings = [...glowUpOpenings, ...multiStyleOpenings];
+  if (!openings.some((opening) => opening.visual === frame.visual)) return "";
+  return "WARDROBE EXCEPTION — BEFORE LOOK ONLY: Follow this frame's explicit mismatched casual clothing and messy bedhead brief instead of the MASTER PHOTO outfit. The before clothes are generic, unbranded non-catalogue clothing, not altered versions of the selected products. Keep the same person, face, body proportions, haircut, hair length and color. Only clothing choice, color coordination and hair arrangement may differ. The selected PRODUCT references remain authoritative for AFTER frames only.";
+}
+
+export function storyboardTemplateSheetPrompt(
+  frames: ReadonlyArray<Pick<StoryboardFrame, "visual">>,
+): string {
+  return frames.some((frame) => storyboardTemplateWardrobePrompt(frame))
+    ? "BEFORE / AFTER EXCEPTION — BEFORE TO AFTER TRANSFORMATION: Opening Before shots use their explicitly described mismatched clothes and messy bedhead brief. Keep the person's identity and shared scene. All other frames use the approved selected-product outfit from the MASTER PHOTO; never redesign the catalogue products."
+    : "";
+}
+
+/** Translate only known stock values; custom instructions remain user-owned. */
+export function resolveStoryboardFrameBriefs<
+  T extends Pick<StoryboardFrame, "title" | "visual" | "endVisual"> &
+    Partial<Pick<StoryboardFrame, "motion">>,
+>(frame: T): T {
+  const result = { ...frame };
+  for (const oldTemplate of LEGACY_STORYBOARD_TEMPLATES) {
+    const current = STORYBOARD_TEMPLATES.find(
+      (template) => template.id === oldTemplate.id,
+    );
+    if (!current) continue;
+    for (const [index, oldFrame] of oldTemplate.frames.entries()) {
+      const replacement = current.frames[index];
+      if (!replacement) continue;
+      const isStock = ["visual", "endVisual"].some((field) => {
+        const key = field as "visual" | "endVisual";
+        return (
+          frame[key] === oldFrame[key] ||
+          frame[key] === neutralTemplateText(oldFrame[key])
+        );
+      });
+      if (!isStock) continue;
+      for (const field of ["title", "visual", "endVisual"] as const) {
+        if (
+          frame[field] === oldFrame[field] ||
+          frame[field] === neutralTemplateText(oldFrame[field])
+        )
+          result[field] = replacement[field];
+      }
+      if (oldFrame.motion && frame.motion === oldFrame.motion)
+        result.motion = replacement.motion;
+      return result;
+    }
+  }
+  return result;
+}

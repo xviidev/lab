@@ -1,14 +1,19 @@
+import { ProductPhotoGallery } from "./product-photo-gallery";
+import {
+  SPARK_PRODUCT_CATEGORIES,
+  productDirectionType,
+  sparkCategoryName,
+  availableSparkCategories,
+  type SparkProductCategory,
+} from "@evetry/core/product-presentation";
 import { Textarea } from "@evetry/ui/components/ui/textarea";
 import { productEditorValues } from "./product-data";
 import { cn } from "@evetry/ui/lib/utils";
-import { useId, useState, useEffect, useRef } from "react";
+import { useId, useState, useEffect, useRef, type ReactNode } from "react";
 import {
-  ArrowDown,
-  ArrowUp,
   Braces,
   ImagePlus,
   Plus,
-  Trash2,
 } from "lucide-react";
 import type { CuratedProduct } from "@evetry/core/types";
 import {
@@ -44,7 +49,11 @@ import {
 import { Input } from "@evetry/ui/components/ui/input";
 import { Alert, AlertDescription } from "@evetry/ui/components/ui/alert";
 import { Empty, EmptyHeader, EmptyTitle } from "@evetry/ui/components/ui/empty";
-import { SparkTextField, SparkUpload, SparkOptions } from "@evetry/ui/mobile";
+import {
+  SparkChoice,
+  SparkTextField,
+  SparkOptions,
+} from "@evetry/ui/mobile";
 
 function newProduct(): CuratedProduct {
   return {
@@ -78,6 +87,7 @@ export function ProductLibrary({
   onDirtyChange,
   compact = false,
   showHeading = true,
+  filters,
 }: {
   workspace: Workspace;
   onChange: (workspace: Workspace) => void;
@@ -90,8 +100,14 @@ export function ProductLibrary({
   onDirtyChange: (dirty: boolean) => void;
   compact?: boolean;
   showHeading?: boolean;
+  filters?: ReactNode;
 }) {
   const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("ALL");
+  const categoryOptions = availableSparkCategories(workspace.products);
+  const activeCategory = categoryOptions.some((item) => item.id === category)
+    ? category
+    : "ALL";
   const product = workspace.products.find((item) => item.id === productId);
   if (createNew)
     return (
@@ -135,19 +151,32 @@ export function ProductLibrary({
       />
     );
   }
-  const filtered = workspace.products.filter((product) =>
-    [product.name, product.brandName, product.categoryName, ...product.tags]
-      .join(" ")
-      .toLocaleLowerCase()
-      .includes(query.trim().toLocaleLowerCase()),
+  const filtered = workspace.products.filter(
+    (product) =>
+      (activeCategory === "ALL" ||
+        productDirectionType(product) === activeCategory) &&
+      [
+        product.name,
+        product.brandName,
+        sparkCategoryName(product),
+        product.categoryName,
+        ...product.tags,
+      ]
+        .join(" ")
+        .toLocaleLowerCase()
+        .includes(query.trim().toLocaleLowerCase()),
   );
   return (
     <ProductPanel
+      filters={filters}
       showHeading={showHeading}
       count={workspace.products.length}
       query={query}
       onQueryChange={setQuery}
       empty={!filtered.length}
+      emptyLabel={
+        workspace.products.length ? "Tidak ditemukan" : "Belum ada produk"
+      }
       actions={
         <>
           <Button variant="outline" onClick={onImport}>
@@ -164,6 +193,18 @@ export function ProductLibrary({
         </>
       }
     >
+      <SparkChoice
+        label="Kategori"
+        value={activeCategory}
+        options={[
+          { value: "ALL", label: "Semua" },
+          ...categoryOptions.map((item) => ({
+            value: item.id,
+            label: item.name,
+          })),
+        ]}
+        onChange={setCategory}
+      />
       <ul
         className={cn(
           "grid min-w-0 gap-2",
@@ -178,6 +219,7 @@ export function ProductLibrary({
               description={product.brandName}
               onOpen={() => onOpenProduct(product.id)}
             >
+              <Badge variant="outline">{sparkCategoryName(product)}</Badge>
               <Badge variant="secondary">
                 {libraryProductPhotos(product).length} foto
               </Badge>
@@ -235,14 +277,6 @@ function ProductEditor({
     localProductSchema.shape.attributeJson.safeParse(json).success;
   const update = (changes: Partial<CuratedProduct>) =>
     setDraft((current) => ({ ...current, ...changes }));
-  const move = (index: number, direction: -1 | 1) =>
-    setPhotos((current) => {
-      const next = [...current];
-      const other = index + direction;
-      if (other < 0 || other >= next.length) return current;
-      [next[index], next[other]] = [next[other], next[index]];
-      return next;
-    });
   const upload = async (files: File[]) => {
     if (busy) return;
     if (photos.length + files.length > 12) {
@@ -271,6 +305,17 @@ function ProductEditor({
     } finally {
       setBusy(false);
     }
+  };
+  const replacePhoto = async (photoId: string, file: File) => {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const image = await readModelPhoto(file);
+      setPhotos(current => current.map(photo => photo.id === photoId ? { ...photo, image } : photo));
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "Foto tidak dapat diganti.");
+    } finally { setBusy(false); }
   };
   const save = async () => {
     if (busy) return;
@@ -396,10 +441,13 @@ function ProductEditor({
                 value={draft.brandName}
                 onChange={(brandName) => update({ brandName })}
               />
-              <SparkTextField
+              <SparkChoice
                 label="Kategori"
-                value={draft.categoryName ?? ""}
-                onChange={(categoryName) => update({ categoryName })}
+                value={draft.sparkCategory!}
+                options={SPARK_PRODUCT_CATEGORIES}
+                onChange={(next) =>
+                  update({ sparkCategory: next as SparkProductCategory })
+                }
               />
               <SparkTextField
                 label="Deskripsi detail"
@@ -416,6 +464,11 @@ function ProductEditor({
               <CollapsibleTrigger>Informasi tambahan</CollapsibleTrigger>
               <CollapsibleContent>
                 <FieldGroup className="pt-4">
+                  {product.categoryName && (
+                    <FieldDescription>
+                      Kategori asal: {product.categoryName}
+                    </FieldDescription>
+                  )}
                   <Field>
                     <FieldLabel htmlFor={id + "-price"}>Harga (Rp)</FieldLabel>
                     <Input
@@ -461,97 +514,7 @@ function ProductEditor({
           </FieldSet>
         </TabsContent>
         <TabsContent value="photos">
-          <FieldSet className="py-3">
-            <FieldLegend className="sr-only">Galeri produk</FieldLegend>
-            <FieldGroup>
-              {" "}
-              <SparkUpload
-                label="Tambah foto produk"
-                description={`${photos.length}/12 foto · JPG, PNG, WEBP`}
-                accept="image/png,image/jpeg,image/webp"
-                busy={busy}
-                onFiles={(files) => void upload(files)}
-                icon={<ImagePlus />}
-              />
-              <div
-                className={cn(
-                  "grid min-w-0 gap-4",
-                  compact ? "grid-cols-2" : "sm:grid-cols-2 xl:grid-cols-3",
-                )}
-              >
-                {photos.map((photo, index) => (
-                  <div key={photo.id} className="flex flex-col gap-2">
-                    <div className="flex min-w-0 flex-col gap-3">
-                      <img
-                        src={photo.image}
-                        alt={photo.label}
-                        className={cn(
-                          "aspect-square w-full rounded-lg bg-muted object-contain",
-                          compact ? "max-h-40" : "max-h-80",
-                        )}
-                      />
-                      <Field className="min-w-0 flex-1">
-                        <FieldLabel htmlFor={id + photo.id}>
-                          {index === 0 ? "Foto utama" : "Foto " + (index + 1)}
-                        </FieldLabel>
-                        <Input
-                          id={id + photo.id}
-                          value={photo.label}
-                          maxLength={300}
-                          placeholder="Tampak depan, belakang, detail…"
-                          onChange={(event) =>
-                            setPhotos((current) =>
-                              current.map((item) =>
-                                item.id === photo.id
-                                  ? { ...item, label: event.target.value }
-                                  : item,
-                              ),
-                            )
-                          }
-                        />
-                      </Field>
-                    </div>
-                    <div className="flex flex-wrap gap-1">
-                      <Button
-                        variant="outline"
-                        size="icon-sm"
-                        disabled={busy || index === 0}
-                        aria-label={"Naikkan foto " + (index + 1)}
-                        onClick={() => move(index, -1)}
-                      >
-                        <ArrowUp />
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="icon-sm"
-                        disabled={busy || index === photos.length - 1}
-                        aria-label={"Turunkan foto " + (index + 1)}
-                        onClick={() => move(index, 1)}
-                      >
-                        <ArrowDown />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={"Hapus foto " + (index + 1)}
-                        disabled={busy}
-                        onClick={() =>
-                          setPhotos((current) =>
-                            current.filter((item) => item.id !== photo.id),
-                          )
-                        }
-                      >
-                        <Trash2 />
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <FieldDescription>
-                Foto pertama menjadi foto utama. Maksimal 12 foto per produk.
-              </FieldDescription>
-            </FieldGroup>
-          </FieldSet>
+          <ProductPhotoGallery photos={photos} busy={busy} onChange={setPhotos} onUpload={files => void upload(files)} onReplace={(id, file) => void replacePhoto(id, file)} />
         </TabsContent>
         <TabsContent value="attributes">
           <FieldSet className="py-3">

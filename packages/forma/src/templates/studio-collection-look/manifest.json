@@ -1,0 +1,281 @@
+{
+  "id": "studio-collection-look",
+  "name": "Collection · Detail Look",
+  "description": "Foto utama di kiri dan rincian hingga empat produk di kanan.",
+  "category": "Koleksi",
+  "version": 1,
+  "role": "cover",
+  "pageKind": "collection",
+  "pageLabel": "Collection",
+  "canvas": {
+    "width": 1080,
+    "height": 1350,
+    "aspectRatio": "4:5"
+  },
+  "fonts": [
+    {
+      "family": "Bricolage Grotesque Variable",
+      "weights": [
+        700
+      ]
+    },
+    {
+      "family": "Outfit Variable",
+      "weights": [
+        400,
+        600
+      ]
+    },
+    {
+      "family": "Space Grotesk",
+      "weights": [
+        500,
+        700
+      ]
+    }
+  ],
+  "layers": [
+    "background",
+    "photo",
+    "frame",
+    "logo",
+    "heading",
+    "products",
+    "palette"
+  ],
+  "inputs": [
+    {
+      "id": "collection",
+      "label": "Koleksi acuan (opsional)",
+      "source": "page.collection",
+      "type": "collection",
+      "section": {
+        "id": "content",
+        "label": "Konten"
+      },
+      "defaultValue": null
+    },
+    {
+      "id": "code",
+      "label": "Kode look",
+      "source": "page.code",
+      "type": "text",
+      "section": {
+        "id": "content",
+        "label": "Konten"
+      },
+      "defaultValue": "",
+      "maxLength": 12
+    },
+    {
+      "id": "title",
+      "label": "Judul koleksi",
+      "source": "page.title",
+      "type": "textarea",
+      "section": {
+        "id": "content",
+        "label": "Konten"
+      },
+      "defaultValue": "Earth ==Tone==",
+      "maxLength": 56,
+      "rows": 2,
+      "formats": [
+        "highlight"
+      ]
+    },
+    {
+      "id": "subtitle",
+      "label": "Subjudul",
+      "source": "templateValues.lookSubtitle",
+      "type": "text",
+      "section": {
+        "id": "content",
+        "label": "Konten"
+      },
+      "defaultValue": "Knit Casual",
+      "maxLength": 40
+    },
+    {
+      "id": "tagline",
+      "label": "Keterangan",
+      "source": "templateValues.lookTagline",
+      "type": "text",
+      "section": {
+        "id": "content",
+        "label": "Konten"
+      },
+      "defaultValue": "COMFY · NATURAL · EFFORTLESS",
+      "maxLength": 60
+    },
+    {
+      "id": "sectionTitle",
+      "label": "Judul rincian",
+      "source": "templateValues.lookSectionTitle",
+      "type": "text",
+      "section": {
+        "id": "content",
+        "label": "Konten"
+      },
+      "defaultValue": "DETAIL LOOK",
+      "maxLength": 28
+    },
+    {
+      "id": "photo",
+      "label": "Foto utama",
+      "source": "page.image",
+      "type": "image",
+      "section": {
+        "id": "photo",
+        "label": "Foto"
+      },
+      "defaultValue": "",
+      "actionLabel": "Pilih dari aset",
+      "selectedActionLabel": "Ganti foto"
+    },
+    {
+      "id": "zoom",
+      "label": "Perbesar foto",
+      "source": "page.zoom",
+      "type": "range",
+      "section": {
+        "id": "photo",
+        "label": "Foto"
+      },
+      "defaultValue": 1,
+      "min": 1,
+      "max": 3,
+      "step": 0.05,
+      "reset": {
+        "label": "Pusatkan foto",
+        "values": {
+          "page.zoom": 1,
+          "page.offsetX": 0,
+          "page.offsetY": 0
+        }
+      }
+    },
+    {
+      "id": "offsetX",
+      "label": "Posisi horizontal",
+      "source": "page.offsetX",
+      "type": "range",
+      "section": {
+        "id": "photo",
+        "label": "Foto"
+      },
+      "defaultValue": 0,
+      "min": -100,
+      "max": 100,
+      "step": 1
+    },
+    {
+      "id": "offsetY",
+      "label": "Posisi vertikal",
+      "source": "page.offsetY",
+      "type": "range",
+      "section": {
+        "id": "photo",
+        "label": "Foto"
+      },
+      "defaultValue": 0,
+      "min": -100,
+      "max": 100,
+      "step": 1
+    },
+    {
+      "id": "lookProducts",
+      "label": "Produk dalam look",
+      "source": "page.featuredProducts",
+      "type": "product-list",
+      "section": {
+        "id": "products",
+        "label": "Produk"
+      },
+      "defaultValue": [],
+      "maxVisible": 4,
+      "reserveOverflowSlot": false,
+      "overflowDescription": "{count} produk lainnya tidak ditampilkan di halaman ini.",
+      "fields": [
+        {
+          "id": "name",
+          "label": "Nama",
+          "source": "name",
+          "override": "templateValues.lookDetails.{productId}.name",
+          "maxLength": 56
+        },
+        {
+          "id": "note",
+          "label": "Catatan",
+          "source": "categoryName",
+          "override": "templateValues.lookDetails.{productId}.note",
+          "maxLength": 120
+        },
+        {
+          "id": "color",
+          "label": "Warna produk",
+          "source": "",
+          "type": "color",
+          "override": "templateValues.lookDetails.{productId}.color"
+        }
+      ]
+    },
+    {
+      "id": "background",
+      "label": "Warna latar",
+      "source": "page.backgroundColor",
+      "type": "color",
+      "section": {
+        "id": "colors",
+        "label": "Warna"
+      },
+      "defaultValue": "#f5f0e8"
+    },
+    {
+      "id": "accent",
+      "label": "Warna sorotan",
+      "source": "page.highlightColor",
+      "type": "color",
+      "section": {
+        "id": "colors",
+        "label": "Warna"
+      },
+      "defaultValue": "#788366"
+    }
+  ],
+  "components": [
+    {
+      "id": "hero-image",
+      "label": "Foto utama",
+      "kind": "image",
+      "editable": true,
+      "inputId": "photo",
+      "position": {
+        "cover": {
+          "x": 0,
+          "y": 0,
+          "width": 560,
+          "height": 1350
+        }
+      }
+    }
+  ],
+  "layouts": {
+    "cover": {
+      "heroImage": {
+        "x": 0,
+        "y": 0,
+        "width": 560,
+        "height": 1350
+      },
+      "title": {
+        "x": 604,
+        "y": 136,
+        "width": 424,
+        "maxLines": 2
+      }
+    }
+  },
+  "pageLayouts": [
+    "cover"
+  ]
+}

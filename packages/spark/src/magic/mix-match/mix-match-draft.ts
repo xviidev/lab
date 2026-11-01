@@ -1,8 +1,10 @@
+import { normalizeProductPresentation } from "@evetry/core/product-presentation";
 import type { CuratedProduct } from "@evetry/core/types";
 import { selectLibraryProduct } from "../../product-data";
 import type { ModelPersona, PromptMagicSettings, SlotState } from "../types";
 import { createOutfitSlots, DEFAULT_SETTINGS } from "./outfit-config";
 import { currentModel, MODEL_PRESETS } from "../model-presets";
+import { productPresentationSchema } from "@evetry/core/product-presentation";
 
 export const DRAFT_STORAGE_KEY = "evetry_mix_match_draft_v1";
 export interface MixMatchDraft {
@@ -34,6 +36,8 @@ function isModel(value: unknown): value is ModelPersona {
     (value.characterId === undefined ||
       ["eva", "tori"].includes(String(value.characterId))) &&
     (value.imageUrl === null || typeof value.imageUrl === "string") &&
+    (value.portraitUrl === undefined ||
+      typeof value.portraitUrl === "string") &&
     ["preset", "local", "external"].includes(String(value.sourceType)) &&
     ["female", "male", "unisex"].includes(String(value.gender)) &&
     ["name", "ethnicity", "styleVibe"].every(
@@ -98,6 +102,15 @@ export function restoreDraftValue(
       (entry) => entry.id === productId && entry.status === "PUBLISHED",
     );
     if (item.product && !product) removedProducts = true;
+    if (item.presentation !== undefined && !isRecord(item.presentation))
+      throw new Error("Pengaturan penataan produk tidak valid.");
+    const presentation =
+      item.presentation === undefined || !product
+        ? undefined
+        : productPresentationSchema.parse({
+            ...(isRecord(item.presentation) ? item.presentation : {}),
+            productId: product.id,
+          });
     return {
       slotId: item.slotId as SlotState["slotId"],
       slotLabel: item.slotLabel,
@@ -108,6 +121,9 @@ export function restoreDraftValue(
       stylingNote:
         product && typeof item.stylingNote === "string" ? item.stylingNote : "",
       garmentJson: product?.attributeJson ?? "",
+      ...(presentation && product
+        ? { presentation: normalizeProductPresentation(presentation, product) }
+        : {}),
     };
   });
   if (new Set(slots.map((slot) => slot.slotId)).size !== slots.length)

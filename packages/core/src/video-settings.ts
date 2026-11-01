@@ -90,3 +90,27 @@ export const SETTINGS_OPTIONS = [
       "quiet bookshop interior with softly blurred wooden shelves and no readable signs or distracting props",
   },
 ];
+
+export const LIGHTING_OPTIONS = [
+  {
+    label: "Cahaya Studio Rata & Terang (Katalog)",
+    value:
+      "soft diffused cinematic studio lighting, flattering even light on clothing textiles",
+  },
+  {
+    label: "Sinar Matahari Hangat (Golden Hour)",
+    value:
+      "natural warm golden hour sunlight streaming in at an angle, authentic sun-kissed highlights",
+  },
+  {
+    label: "Cahaya Kontras Editorial (Dramatis)",
+    value:
+      "high-fashion directional editorial lighting with soft gentle shadow falloff",
+  },
+  {
+    label: "Cahaya Alami Jendela (Airy)",
+    value:
+      "bright airy Scandinavian overcast daylight, clean true-to-life color rendering",
+  },
+];
+

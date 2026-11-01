@@ -1,3 +1,8 @@
+import {
+  availableSparkCategories,
+  productDirectionType,
+  sparkCategoryName,
+} from "@evetry/core/product-presentation";
 import type { CuratedCategory, CuratedProduct } from "@evetry/core/types";
 import { ProductRow } from "@evetry/ui/components/product-panel";
 import { SearchField } from "@evetry/ui/components/search-field";
@@ -9,7 +14,7 @@ import {
   EmptyTitle,
 } from "@evetry/ui/components/ui/empty";
 import { formatCurrency } from "@evetry/ui/lib/utils";
-import { SparkOptions, SparkSheet } from "@evetry/ui/mobile";
+import { SparkChoice, SparkSheet } from "@evetry/ui/mobile";
 import * as React from "react";
 import { useProductsNavigation } from "../../magic-state";
 import { selectLibraryProduct } from "../../product-data";
@@ -39,18 +44,20 @@ export function ProductPickerModal({
   actionLabel = "Pilih",
   description = "Pilih produk proyek.",
   products,
-  categories = [],
   selectedProductId,
   preferredCategoryIds = [],
   onSelect,
 }: ProductPickerModalProps) {
   const openProducts = useProductsNavigation();
+  const categoryChoices = availableSparkCategories(
+    products.filter((item) => item.status === "PUBLISHED"),
+  );
   const searchId = React.useId();
   const [searchQuery, setSearchQuery] = React.useState("");
   const hasSuggestions = products.some(
     (product) =>
       product.status === "PUBLISHED" &&
-      preferredCategoryIds.includes(product.categoryId ?? ""),
+      preferredCategoryIds.includes(productDirectionType(product)),
   );
   const [activeCategory, setActiveCategory] = React.useState<string>(() =>
     hasSuggestions ? "SUGGESTED" : "ALL",
@@ -84,15 +91,13 @@ export function ProductPickerModal({
         q === "" ||
         p.name.toLowerCase().includes(q) ||
         p.brandName.toLowerCase().includes(q) ||
-        (p.categoryName && p.categoryName.toLowerCase().includes(q));
+        sparkCategoryName(p).toLowerCase().includes(q);
 
       const matchCat =
         activeCategory === "ALL" ||
         (activeCategory === "SUGGESTED" &&
-          preferredCategoryIds.includes(p.categoryId ?? "")) ||
-        p.categoryId === activeCategory ||
-        p.categorySlug === activeCategory ||
-        p.categoryName === activeCategory;
+          preferredCategoryIds.includes(productDirectionType(p))) ||
+        productDirectionType(p) === activeCategory;
 
       return matchSearch && matchCat;
     });
@@ -121,9 +126,9 @@ export function ProductPickerModal({
         placeholder="Cari nama, brand, kategori…"
         autoComplete="off"
       />
-      {categories.length > 0 && (
+      {categoryChoices.length > 0 && (
         <div className="spark-picker-filters">
-          <SparkOptions
+          <SparkChoice
             label="Kategori"
             value={activeCategory}
             onChange={setActiveCategory}
@@ -132,7 +137,7 @@ export function ProductPickerModal({
                 ? [{ value: "SUGGESTED", label: "Disarankan" }]
                 : []),
               { value: "ALL", label: "Semua" },
-              ...categories.map((category) => ({
+              ...categoryChoices.map((category) => ({
                 value: category.id,
                 label: category.name,
               })),
@@ -147,7 +152,9 @@ export function ProductPickerModal({
               key={product.id}
               name={product.name}
               image={product.image}
-              description={product.brandName}
+              description={[product.brandName, sparkCategoryName(product)]
+                .filter(Boolean)
+                .join(" · ")}
               price={formatCurrency(product.minPrice)}
               onOpen={() => handlePick(product)}
               actionLabel={"Pilih " + product.name}

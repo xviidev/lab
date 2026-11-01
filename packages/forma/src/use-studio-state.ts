@@ -1,3 +1,4 @@
+import { readLocalImage as compressBannerImage } from "@evetry/ui/lib/local-image";
 import * as React from "react";
 import type Konva from "konva";
 import type {
@@ -26,6 +27,7 @@ import {
 } from "./templates/banner-templates";
 import { downloadAllPagesAsPng } from "./engine/export-service";
 import { applyStudioPageDraft, numberStudioPages } from "./studio-document";
+import { applyPageTemplate } from "./page-kinds";
 import { createPagesFromSources, sourceShortCode } from "./source-pages";
 import { resolveFormaData } from "./data";
 import {
@@ -36,18 +38,7 @@ import {
   type DocumentPlan,
 } from "./document-plan";
 
-export async function compressBannerImage(file: File): Promise<string> {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, 1600 / bitmap.width, 1600 / bitmap.height);
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("Gambar tidak dapat diproses.");
-  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  return canvas.toDataURL("image/webp", 0.84);
-}
+export { readLocalImage as compressBannerImage } from "@evetry/ui/lib/local-image";
 
 export function useStudioState(props: StudioProps) {
   const storageKey = props.storageKey ?? "evetry-banner-studio-v1";
@@ -70,15 +61,26 @@ export function useStudioState(props: StudioProps) {
   );
   const [sidebarMode, setSidebarModeState] =
     React.useState<StudioSidebarMode>("templates");
-  const [mobilePanelOpen, setMobilePanelOpen] = React.useState(false);
+  const [mobilePanelOpen, setMobilePanelOpenState] = React.useState(false);
   const [composerOpen, setComposerOpen] = React.useState(false);
   const [composition, setComposition] = React.useState<DocumentPlan>(
     () => props.initialDocument?.composition ?? emptyDocumentPlan(),
   );
+  const leaveLibrary = (proceed: () => void) => {
+    if (sidebarMode === 'content' && props.onBeforeLibraryLeave) props.onBeforeLibraryLeave(proceed);
+    else proceed();
+  };
+  const setMobilePanelOpen = (open: boolean) => {
+    if (!open && mobilePanelOpen) leaveLibrary(() => setMobilePanelOpenState(false));
+    else setMobilePanelOpenState(open);
+  };
   const setSidebarMode = (mode: StudioSidebarMode) => {
-    setSidebarModeState(mode);
-    if (window.matchMedia("(max-width: 1023px)").matches)
-      setMobilePanelOpen(true);
+    const change = () => {
+      setSidebarModeState(mode);
+      if (window.matchMedia("(max-width: 1023px)").matches) setMobilePanelOpenState(true);
+    };
+    if (mode !== sidebarMode) leaveLibrary(change);
+    else change();
   };
   const [selectedSources, setSources] = React.useState<StudioSource[]>(
     props.initialSelection ? [props.initialSelection] : [],
@@ -539,18 +541,20 @@ export function useStudioState(props: StudioProps) {
   };
 
   const selectCanvasObject = (objectId: string | null) => {
-    setSelectedObjectId(objectId);
     const object = designLayers
       .flatMap((layer) => layer.objects)
       .find((item) => item.id === objectId);
-    if (!object) return;
-    setSidebarModeState(
+    if (!object) { setSelectedObjectId(objectId); return; }
+    leaveLibrary(() => {
+      setSelectedObjectId(objectId);
+      setSidebarModeState(
       object.type === "text"
         ? "text"
         : object.type === "image"
           ? "assets"
           : "shapes",
-    );
+      );
+    });
   };
 
   const updateDesignObject = (
@@ -796,7 +800,7 @@ export function useStudioState(props: StudioProps) {
       );
     }
   };
-  const openComposer = () => {
+  const openComposer = () => leaveLibrary(() => {
     setSourceGenerationError("");
     if (props.data) {
       try {
@@ -805,9 +809,9 @@ export function useStudioState(props: StudioProps) {
         setSourceGenerationError("Periksa sumber yang sudah tidak tersedia.");
       }
     }
-    setMobilePanelOpen(false);
+    setMobilePanelOpenState(false);
     setComposerOpen(true);
-  };
+  });
   const applyComposition = () => {
     try {
       if (!props.data) throw new Error("Data produk belum tersedia.");
@@ -1079,33 +1083,7 @@ export function useStudioState(props: StudioProps) {
   const applyTemplate = (id: BannerTemplateId, allPages = false) => {
     const template = BANNER_TEMPLATES.find((item) => item.id === id);
     if (!template) return;
-    const pageLayout = template.pageLayouts.includes(activePage.type)
-      ? activePage.type
-      : template.pageLayouts[0];
-    const inputDefaults = getBannerTemplateInputDefaults(template);
-    const templateValues = inputDefaults.templateValues;
-    const nextPages = allPages
-      ? pages.map((page) => ({
-          ...page,
-          ...(page.type === pageLayout
-            ? {
-                templateId: id,
-                hiddenLayers: [],
-                templateValues: { ...templateValues, ...page.templateValues },
-              }
-            : {}),
-        }))
-      : pages.map((page) =>
-          page.id === activePage.id
-            ? {
-                ...page,
-                templateId: id,
-                hiddenLayers: [],
-                type: pageLayout,
-                templateValues: { ...templateValues, ...page.templateValues },
-              }
-            : page,
-        );
+    const nextPages = applyPageTemplate(pages, activePage.id, id, allPages);
     updateDocumentPages(nextPages);
     setDrafts({});
     setSidebarMode("design");
@@ -1186,6 +1164,7 @@ export function useStudioState(props: StudioProps) {
 
     sourceActions: props.sourceActions,
     sourceImport: props.sourceImport,
+    renderProductLibrary: props.renderProductLibrary,
     sourceGenerationError,
     generateSelectedSourcePages,
 

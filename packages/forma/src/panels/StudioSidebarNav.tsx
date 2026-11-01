@@ -17,13 +17,13 @@ const NAV_ITEMS: Array<{
   label: string;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
-  { id: "templates", label: "Template", icon: LayoutTemplateIcon },
-  { id: "content", label: "Produk", icon: PackageIcon },
+  { id: "templates", label: "Desain", icon: LayoutTemplateIcon },
   { id: "design", label: "Konten", icon: SlidersHorizontalIcon },
+  { id: "assets", label: "Aset", icon: ImageIcon },
   { id: "text", label: "Teks", icon: TypeIcon },
   { id: "shapes", label: "Bentuk", icon: SquareIcon },
-  { id: "assets", label: "Aset", icon: ImageIcon },
   { id: "layers", label: "Lapisan", icon: Layers3Icon },
+  { id: "content", label: "Produk", icon: PackageIcon },
   { id: "projects", label: "Proyek", icon: FolderOpenIcon },
 ];
 

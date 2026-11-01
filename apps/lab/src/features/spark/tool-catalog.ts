@@ -5,10 +5,9 @@ export const sparkTools = [
     path: "/spark/mix-match",
     slug: "mix-match",
     name: "Mix & Match",
-    description:
-      "Padukan outfit, model, dan arah visual menjadi foto lookbook.",
+    description: "Atur produk, model, komposisi dan referensi gambar.",
     icon: Shirt,
-    detail: "Outfit · model · pengaturan",
+    detail: "Produk · model · pengaturan",
     steps: 4,
   },
   {
@@ -38,10 +37,10 @@ export const sparkTools = [
     path: "/spark/storyboard",
     slug: "storyboard",
     name: "Storyboard",
-    description: "Susun frame gambar dan prompt gerak untuk setiap klip video.",
+    description: "Siapkan foto utama, lalu atur pergerakan dan prompt video.",
     icon: Film,
-    detail: "Produk · frame · prompt",
-    steps: 3,
+    detail: "Foto utama · pergerakan · video",
+    steps: 6,
   },
 ] as const;
 export type SparkTool = (typeof sparkTools)[number];

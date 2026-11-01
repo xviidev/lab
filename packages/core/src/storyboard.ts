@@ -1,4 +1,40 @@
 import { z } from "zod";
+import { storyboardDirectionSchema } from "./storyboard-direction";
+export {
+  createStoryboardDirection,
+  createStoryboardProductStyle,
+  storyboardDirectionSchema,
+} from "./storyboard-direction";
+export type {
+  StoryboardDirection,
+  StoryboardProductStyle,
+} from "./storyboard-direction";
+
+export const storyboardPrimaryShotSchema = z.object({
+  visual: z.string().max(2000),
+  focusProductId: z.string().nullable().default(null),
+  direction: storyboardDirectionSchema.optional(),
+});
+export type StoryboardPrimaryShot = z.infer<typeof storyboardPrimaryShotSchema>;
+
+export const storyboardBackgroundReferenceSchema = z.object({
+  presetId: z.string().max(160).optional(),
+  imageUrl: z
+    .string()
+    .regex(/^data:image\/(?:jpeg|png|webp);base64,/)
+    .optional(),
+});
+export type StoryboardBackgroundReference = z.infer<
+  typeof storyboardBackgroundReferenceSchema
+>;
+
+export function createStoryboardPrimaryShot(): StoryboardPrimaryShot {
+  return {
+    visual:
+      "Show the product in a clear, detailed front view supported by the source photos. Establish the background, floor, props, light direction and shadows clearly.",
+    focusProductId: null,
+  };
+}
 
 export const storyboardFrameSchema = z.object({
   id: z.string().min(1),
@@ -6,18 +42,58 @@ export const storyboardFrameSchema = z.object({
   visual: z.string().max(2000),
   motion: z.string().max(2000),
   seconds: z.number().int().min(1).max(20),
+  motionPreset: z.string().max(200).default(""),
+  focusProductId: z.string().nullable().default(null),
+  keyframeMode: z.enum(["start_only", "start_end"]).default("start_only"),
+  startSource: z.enum(["primary", "derived"]).optional(),
+  endVisual: z.string().max(2000).default(""),
+  backgroundOverride: z.string().max(2000).optional(),
+  backgroundReference: storyboardBackgroundReferenceSchema.optional(),
+  bodyFraming: z.enum(["waist_down", "full_body"]).optional(),
+  rearReference: z
+    .object({
+      productId: z.string().min(1),
+      photoId: z.string().min(1),
+    })
+    .optional(),
+  direction: storyboardDirectionSchema.optional(),
+  startImageUrl: z.string().optional(),
+  endImageUrl: z.string().optional(),
+  imageApprovalSignature: z.string().max(200).optional(),
 });
 export const storyboardSchema = z.object({
   version: z.literal(1),
+  primaryImageUrl: z
+    .string()
+    .regex(/^data:image\/(?:jpeg|png|webp);base64,/)
+    .optional(),
+  primaryImageSignature: z.string().max(200).optional(),
+  primaryShot: storyboardPrimaryShotSchema.optional(),
+  backgroundReference: storyboardBackgroundReferenceSchema.optional(),
+  sheetImageUrl: z
+    .string()
+    .regex(/^data:image\/(?:jpeg|png|webp);base64,/)
+    .optional(),
+  sheetApprovalSignature: z.string().max(200).optional(),
   productIds: z
     .array(z.string())
     .min(0)
     .max(12)
     .refine((ids) => new Set(ids).size === ids.length),
   ratio: z.enum(["9:16", "16:9", "1:1", "4:5"]),
-  setting: z.string().max(2000),
+  settingPreset: z.string().max(500).default(""),
+  lightingPreset: z.string().max(500).default(""),
+  setting: z.string().max(2000).default(""),
   continuity: z.string().max(2000),
   model: z.object({
+    portraitUrl: z
+      .string()
+      .refine(
+        (value) =>
+          /^data:image\/(?:jpeg|png|webp);base64,/.test(value) ||
+          /^\/models\/[\w.-]+$/.test(value),
+      )
+      .optional(),
     characterId: z.enum(["eva", "tori"]).optional(),
     sourceType: z.enum(["preset", "local", "external"]),
     imageUrl: z
@@ -46,22 +122,56 @@ export const storyboardSchema = z.object({
 export type Storyboard = z.infer<typeof storyboardSchema>;
 export type StoryboardFrame = z.infer<typeof storyboardFrameSchema>;
 
+export function resolveStoryboardPrimaryImage(
+  draft: Storyboard,
+): string | undefined {
+  return (
+    draft.primaryImageUrl ??
+    (!draft.primaryShot ? draft.frames[0]?.startImageUrl : undefined)
+  );
+}
+
+/** Snapshot legacy photo settings once; clip order must never own the master photo. */
+export function resolveStoryboardPrimaryShot(
+  draft: Storyboard,
+): StoryboardPrimaryShot {
+  if (draft.primaryShot) return draft.primaryShot;
+  const first = draft.frames[0];
+  return {
+    visual: first?.visual || createStoryboardPrimaryShot().visual,
+    focusProductId: first?.focusProductId ?? null,
+    ...(first?.direction ? { direction: first.direction } : {}),
+  };
+}
+
 export function createStoryboardFrame(index: number): StoryboardFrame {
   return {
     id: crypto.randomUUID(),
     title: `Frame ${index + 1}`,
     visual: "",
-    motion: "Gerakan kamera perlahan; bentuk dan detail produk tetap.",
-    seconds: 5,
+    motion:
+      "Subtle camera movement limited to clearly visible product details.",
+    seconds: 6,
+    motionPreset: "",
+    focusProductId: null,
+    keyframeMode: "start_only",
+    startSource: "derived",
+    endVisual: "",
   };
 }
 export function createStoryboard(): Storyboard {
   return {
     version: 1,
+    primaryShot: createStoryboardPrimaryShot(),
     productIds: [],
     ratio: "9:16",
-    setting: "Studio netral, pencahayaan lembut dan warna produk akurat.",
-    continuity: "Pertahankan warna, skala, latar, dan pencahayaan antarframe.",
+    settingPreset:
+      "clean white seamless studio backdrop with an uncluttered floor and no props",
+    lightingPreset:
+      "soft diffused cinematic studio lighting, flattering even light on clothing textiles",
+    setting: "",
+    continuity:
+      "Preserve product colors, scale, background and lighting across frames.",
     model: {
       sourceType: "external",
       imageUrl: null,
@@ -74,19 +184,23 @@ export function createStoryboard(): Storyboard {
       {
         ...createStoryboardFrame(0),
         title: "Pembuka",
-        visual: "Tampilkan produk secara utuh dengan komposisi yang jelas.",
+        visual:
+          "Show the complete source-supported product view with a clear composition.",
+        motionPreset: "dolly-in",
       },
       {
         ...createStoryboardFrame(1),
         title: "Detail",
         visual:
-          "Close-up satu detail yang benar-benar terlihat pada foto sumber.",
+          "Close-up of one clearly resolved detail visible in the source photos.",
+        motionPreset: "rack-focus",
       },
       {
         ...createStoryboardFrame(2),
         title: "Penutup",
         visual:
-          "Kembali ke tampilan utuh produk, sisakan ruang kosong di sekitar produk.",
+          "Return to the complete supported product view with natural space around it.",
+        motionPreset: "static-micro",
       },
     ],
   };

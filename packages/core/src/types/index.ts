@@ -1,3 +1,7 @@
+import type {
+  SparkProductCategory,
+  ProductPhotoView,
+} from "../product-presentation";
 export type MarketplaceName =
   "Tokopedia" | "Shopee" | "TikTok Shop" | "Blibli" | "Lazada" | "Zalora";
 
@@ -40,6 +44,8 @@ export interface CuratedCategory {
 }
 
 export interface CuratedProduct {
+  /** Local Spark classification; provider category metadata stays in categoryName/Id/Slug. */
+  sparkCategory?: SparkProductCategory;
   id: string;
   userId?: string | null;
   name: string;
@@ -58,7 +64,12 @@ export interface CuratedProduct {
   description?: string;
   notes?: string;
   attributeJson?: string;
-  photos?: Array<{ id: string; label: string; image: string }>;
+  photos?: Array<{
+    id: string;
+    label: string;
+    image: string;
+    view?: ProductPhotoView;
+  }>;
   tags: string[];
   marketplaces: MarketplaceLink[];
   minPrice: number;

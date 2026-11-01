@@ -310,7 +310,7 @@ export function TemplateDataInput({
         description={
           isCollection
             ? "Pilih koleksi untuk mengisi judul, foto, dan kode."
-            : "Pilih produk untuk mengisi judul, foto, dan kode."
+            : page.templateId === 'product-cover' ? "Pilih produk untuk mengisi foto dan kode." : "Pilih produk untuk mengisi judul, foto, dan kode."
         }
         toolbar={
           candidates.length > 0 && (

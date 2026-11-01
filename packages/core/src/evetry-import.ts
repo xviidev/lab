@@ -1,4 +1,5 @@
-/** Import catalog snapshots and local photos atomically into the active project's IndexedDB library. */
+import { productDirectionType } from "./product-presentation";
+/** Import catalog snapshots and local photos atomically into the active project's local library. */
 import { getOptimizedImageUrl } from "@evetry/ui/lib/utils";
 import { db, touchProject, pendingProject } from "./projects";
 import { readWorkspace, localProductSchema } from "./workspaces";
@@ -102,13 +103,20 @@ export async function importCatalogItems(
   localProductSchema.shape.image.nullable().parse(cover);
   options.signal?.throwIfAborted();
   return db.transaction("rw", db.workspaces, db.projects, async () => {
-    if (!(await db.projects.get(projectId)) && !pendingProject(projectId))
-      throw new Error("Proyek tidak ditemukan.");
+    const owner =
+      (await db.projects.get(projectId)) ?? pendingProject(projectId);
+    if (!owner) throw new Error("Proyek tidak ditemukan.");
     const current = await readWorkspace(projectId);
     const products = new Map(current.products.map((item) => [item.id, item]));
     for (const item of prepared) {
       const currentProduct = products.get(item.id);
-      if (!currentProduct) products.set(item.id, item);
+      if (!currentProduct)
+        products.set(
+          item.id,
+          owner.app === "spark"
+            ? { ...item, sparkCategory: productDirectionType(item) }
+            : item,
+        );
       else {
         const source = unique.find((source) => idFor(source.id) === item.id);
         if (source?.categoryIcon !== undefined)

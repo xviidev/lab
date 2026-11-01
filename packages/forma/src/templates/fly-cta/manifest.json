@@ -1,0 +1,128 @@
+{
+  "category": "Konten",
+  "version": 1,
+  "role": "content",
+  "canvas": {
+    "width": 1080,
+    "height": 1350,
+    "aspectRatio": "4:5"
+  },
+  "fonts": [
+    {
+      "family": "Bricolage Grotesque Variable",
+      "weights": [
+        700
+      ]
+    },
+    {
+      "family": "Outfit Variable",
+      "weights": [
+        400,
+        700
+      ]
+    }
+  ],
+  "layers": [
+    "background",
+    "frame",
+    "logo",
+    "title",
+    "content"
+  ],
+  "components": [],
+  "pageLayouts": [
+    "content"
+  ],
+  "layouts": {
+    "content": {
+      "heroImage": {
+        "x": 100,
+        "y": 260,
+        "width": 880,
+        "height": 700
+      },
+      "title": {
+        "x": 100,
+        "y": 220,
+        "width": 880,
+        "maxLines": 2
+      }
+    }
+  },
+  "id": "fly-cta",
+  "name": "CTA · Penutup",
+  "description": "Ajakan singkat dengan judul, teks, dan label aksi.",
+  "pageKind": "cta",
+  "pageLabel": "CTA",
+  "inputs": [
+    {
+      "id": "title",
+      "label": "Judul",
+      "source": "page.title",
+      "type": "textarea",
+      "defaultValue": "==Simpan== Dulu",
+      "section": {
+        "id": "content",
+        "label": "Konten"
+      },
+      "maxLength": 80,
+      "rows": 3,
+      "formats": [
+        "highlight"
+      ]
+    },
+    {
+      "id": "body",
+      "label": "Teks",
+      "source": "templateValues.body",
+      "type": "textarea",
+      "defaultValue": "Simpan agar mudah ditemukan saat dibutuhkan.",
+      "section": {
+        "id": "content",
+        "label": "Konten"
+      },
+      "maxLength": 180,
+      "rows": 3,
+      "formats": [
+        "highlight",
+        "italic",
+        "bold",
+        "list"
+      ]
+    },
+    {
+      "id": "action",
+      "label": "Label aksi",
+      "source": "templateValues.action",
+      "type": "text",
+      "defaultValue": "SIMPAN POSTINGAN",
+      "section": {
+        "id": "content",
+        "label": "Konten"
+      },
+      "maxLength": 32
+    },
+    {
+      "id": "background",
+      "label": "Warna latar",
+      "source": "page.backgroundColor",
+      "type": "color",
+      "defaultValue": "#161616",
+      "section": {
+        "id": "content",
+        "label": "Konten"
+      }
+    },
+    {
+      "id": "accent",
+      "label": "Warna sorotan",
+      "source": "page.highlightColor",
+      "type": "color",
+      "defaultValue": "#f5b33d",
+      "section": {
+        "id": "content",
+        "label": "Konten"
+      }
+    }
+  ]
+}

@@ -10,7 +10,7 @@ import type {
 import { ModelSelectorCard } from "./ModelSelectorCard";
 import { SlotManager } from "./SlotManager";
 import { SettingsPanel } from "./SettingsPanel";
-import { SummaryReviewStep } from "./SummaryReviewStep";
+import { MixMatchResult } from "./MixMatchResult";
 import { useMixMatchDraft } from "./use-mix-match-draft";
 import { createDefaultDraft } from "./mix-match-draft";
 import type { MixMatchDraft } from "./mix-match-draft";
@@ -32,7 +32,7 @@ interface MixMatchViewProps {
   }) => void;
 }
 
-const STEPS = ["Pakaian", "Model", "Pengaturan", "Ringkasan & Hasil"];
+const STEPS = ["Produk", "Model", "Pengaturan", "Hasil"];
 
 export function MixMatchView({
   products,
@@ -65,6 +65,7 @@ export function MixMatchView({
                 ? {
                     visualDetails: product?.description ?? "",
                     stylingNote: "",
+                    presentation: undefined,
                     garmentJson: product?.attributeJson ?? "",
                   }
                 : {}),
@@ -75,7 +76,7 @@ export function MixMatchView({
   };
   const updateDetails = (
     slotId: string,
-    changes: Pick<SlotState, "stylingNote">,
+    changes: Pick<SlotState, "stylingNote" | "presentation">,
   ) => {
     setDraft((previous) => ({
       ...previous,
@@ -129,7 +130,7 @@ export function MixMatchView({
           <WorkflowSteps
             name="Mix & Match"
             steps={STEPS.map((label) => ({
-              label: label === "Ringkasan & Hasil" ? "Hasil" : label,
+              label,
             }))}
             value={currentStep}
             onChange={setCurrentStep}
@@ -189,12 +190,12 @@ export function MixMatchView({
                     : undefined
                 }
                 onNext={() => setCurrentStep(currentStep + 1)}
-                nextLabel="Berikutnya"
+                nextLabel={currentStep === 2 ? "Buat prompt" : "Berikutnya"}
                 status={filledCount + " produk dipilih"}
               />
             </div>
           ) : (
-            <SummaryReviewStep
+            <MixMatchResult
               onUse={onUse}
               slots={slots}
               model={model}
@@ -209,4 +210,3 @@ export function MixMatchView({
 }
 
 export const PromptMagicView = MixMatchView;
-

@@ -90,6 +90,7 @@ export function SparkSheet({
   description,
   children,
   toolbar,
+  mode,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -97,6 +98,7 @@ export function SparkSheet({
   title: string;
   description?: string;
   children: ReactNode;
+  mode?: "adaptive" | "drawer";
 }) {
   return (
     <WorkspaceOverlay
@@ -106,6 +108,7 @@ export function SparkSheet({
       description={description}
       toolbar={toolbar}
       className="spark-sheet"
+      mode={mode}
     >
       {children}
     </WorkspaceOverlay>
@@ -304,6 +307,7 @@ export function SparkOptions({
   multiple = false,
   values,
   onValuesChange,
+  photoAspectRatio,
 }: {
   label: string;
   value?: string;
@@ -313,6 +317,7 @@ export function SparkOptions({
   multiple?: boolean;
   values?: string[];
   onValuesChange?: (values: string[]) => void;
+  photoAspectRatio?: string;
 }) {
   return (
     <FieldSet className="spark-option-field">
@@ -363,7 +368,7 @@ export function SparkOptions({
               />
             )}
             {appearance === "photos" && option.image && (
-              <span className="spark-option-photo">
+              <span className="spark-option-photo" style={photoAspectRatio ? { aspectRatio: photoAspectRatio } : undefined}>
                 <img src={option.image} alt="" />
                 <span className="spark-photo-selected">
                   <Check />

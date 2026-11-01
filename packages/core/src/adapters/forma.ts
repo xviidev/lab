@@ -5,6 +5,7 @@ import {
   type FormaProduct,
 } from "@evetry/forma/data";
 import type { Workspace } from "../workspaces";
+import { sparkCategoryName } from '../product-presentation';
 
 type Library = Pick<Workspace, "products" | "collections" | "shortCodes">;
 export const workspaceFormaAdapter: FormaDataAdapter<Library> = {
@@ -29,8 +30,8 @@ export const workspaceFormaAdapter: FormaDataAdapter<Library> = {
         name: product.name,
         image: product.image,
         brand: product.brandName,
-        category: product.categoryName
-          ? { name: product.categoryName, icon: product.categoryIcon }
+        category: product.sparkCategory || product.categoryName
+          ? { name: product.sparkCategory ? sparkCategoryName(product) : product.categoryName ?? '', icon: product.categoryIcon }
           : undefined,
         price: { min: product.minPrice, max: product.maxPrice },
         rating: product.rating,

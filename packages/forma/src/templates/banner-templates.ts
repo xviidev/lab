@@ -1,9 +1,11 @@
 import type { TemplateComponent } from './template-context'
+import type { TextFormat } from './formatted-text'
 
 export type BannerTargetType = 'product' | 'collection' | 'content'
 export type BannerTemplateId = string
 export type BannerTemplateCategory = 'Produk' | 'Koleksi' | 'Konten'
 export type BannerPageLayoutId = 'cover' | 'product' | 'content'
+export type BannerPageKind = 'cover' | 'content' | 'list' | 'collection' | 'product' | 'cta'
 
 export interface BannerTemplateFont {
   family: string
@@ -32,6 +34,8 @@ export type BannerTemplateInput = {
   placeholder?: string
   maxLength?: number
   rows?: number
+  /** Omit for legacy text; an empty array disables all rich text formats. */
+  formats?: TextFormat[]
   actions?: Array<'highlight'>
   actionLabels?: Partial<Record<'highlight', string>>
   min?: number
@@ -53,6 +57,7 @@ export type BannerTemplateInput = {
   fields?: Array<{
     id: string
     label: string
+    type?: 'text' | 'color'
     source: string
     override: string
     maxLength?: number
@@ -139,6 +144,8 @@ export interface BannerTemplateDefinition {
   version: number
   renderer?: string
   role: BannerPageLayoutId
+  /** User-facing page kind, independent of legacy artwork layout roles. */
+  pageKind?: BannerPageKind
   pageLabel?: string
   canvas: { width: number; height: number; aspectRatio?: string }
   fonts: readonly BannerTemplateFont[]

@@ -3,7 +3,13 @@ import { Badge } from "@evetry/ui/components/ui/badge";
 import { Button } from "@evetry/ui/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@evetry/ui/components/ui/field";
 import { Input } from "@evetry/ui/components/ui/input";
-import { Textarea } from "@evetry/ui/components/ui/textarea";
+import {
+  createProductPresentation,
+  PRODUCT_TYPES,
+  sparkCategoryName,
+} from "@evetry/core/product-presentation";
+import { ProductPresentationControls } from "../shared/ProductPresentationControls";
+import { productReferencePhotos } from "../shared/product-reference-photos";
 import { SparkActionRow, SparkChoice, SparkSheet } from "@evetry/ui/mobile";
 import {
   Ellipsis,
@@ -16,11 +22,7 @@ import { useId, useState } from "react";
 import { useMagicState, useProductsNavigation } from "../../magic-state";
 import { ProductPickerModal } from "../shared/ProductPickerModal";
 import type { FashionSlotType, SelectedProductItem, SlotState } from "../types";
-import {
-  getPreferredCategoryIds,
-  SLOT_LABELS,
-  STYLING_OPTIONS,
-} from "./outfit-config";
+import { getPreferredCategoryIds, SLOT_LABELS } from "./outfit-config";
 
 interface SlotManagerProps {
   slots: SlotState[];
@@ -29,7 +31,7 @@ interface SlotManagerProps {
   onUpdateSlot: (slotId: string, product: SelectedProductItem | null) => void;
   onUpdateDetails: (
     slotId: string,
-    details: Pick<SlotState, "stylingNote">,
+    details: Pick<SlotState, "stylingNote" | "presentation">,
   ) => void;
   onAddCustomSlot: (label: string, id?: FashionSlotType) => void;
   onRemoveSlot: (slotId: string) => void;
@@ -58,9 +60,12 @@ export function SlotManager({
     "",
   );
   const selected = slots.filter((slot) => slot.product);
-  const availableSlots = Object.entries(SLOT_LABELS).filter(
-    ([id]) => !slots.some((slot) => slot.slotId === id),
-  );
+  const availableSlots = [
+    ...Object.entries(SLOT_LABELS),
+    ...PRODUCT_TYPES.filter(
+      (type) => type.value !== "auto" && !(type.value in SLOT_LABELS),
+    ).map((type) => [`custom_${type.value}`, type.label]),
+  ].filter(([id]) => !slots.some((slot) => slot.slotId === id));
   const addSlot = () => {
     const preset = availableSlots.find(([id]) => id === newSlotType);
     const label = preset?.[1] ?? customSlotName.trim();
@@ -75,7 +80,7 @@ export function SlotManager({
     <div className="flex flex-col gap-4">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="text-sm font-semibold">Produk outfit</h3>
+          <h3 className="text-sm font-semibold">Produk pilihan</h3>
         </div>
         <Badge variant="secondary">{selected.length} dipilih</Badge>
       </div>
@@ -83,14 +88,22 @@ export function SlotManager({
         {slots.map((slot) => {
           const number =
             selected.findIndex((item) => item.slotId === slot.slotId) + 1;
-          const presets = STYLING_OPTIONS[slot.slotId] ?? [];
           const isExpanded = expandedSlotId === slot.slotId;
+          const label = slot.product
+            ? sparkCategoryName({
+                id: slot.product.id,
+                name: slot.product.title,
+                sparkCategory: slot.product.sparkCategory,
+                categoryName: slot.product.categoryName,
+                categorySlug: slot.product.categorySlug,
+              })
+            : slot.slotLabel;
           return (
             <div key={slot.slotId} className="spark-outfit-item">
               <div className="spark-outfit-row">
                 <SparkActionRow
-                  label={slot.slotLabel}
-                  value={slot.product?.title ?? "Tambahkan produk"}
+                  label={label}
+                  value={slot.product?.title ?? "Pilih produk"}
                   icon={
                     slot.product ? (
                       <img src={slot.product.imageUrl} alt="" />
@@ -103,18 +116,19 @@ export function SlotManager({
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label={"Opsi " + slot.slotLabel}
+                  aria-label={"Opsi " + label}
                   onClick={() => setExpandedSlotId(slot.slotId)}
                 >
                   <Ellipsis />
                 </Button>
               </div>
               <SparkSheet
+                mode="drawer"
                 open={isExpanded}
                 onOpenChange={(open) => {
                   if (!open) setExpandedSlotId(null);
                 }}
-                title={slot.slotLabel}
+                title={label}
                 description={
                   slot.product?.title ?? "Pilih atau hapus slot ini."
                 }
@@ -154,47 +168,34 @@ export function SlotManager({
                         Kelola data produk
                       </Button>
                     )}
-                    {presets.length > 0 && (
-                      <SparkChoice
-                        label="Cara pemakaian"
-                        value={
-                          presets.some(
-                            (item) => item.value === slot.stylingNote,
-                          )
-                            ? slot.stylingNote!
-                            : "custom"
+                    <ProductPresentationControls
+                      referencePhotos={productReferencePhotos(slot.product)}
+                      product={{
+                        id: slot.product.id,
+                        sparkCategory: slot.product.sparkCategory,
+                        name: slot.product.title,
+                        categoryName: slot.product.categoryName,
+                        categorySlug: slot.product.categorySlug,
+                      }}
+                      value={
+                        slot.presentation ?? {
+                          ...createProductPresentation(slot.product.id),
+                          note: slot.stylingNote ?? "",
                         }
-                        options={[
-                          {
-                            value: "custom",
-                            label: "Default / catatan sendiri",
+                      }
+                      onChange={(change) =>
+                        onUpdateDetails(slot.slotId, {
+                          presentation: {
+                            ...(slot.presentation ?? {
+                              ...createProductPresentation(slot.product!.id),
+                              note: slot.stylingNote ?? "",
+                            }),
+                            ...change,
                           },
-                          ...presets,
-                        ]}
-                        onChange={(value) =>
-                          onUpdateDetails(slot.slotId, {
-                            stylingNote: value === "custom" ? "" : value,
-                          })
-                        }
-                      />
-                    )}
-                    <Field>
-                      <FieldLabel htmlFor={`${fieldId}-${slot.slotId}-styling`}>
-                        Catatan Pemakaian
-                      </FieldLabel>
-                      <Textarea
-                        id={`${fieldId}-${slot.slotId}-styling`}
-                        rows={2}
-                        maxLength={500}
-                        value={slot.stylingNote ?? ""}
-                        onChange={(event) =>
-                          onUpdateDetails(slot.slotId, {
-                            stylingNote: event.target.value,
-                          })
-                        }
-                        placeholder="Contoh: tas di bahu kiri, gunakan tali asli produk."
-                      />
-                    </Field>
+                          stylingNote: "",
+                        })
+                      }
+                    />
                     <Button
                       variant="ghost"
                       size="sm"
@@ -213,7 +214,7 @@ export function SlotManager({
       <SparkSheet
         open={showAddSlot}
         onOpenChange={setShowAddSlot}
-        title="Tambah slot outfit"
+        title="Tambah slot produk"
         description="Pilih jenis item atau buat slot Anda sendiri."
       >
         {" "}

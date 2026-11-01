@@ -1,3 +1,4 @@
+import { availableSparkCategories } from "@evetry/core/product-presentation";
 import { ProductLibrary } from "@evetry/spark/product-library";
 import { EvetryLogo } from "@evetry/ui/components/EvetryLogo";
 import {
@@ -52,6 +53,7 @@ import {
   sparkWorkspacePath,
 } from "./library-navigation";
 import { sparkToolForPath } from "./tool-catalog";
+import { SPARK_BACKGROUND_PHOTOS } from "./background-photos";
 
 import { useEditor } from "@evetry/core/editor";
 import { readWorkspace, type Workspace } from "@evetry/core/workspaces";
@@ -99,16 +101,7 @@ function SparkTools({
   const back = () => {
     void navigate({ to: "/spark", search: { project: workspace.projectId } });
   };
-  const categories = [
-    ...new Set(
-      workspace.products.map((product) => product.categoryName).filter(Boolean),
-    ),
-  ].map((name, index) => ({
-    id: name!,
-    name: name!,
-    slug: name!,
-    sortOrder: index,
-  }));
+  const categories = availableSparkCategories(workspace.products);
   const props = { products: workspace.products, categories, onBack: back };
   return (
     <ToolScope.Provider key={tool} value={tool}>
@@ -121,7 +114,7 @@ function SparkTools({
           ) : tool === "clean" ? (
             <Clean {...props} />
           ) : tool === "storyboard" ? (
-            <Storyboard {...props} />
+            <Storyboard {...props} backgroundPhotos={SPARK_BACKGROUND_PHOTOS} />
           ) : (
             <section className="spark-launchpad">
               <div className="spark-intro">
