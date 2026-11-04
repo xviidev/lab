@@ -1192,8 +1192,19 @@ test("transform-multi-style has 8s ugly before hook and 4 multi-style after look
   expect(board.frames[0].imagePrompt).toContain("reading glasses slightly crooked down the nose");
   expect(board.frames[0].imagePrompt).toContain("NATURAL COMEDY HOOK");
   expect(board.frames[0].imagePrompt).toContain("no batik");
+  expect(board.frames[0].imagePrompt).not.toContain("claw-clip");
 
-  // All 5 frames use subtle in-place posing anchored on mark for easy video editor jump cuts
+  // The opening dances energetically; every look stays anchored for jump cuts.
+  expect(board.frames[0].imagePrompt).toContain("already caught mid-dance");
+  expect(board.frames[0].videoPrompt).toContain("Energetic playful TikTok dance");
+  expect(board.frames[0].videoPrompt).toContain("throughout the full 8 seconds");
+  expect(board.frames[0].videoPrompt).toContain("left-right step-touch");
+  expect(board.frames[0].videoPrompt).toContain("no hip swaying");
+  expect(board.frames[0].videoPrompt).toContain("no effeminate movements");
+  expect(board.frames[0].videoPrompt).not.toContain("sleepy blink");
+  for (const frame of board.frames.slice(1)) {
+    expect(frame.videoPrompt).not.toContain("Energetic playful TikTok dance");
+  }
   for (const frame of board.frames) {
     expect(frame.videoPrompt).toContain("mark");
   }
