@@ -1,3 +1,4 @@
+import { sourceSignature } from "../../source-signature";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
@@ -123,6 +124,30 @@ export function StoryboardView({
   );
   const parsed = storyboardSchema.safeParse(stored);
   const draft = parsed.success ? parsed.data : fallback;
+  const savePrompt = (key: string, text: string) => {
+    const unedited = { ...draft, promptEdits: undefined };
+    const board =
+      key === "primary" ? null : buildStoryboard(unedited, products);
+    const generated =
+      key === "primary"
+        ? buildStoryboardPrimary(unedited, products).primaryPhotoPrompt
+        : key === "sheet"
+          ? storyboardSheetPrompt(board!)
+          : board!.frames
+              .flatMap((frame) => [
+                [`start-${frame.id}`, frame.imagePrompt],
+                [`end-${frame.id}`, frame.endImagePrompt],
+                [`video-${frame.id}`, frame.videoPrompt],
+              ])
+              .find(([id]) => id === key)?.[1];
+    if (generated)
+      patch({
+        promptEdits: {
+          ...draft.promptEdits,
+          [key]: { source: sourceSignature(generated), text },
+        },
+      });
+  };
   const primaryShot = resolveStoryboardPrimaryShot(draft);
   const [step, setStep] = useState(0);
   const [picker, setPicker] = useState(false);
@@ -575,6 +600,7 @@ export function StoryboardView({
               <PromptResult
                 title="Prompt foto utama"
                 prompt={primary.value.primaryPhotoPrompt}
+                onChange={(text) => savePrompt("primary", text)}
                 onCopy={() =>
                   void copy(primary.value!.primaryPhotoPrompt, "primary")
                 }
@@ -792,6 +818,7 @@ export function StoryboardView({
               <PromptResult
                 title="Prompt lembar storyboard"
                 prompt={storyboardSheetPrompt(result.board)}
+                onChange={(text) => savePrompt("sheet", text)}
                 onCopy={() =>
                   void copy(storyboardSheetPrompt(result.board!), "sheet")
                 }
@@ -895,6 +922,9 @@ export function StoryboardView({
                   <PromptResult
                     title={`Prompt gambar frame ${activeIndex + 1}`}
                     prompt={activeResult.imagePrompt}
+                    onChange={(text) =>
+                      savePrompt(`start-${activeResult.id}`, text)
+                    }
                     onCopy={() =>
                       void copy(
                         activeResult.imagePrompt,
@@ -915,6 +945,9 @@ export function StoryboardView({
                   <PromptResult
                     title="Prompt gambar akhir"
                     prompt={activeResult.endImagePrompt}
+                    onChange={(text) =>
+                      savePrompt(`end-${activeResult.id}`, text)
+                    }
                     onCopy={() =>
                       void copy(
                         activeResult.endImagePrompt!,
@@ -1063,6 +1096,9 @@ export function StoryboardView({
               <PromptResult
                 title={`Prompt video frame ${activeIndex + 1}`}
                 prompt={activeResult.videoPrompt}
+                onChange={(text) =>
+                  savePrompt(`video-${activeResult.id}`, text)
+                }
                 onCopy={() =>
                   void copy(
                     activeResult.videoPrompt,

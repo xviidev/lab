@@ -1,3 +1,4 @@
+import { PromptActions } from "../shared/PromptActions";
 import type { CuratedCategory, CuratedProduct } from "@evetry/core/types";
 import { Alert } from "@evetry/ui/components/ui/alert";
 import { Button } from "@evetry/ui/components/ui/button";
@@ -293,12 +294,13 @@ export function CleanProductView({
                     Gunakan di Proyek
                   </Button>
                 )}
-                <pre
-                  tabIndex={0}
-                  className="max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-muted/30 p-3 text-xs leading-relaxed"
-                >
-                  {prompt}
-                </pre>
+                <PromptActions
+                  title="Prompt foto produk"
+                  prompt={prompt}
+                  onChange={setPrompt}
+                  onCopy={() => void copyPrompt()}
+                  copied={copied}
+                />
 
                 <ProductReferenceResult
                   sheet={references.sheet}

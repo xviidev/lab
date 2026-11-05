@@ -161,6 +161,8 @@ Template **Transformasi · 1 Produk Multi-Gaya** membuka dengan joget TikTok ene
 
 Template **Pegang Pakaian · 4 Gaya** membuka dengan pakaian dipegang 4 detik, tutup lensa 4 detik, lalu empat mix & match masing-masing 4 detik (total 24 detik). Produk pertama menjadi pakaian utama yang tetap sama; hanya pakaian pendamping generik yang berubah. Reveal disambungkan antar-klip di editor setelah lensa tertutup.
 
+Hasil prompt Spark menampilkan **Salin prompt** dan **Edit** tanpa blok teks panjang. Edit membuka teks lengkap di Drawer pada ponsel atau Dialog pada desktop; **Simpan** menerapkan perubahan, **Batal** mengabaikannya. Perubahan tersimpan dalam draft proyek dan dipakai oleh salinan/hasil ekspor. Edit prompt Storyboard berlaku selama sumber prompt yang dihasilkan masih sama; perubahan pengaturan yang mengubah prompt memakai hasil generator terbaru.
+
 
 Reel mendukung pemilihan beberapa berkas sekaligus pada **Impor media** dan **Impor audio**. Berkas diperiksa dan disimpan satu per satu sesuai urutan pilihan, lalu ditambahkan berurutan pada track video/audio masing-masing. Progres menunjukkan nomor berkas; berkas yang gagal disebutkan tanpa menghentikan berkas berikutnya. Setiap berkas yang berhasil tetap dapat diurungkan.
 

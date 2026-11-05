@@ -1,3 +1,4 @@
+import { PromptActions } from "../shared/PromptActions";
 import type { CuratedCategory, CuratedProduct } from "@evetry/core/types";
 import { saveProductAttributeJson } from "@evetry/core/workspaces";
 import { Alert } from "@evetry/ui/components/ui/alert";
@@ -18,7 +19,7 @@ import {
 } from "@evetry/ui/components/ui/field";
 import { WorkspaceHeader } from "@evetry/ui/components/workspace-header";
 import { WorkspaceBack } from "@evetry/ui/components/workspace-navigation";
-import { BracesIcon, CheckIcon, CopyIcon } from "lucide-react";
+import { BracesIcon, CopyIcon } from "lucide-react";
 import { useId, useMemo, useRef, useState } from "react";
 import { useMagicProjectId, useMagicState } from "../../magic-state";
 import { WorkflowFooter, WorkflowSteps } from "../../workflow";
@@ -227,20 +228,14 @@ export function AttributeJsonView({
             >
               {prompt ? (
                 <>
-                  <pre
-                    tabIndex={0}
-                    className="max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-muted/30 p-3 text-xs leading-relaxed"
-                  >
-                    {prompt}
-                  </pre>
-                  <Button onClick={() => void copy(prompt, "prompt")}>
-                    {copied === "prompt" ? (
-                      <CheckIcon data-icon="inline-start" />
-                    ) : (
-                      <CopyIcon data-icon="inline-start" />
-                    )}
-                    {copied === "prompt" ? "Prompt Tersalin" : "Salin Prompt"}
-                  </Button>
+                  <PromptActions
+                    title="Prompt analisis"
+                    prompt={prompt}
+                    onChange={setPrompt}
+                    onCopy={() => void copy(prompt, "prompt")}
+                    copied={copied === "prompt"}
+                  />
+
                   <ProductReferenceResult
                     sheet={references.sheet}
                     filename="evetry-attribute-references.png"
@@ -394,4 +389,3 @@ export function AttributeJsonView({
     </div>
   );
 }
-

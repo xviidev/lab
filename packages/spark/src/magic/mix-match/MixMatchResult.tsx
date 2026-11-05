@@ -165,7 +165,18 @@ export function MixMatchResult({
               canvas={current.canvas}
               imageUrl={current.imageUrl}
             />
-            <PromptOutputCard result={current.prompt} />
+            <PromptOutputCard
+              result={current.prompt}
+              onChange={(prompt) => {
+                const updated = { ...current, prompt };
+                setResult(updated);
+                setSavedOutput({
+                  imageUrl: updated.imageUrl,
+                  source: updated.source,
+                  prompt,
+                });
+              }}
+            />
           </div>
         </>
       ) : (

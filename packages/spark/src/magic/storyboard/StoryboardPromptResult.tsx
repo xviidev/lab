@@ -1,37 +1,31 @@
-import { Check, Copy, Download } from "lucide-react";
+import { Download } from "lucide-react";
 import { Button } from "@evetry/ui/components/ui/button";
 import { SparkPanel } from "@evetry/ui/mobile";
+import { PromptActions } from "../shared/PromptActions";
 import { download } from "@evetry/core/projects";
 
 export function PromptResult({
   title,
   prompt,
   onCopy,
+  onChange,
   copied,
 }: {
   title: string;
   prompt: string;
   onCopy: () => void;
+  onChange: (text: string) => void;
   copied: boolean;
 }) {
   return (
     <SparkPanel title={title}>
-      <pre
-        tabIndex={0}
-        aria-label={title}
-        className="max-h-96 overflow-y-auto whitespace-pre-wrap break-words text-sm"
+      <PromptActions
+        title={title}
+        prompt={prompt}
+        onChange={onChange}
+        onCopy={onCopy}
+        copied={copied}
       >
-        {prompt}
-      </pre>
-      <div className="flex flex-wrap gap-2">
-        <Button variant="outline" onClick={onCopy}>
-          {copied ? (
-            <Check data-icon="inline-start" />
-          ) : (
-            <Copy data-icon="inline-start" />
-          )}
-          {copied ? "Tersalin" : `Salin ${title.toLowerCase()}`}
-        </Button>
         <Button
           variant="ghost"
           onClick={() =>
@@ -44,7 +38,7 @@ export function PromptResult({
           <Download data-icon="inline-start" />
           Unduh TXT
         </Button>
-      </div>
+      </PromptActions>
     </SparkPanel>
   );
 }

@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { sourceSignature } from "../../source-signature";
 import { createProductPresentation } from "@evetry/core/product-presentation";
 import { BACKGROUND_FRAMING_RULE } from "../engine/background-framing";
 import {
@@ -58,29 +59,91 @@ function selected() {
   };
 }
 
+test("prompt edits survive backups, reach exports and expire when their generated source changes", () => {
+  const draft = selected();
+  draft.frames[0].keyframeMode = "start_end";
+  draft.frames[0].endVisual = "Hold a steady front pose.";
+  const original = buildStoryboard(draft, [product]);
+  draft.primaryImageSignature = original.primarySignature;
+  const first = original.frames[0];
+  const texts = {
+    primary: original.primaryPhotoPrompt,
+    sheet: storyboardSheetPrompt(original),
+    [`start-${first.id}`]: first.imagePrompt,
+    [`end-${first.id}`]: first.endImagePrompt!,
+    [`video-${first.id}`]: first.videoPrompt,
+  };
+  const promptEdits = Object.fromEntries(
+    Object.entries(texts).map(([key, text]) => [
+      key,
+      {
+        source: sourceSignature(text),
+        text: `Edited ${key}`,
+      },
+    ]),
+  );
+  const restored = storyboardSchema.parse(
+    JSON.parse(JSON.stringify({ ...draft, promptEdits })),
+  );
+  const edited = buildStoryboard(restored, [product]);
+  expect(edited.primaryPhotoPrompt).toBe("Edited primary");
+  expect(edited.primaryReady).toBe(false);
+  expect(storyboardSheetPrompt(edited)).toBe("Edited sheet");
+  expect(edited.frames[0].imagePrompt).toBe(`Edited start-${first.id}`);
+  expect(edited.frames[0].endImagePrompt).toBe(`Edited end-${first.id}`);
+  expect(edited.frames[0].videoPrompt).toBe(`Edited video-${first.id}`);
+  for (const key of Object.keys(texts))
+    expect(storyboardText(edited)).toContain(`Edited ${key}`);
+  const changed = buildStoryboard({ ...restored, ratio: "1:1" }, [product]);
+  expect(changed.primaryPhotoPrompt).not.toContain("Edited primary");
+  expect(changed.frames[0].imagePrompt).not.toContain("Edited start-");
+  expect(changed.frames[0].endImagePrompt).not.toContain("Edited end-");
+  expect(changed.frames[0].videoPrompt).not.toContain("Edited video-");
+  expect(storyboardSheetPrompt(changed)).not.toContain("Edited sheet");
+});
+
 test("held garment reveal generates six separate clips with four unchanged-hero styling looks", () => {
-  const template = STORYBOARD_TEMPLATES.find((item) => item.id === "hold-cover-multi-style")!;
+  const template = STORYBOARD_TEMPLATES.find(
+    (item) => item.id === "hold-cover-multi-style",
+  )!;
   const draft = storyboardSchema.parse({
     ...selected(),
-    frames: template.frames.map((frame, index) => ({ ...frame, id: `held-${index}`, startSource: "derived" })),
+    frames: template.frames.map((frame, index) => ({
+      ...frame,
+      id: `held-${index}`,
+      startSource: "derived",
+    })),
   });
   const restored = storyboardSchema.parse(JSON.parse(JSON.stringify(draft)));
   const board = buildStoryboard(restored, [product]);
   expect(board.totalSeconds).toBe(24);
   expect(board.frames).toHaveLength(6);
-  expect(board.frames.map((frame) => frame.seconds)).toEqual([4, 4, 4, 4, 4, 4]);
+  expect(board.frames.map((frame) => frame.seconds)).toEqual([
+    4, 4, 4, 4, 4, 4,
+  ]);
   expect(board.frames[0].imagePrompt).toContain("held, not worn or duplicated");
-  expect(board.frames[1].endImagePrompt).toContain("palm fully covers the lens");
+  expect(board.frames[1].endImagePrompt).toContain(
+    "palm fully covers the lens",
+  );
   expect(board.frames[1].videoPrompt).toContain("no clothing morph");
   for (const frame of board.frames.slice(2)) {
     expect(frame.imagePrompt).toContain("HERO PRESENTATION PRIORITY");
-    expect(frame.imagePrompt).toContain("Never redesign, recolor or replace the hero product");
+    expect(frame.imagePrompt).toContain(
+      "Never redesign, recolor or replace the hero product",
+    );
     expect(frame.requiresStartImage).toBe(true);
     expect(frame.endImagePrompt).toBeUndefined();
   }
-  expect(storyboardSheetPrompt(board)).toContain("held-versus-worn presentation");
-  const custom = buildStoryboard({ ...draft, frames: [{ ...draft.frames[0], visual: "My custom outfit" }] }, [product]);
-  expect(custom.frames[0].imagePrompt).not.toContain("HERO PRESENTATION PRIORITY");
+  expect(storyboardSheetPrompt(board)).toContain(
+    "held-versus-worn presentation",
+  );
+  const custom = buildStoryboard(
+    { ...draft, frames: [{ ...draft.frames[0], visual: "My custom outfit" }] },
+    [product],
+  );
+  expect(custom.frames[0].imagePrompt).not.toContain(
+    "HERO PRESENTATION PRIORITY",
+  );
 });
 
 test("explicit photo selections survive storyboard backups and share product labels with the rear prompt", () => {
@@ -1197,7 +1260,9 @@ test("transform-multi-style has 8s ugly before hook and 4 multi-style after look
   )!;
   expect(template).toBeDefined();
   expect(template.frames).toHaveLength(5);
-  expect(template.frames.every((frame) => frame.keyframeMode === "start_only")).toBe(true);
+  expect(
+    template.frames.every((frame) => frame.keyframeMode === "start_only"),
+  ).toBe(true);
   expect(template.frames[0].seconds).toBe(8);
   expect(template.frames[1].seconds).toBe(4);
   expect(template.frames[2].seconds).toBe(4);
@@ -1213,16 +1278,24 @@ test("transform-multi-style has 8s ugly before hook and 4 multi-style after look
   const board = buildStoryboard(draft, [product]);
 
   // Frame 1 has wardrobe exception for the natural unstyled before look (bare face, reading glasses, uncombed morning hair, plain solid shorts without batik)
-  expect(board.frames[0].imagePrompt).toContain("WARDROBE EXCEPTION — BEFORE LOOK ONLY");
-  expect(board.frames[0].imagePrompt).toContain("reading glasses slightly crooked down the nose");
+  expect(board.frames[0].imagePrompt).toContain(
+    "WARDROBE EXCEPTION — BEFORE LOOK ONLY",
+  );
+  expect(board.frames[0].imagePrompt).toContain(
+    "reading glasses slightly crooked down the nose",
+  );
   expect(board.frames[0].imagePrompt).toContain("NATURAL COMEDY HOOK");
   expect(board.frames[0].imagePrompt).toContain("no batik");
   expect(board.frames[0].imagePrompt).not.toContain("claw-clip");
 
   // The opening dances energetically; every look stays anchored for jump cuts.
   expect(board.frames[0].imagePrompt).toContain("already caught mid-dance");
-  expect(board.frames[0].videoPrompt).toContain("Energetic playful TikTok dance");
-  expect(board.frames[0].videoPrompt).toContain("throughout the full 8 seconds");
+  expect(board.frames[0].videoPrompt).toContain(
+    "Energetic playful TikTok dance",
+  );
+  expect(board.frames[0].videoPrompt).toContain(
+    "throughout the full 8 seconds",
+  );
   expect(board.frames[0].videoPrompt).toContain("left-right step-touch");
   expect(board.frames[0].videoPrompt).toContain("no hip swaying");
   expect(board.frames[0].videoPrompt).toContain("no effeminate movements");
@@ -1253,7 +1326,9 @@ test("flat-lay-zoom has 2 frames with single-image start_only mode and dramatic 
   )!;
   expect(template).toBeDefined();
   expect(template.frames).toHaveLength(2);
-  expect(template.frames.every((frame) => frame.keyframeMode === "start_only")).toBe(true);
+  expect(
+    template.frames.every((frame) => frame.keyframeMode === "start_only"),
+  ).toBe(true);
   expect(template.frames[0].seconds).toBe(4);
   expect(template.frames[1].seconds).toBe(4);
 
@@ -1277,5 +1352,7 @@ test("flat-lay-zoom has 2 frames with single-image start_only mode and dramatic 
   expect(board.frames[1].imagePrompt).not.toContain("WARDROBE EXCEPTION");
 
   // No ugly wardrobe exception on sheet
-  expect(storyboardSheetPrompt(board)).not.toContain("BEFORE / AFTER EXCEPTION");
+  expect(storyboardSheetPrompt(board)).not.toContain(
+    "BEFORE / AFTER EXCEPTION",
+  );
 });

@@ -63,6 +63,15 @@ export const storyboardFrameSchema = z.object({
 });
 export const storyboardSchema = z.object({
   version: z.literal(1),
+  promptEdits: z
+    .record(
+      z.string().max(200),
+      z.object({
+        source: z.string().max(200),
+        text: z.string().trim().min(1).max(200000),
+      }),
+    )
+    .optional(),
   primaryImageUrl: z
     .string()
     .regex(/^data:image\/(?:jpeg|png|webp);base64,/)

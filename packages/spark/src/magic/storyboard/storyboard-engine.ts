@@ -62,6 +62,15 @@ function frameBackgroundPrompt(
     : `BACKGROUND LOCK — THIS FRAME: Retain the MASTER PHOTO's environment only where it falls within this shot's selected crop. Preserve the visible region's surfaces, object placement, colors, light direction and shadows. ${focus} Keep off-frame objects out of view; their presence in the master is not a requirement to show them in this shot. Do not replace, rearrange, relight or redesign the retained region. Do not use backgrounds from model/product reference photos. Shot titles, composition briefs, styles and motion presets do not authorize changing the scene. Only a dedicated EXPLICIT BACKGROUND OVERRIDE for this frame may replace it.`;
 }
 
+export function editedStoryboardPrompt(
+  edits: Storyboard["promptEdits"],
+  key: string,
+  generated: string,
+): string {
+  const edit = edits?.[key];
+  return edit?.source === sourceSignature(generated) ? edit.text : generated;
+}
+
 export function buildStoryboardPrimary(
   value: Storyboard,
   products: CuratedProduct[],
@@ -166,6 +175,11 @@ export function buildStoryboardPrimary(
   ]
     .filter(Boolean)
     .join("\n\n");
+  const effectivePrimaryPrompt = editedStoryboardPrompt(
+    draft.promptEdits,
+    "primary",
+    primaryPhotoPrompt,
+  );
   const primarySignature = sourceSignature([
     "storyboard-master.v1",
     BACKGROUND_FRAMING_RULE,
@@ -178,6 +192,9 @@ export function buildStoryboardPrimary(
     draft.setting,
     draft.continuity,
     ...(draft.backgroundReference ? [draft.backgroundReference] : []),
+    ...(effectivePrimaryPrompt !== primaryPhotoPrompt
+      ? [effectivePrimaryPrompt]
+      : []),
   ]);
   return {
     ratio: draft.ratio,
@@ -185,7 +202,7 @@ export function buildStoryboardPrimary(
     products: contexts,
     primaryShot,
     backgroundReference: draft.backgroundReference,
-    primaryPhotoPrompt,
+    primaryPhotoPrompt: effectivePrimaryPrompt,
     primaryImageUrl,
     primarySignature,
     primaryReady: Boolean(
@@ -391,9 +408,23 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
             templateWardrobePrompt,
           )
         : "",
-      imagePrompt: `${imagePrompt}\n\nUse panel FRAME ${index + 1} in the supplied STORYBOARD SHEET for subject framing and pose only. Recreate only that panel as a full-resolution image, without its number or borders. If its environment differs from the MASTER PHOTO, restore only the corresponding in-frame background region unless this frame has an EXPLICIT BACKGROUND OVERRIDE; do not restore the master's wider field of view. Product/model references establish subject details only, never the background. Do not enlarge a low-resolution panel.`,
-      endImagePrompt,
-      videoPrompt,
+      imagePrompt: editedStoryboardPrompt(
+        draft.promptEdits,
+        `start-${frame.id}`,
+        `${imagePrompt}\n\nUse panel FRAME ${index + 1} in the supplied STORYBOARD SHEET for subject framing and pose only. Recreate only that panel as a full-resolution image, without its number or borders. If its environment differs from the MASTER PHOTO, restore only the corresponding in-frame background region unless this frame has an EXPLICIT BACKGROUND OVERRIDE; do not restore the master's wider field of view. Product/model references establish subject details only, never the background. Do not enlarge a low-resolution panel.`,
+      ),
+      endImagePrompt: endImagePrompt
+        ? editedStoryboardPrompt(
+            draft.promptEdits,
+            `end-${frame.id}`,
+            endImagePrompt,
+          )
+        : undefined,
+      videoPrompt: editedStoryboardPrompt(
+        draft.promptEdits,
+        `video-${frame.id}`,
+        videoPrompt,
+      ),
     };
   });
 
@@ -401,6 +432,7 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
     format: "evetry-storyboard" as const,
     version: 1 as const,
     ...primary,
+    promptEdits: draft.promptEdits,
     sheetImageUrl: draft.sheetImageUrl,
     totalSeconds: frames.reduce((sum, frame) => sum + frame.seconds, 0),
     model,
@@ -498,7 +530,7 @@ export function storyboardSheetPrompt(board: BuiltStoryboard): string {
   )
     ? "waist_down"
     : undefined;
-  return [
+  const generated = [
     `Create ONE photographic STORYBOARD SHEET containing exactly ${board.frames.length} numbered panels, in reading order from left to right, top to bottom. Each panel has aspect ratio ${board.ratio}. Keep every panel rectangle fully inside the sheet; apply each shot's specified subject crop inside its panel. Label them FRAME 1 through FRAME ${board.frames.length} in the margins only.`,
     "Use the model/product reference document for MODEL identity and numbered PRODUCT details. Supply the MASTER PHOTO separately to establish the approved look; it is not included in that document. Use only supported product details.",
     storyboardTemplateSheetPrompt(board.frames),
@@ -531,4 +563,5 @@ export function storyboardSheetPrompt(board: BuiltStoryboard): string {
         .join("\n"),
     ),
   ].join("\n\n");
+  return editedStoryboardPrompt(board.promptEdits, "sheet", generated);
 }
