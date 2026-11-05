@@ -36,7 +36,12 @@ export function ElementsPanel({ selected, trackId }: { selected?: ReelClip; trac
     in: 0, volume: 1, transform: placeElement(project, element),
   });
   const update = (next: ReelElement) => {
-    if (selected && trackId) useReel.getState().updateClip(trackId, selected.id, { element: next });
+    if (!selected || !trackId) return;
+    const previous = selected.element;
+    const recenter = previous?.kind === "composition" && next.kind === "composition" &&
+      next.templateId === "fashion-palette" && previous.nodes.filter(node => node.kind === "shape").length !== next.nodes.filter(node => node.kind === "shape").length;
+    useReel.getState().updateClip(trackId, selected.id, { element: next,
+      ...(recenter ? { transform: { ...selected.transform, x: 0 } } : {}) });
   };
   async function addImage(blob: Blob, name: string) {
     if (!project || busy) return;

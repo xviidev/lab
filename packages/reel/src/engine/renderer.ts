@@ -51,7 +51,7 @@ export async function renderFrame(
               ctx.fillText(line, 0, i * clip.text!.fontSize * 1.2),
             );
         } else if (clip.element?.kind === "composition") {
-          drawComposition(ctx, clip.element, time - clip.start);
+          drawComposition(ctx, clip.element, time - clip.start, clip.duration);
         } else if (clip.element?.kind === "shape") {
           drawShape(ctx, clip.element);
         } else if (clip.element?.kind === "image" && clip.assetId) {

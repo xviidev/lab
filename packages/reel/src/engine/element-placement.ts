@@ -11,7 +11,7 @@ export function placeElement(frame: Frame, element: ReelElement, role: "image" |
   let width = w * 0.5, height = h * 0.4;
   let anchor: "center" | "bottom" | "title" | "right-top" | "right" = "center";
   if (element.kind === "composition") {
-    if (element.templateId === "fashion-palette") { width = w * 0.62; height = h * 0.1; anchor = "bottom"; }
+    if (element.templateId === "fashion-palette") { width = w * 0.42; height = h * 0.065; anchor = "bottom"; }
     if (element.templateId === "title") { width = w * 0.82; height = h * 0.18; anchor = "title"; }
     if (element.templateId === "number") { width = height = short * 0.32; anchor = "center"; }
     if (element.templateId === "evetry-logo") { width = w * 0.22; height = h * 0.065; anchor = "right-top"; }
@@ -22,7 +22,7 @@ export function placeElement(frame: Frame, element: ReelElement, role: "image" |
   }
   const scale = currentScale ?? Math.min(width / element.width, height / element.height);
   const ew = element.width * scale, eh = element.height * scale;
-  const x = anchor === "bottom" ? -w * 0.06 : anchor === "right-top" || anchor === "right" ? w / 2 - margin - ew / 2 : 0;
+  const x = anchor === "right-top" || anchor === "right" ? w / 2 - margin - ew / 2 : 0;
   const y = anchor === "bottom" ? h * 0.22 - eh / 2 : anchor === "title" ? h * 0.22 :
     anchor === "right-top" ? -h / 2 + margin + eh / 2 : 0;
   return { ...defaultReelTransform, x, y, scale };

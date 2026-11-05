@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { reelElementSchema } from "@evetry/core/reel-document";
-import { elementTemplates, arrangePalette, nodeMotion } from "./element-templates";
+import { elementTemplates, arrangePalette, nodeMotion, createElementNode } from "./element-templates";
 
 test("all element templates are portable independent scenes, with strict versioned nodes", () => {
   for (const template of elementTemplates) {
@@ -49,4 +49,48 @@ test("number template is a plain white digit with no outline and a brief entranc
     expect(nodeMotion(node, .2)).toEqual(nodeMotion(node, .2));
   });
   expect(nodeMotion(palette.nodes[0]!, .2).opacity).toBeGreaterThan(nodeMotion(palette.nodes[3]!, .2).opacity);
+});
+
+test("palette rows stay centered as colors change, including scenes with extra text", () => {
+  const original = elementTemplates[0]!.create();
+  const title = createElementNode("text", { x: 0, y: 180, width: 800, height: 80 });
+  for (const vertical of [false, true]) {
+    for (const count of [1, 3, 5, 8]) {
+      const nodes = Array.from({ length: count }, (_, i) => ({ ...original.nodes[i % 5]!, id: crypto.randomUUID() }));
+      const scene = arrangePalette({ ...original, nodes: [...nodes, title] }, 80, 16, vertical);
+      const swatches = scene.nodes.filter(node => node.kind === "shape");
+      const left = Math.min(...swatches.map(node => node.x)), right = Math.max(...swatches.map(node => node.x + node.width));
+      const top = Math.min(...swatches.map(node => node.y)), bottom = Math.max(...swatches.map(node => node.y + node.height));
+      expect((left + right) / 2).toBeCloseTo(scene.width / 2);
+      expect((top + bottom) / 2).toBeCloseTo(scene.height / 2);
+      expect(scene.nodes.find(node => node.id === title.id)).toEqual(title);
+      expect(reelElementSchema.safeParse(scene).success).toBe(true);
+    }
+  }
+});
+
+test("all composition templates fade out on the clip clock, including trimmed clips", () => {
+  for (const template of elementTemplates) {
+    for (const node of template.create().nodes) {
+      expect(node.animation.exit).not.toBe("none");
+      expect(nodeMotion(node, 2, 5).opacity).toBe(1);
+      expect(nodeMotion(node, 5, 5).opacity).toBeCloseTo(0);
+      const middle = nodeMotion(node, 4.95, 5);
+      expect(middle.opacity).toBeGreaterThan(0); expect(middle.opacity).toBeLessThan(1);
+      expect(middle).toEqual(nodeMotion(node, 4.95, 5));
+      expect(nodeMotion(node, .1, .1).opacity).toBeCloseTo(0);
+    }
+  }
+});
+
+test("legacy animations keep their behavior and optional exits validate portably", () => {
+  const scene = elementTemplates[0]!.create(), node = scene.nodes[0]!;
+  delete node.animation.exit; delete node.animation.exitDuration;
+  expect(reelElementSchema.parse(scene)).toEqual(scene);
+  expect(nodeMotion(node, 4.99, 5).opacity).toBe(1);
+  node.animation = { ...node.animation, enter: "none", exit: "slide", exitDuration: .4 };
+  expect(nodeMotion(node, 4.8, 5).y).toBeCloseTo(node.height * .25);
+  expect(reelElementSchema.safeParse({ ...scene, nodes: [{ ...node, animation: { ...node.animation, exitDuration: -1 } }] }).success).toBe(false);
+  node.animation.exit = "none";
+  expect(nodeMotion(node, 4.99, 5).opacity).toBe(1);
 });

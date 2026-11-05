@@ -4,9 +4,9 @@ import { nodeMotion } from "./element-templates";
 import { canvasFont } from "./fonts";
 
 let logo: Path2D | undefined;
-export function drawComposition(ctx: CanvasRenderingContext2D, element: ReelComposition, time: number) {
+export function drawComposition(ctx: CanvasRenderingContext2D, element: ReelComposition, time: number, duration = Infinity) {
   for (const node of element.nodes) {
-    const motion = nodeMotion(node, time);
+    const motion = nodeMotion(node, time, duration);
     ctx.save();
     ctx.translate(-element.width / 2 + node.x + node.width / 2, -element.height / 2 + node.y + node.height / 2 + motion.y);
     ctx.rotate(node.rotation * Math.PI / 180); ctx.scale(motion.scale, motion.scale);

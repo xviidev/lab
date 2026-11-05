@@ -26,7 +26,8 @@ test("default template positions fit every supported frame and keep clear corner
       if (template.id === "title") { expect(t.x).toBe(0); expect(t.y).toBeGreaterThan(0); }
     }
     const palette = elementTemplates[0]!.create(), b = placeElement(frame, palette);
-    expect(b.x).toBeLessThan(0);
+    expect(b.x).toBe(0);
+    expect(palette.width * b.scale).toBeLessThanOrEqual(frame.width * .42);
     expect(frame.height / 2 + b.y + palette.height * b.scale / 2).toBeCloseTo(frame.height * .72);
     expect(frame.width / 2 + b.x + palette.width * b.scale / 2).toBeLessThanOrEqual(frame.width * .8);
   }

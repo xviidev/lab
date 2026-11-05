@@ -86,6 +86,14 @@ export function PaletteEditor({ element, onChange, advanced }: {
           <NumberField label="Durasi animasi (detik)" value={animation.duration} min={0.05} max={5} step={0.05} onChange={duration => animate({ duration })} />
           <Field orientation="horizontal"><Checkbox id={`${id}-stagger`} checked={staggered} onCheckedChange={checked => animate({}, checked)} /><FieldLabel htmlFor={`${id}-stagger`}>Muncul bergantian</FieldLabel></Field>
         </>}
+        <Field><FieldLabel id={`${id}-exit`}>Animasi keluar</FieldLabel>
+          <ToggleGroup variant="outline" className="flex flex-wrap" aria-labelledby={`${id}-exit`} value={[animation.exit ?? "none"]}
+            onValueChange={values => { if (values[0]) animate({ exit: values[0] as ReelElementNode["animation"]["exit"] }); }}>
+            <ToggleGroupItem value="none">Tanpa</ToggleGroupItem><ToggleGroupItem value="fade">Memudar</ToggleGroupItem>
+            <ToggleGroupItem value="slide">Turun</ToggleGroupItem><ToggleGroupItem value="soft-pop">Mengecil halus</ToggleGroupItem>
+          </ToggleGroup>
+        </Field>
+        {animation.exit && animation.exit !== "none" && <NumberField label="Durasi keluar (detik)" value={animation.exitDuration ?? 0.2} min={0.05} max={5} step={0.05} onChange={exitDuration => animate({ exitDuration })} />}
       </FieldGroup></TabsContent>
     </Tabs>
     <Collapsible><CollapsibleTrigger>Edit bagian lanjutan</CollapsibleTrigger><CollapsibleContent className="pt-3">{advanced}</CollapsibleContent></Collapsible>

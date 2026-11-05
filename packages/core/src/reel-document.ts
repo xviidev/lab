@@ -34,6 +34,8 @@ export const reelNodeAnimationSchema = z.object({
   delay: z.number().finite().min(0).max(30),
   loop: z.enum(["none", "pulse", "float"]),
   period: z.number().finite().min(0.2).max(30),
+  exit: z.enum(["none", "fade", "slide", "pop", "soft-pop"]).optional(),
+  exitDuration: z.number().finite().min(0.05).max(5).optional(),
 });
 /** Versioned flat scene graph. Coordinates are relative to the composition's top-left. */
 export const reelElementNodeSchema = z.object({

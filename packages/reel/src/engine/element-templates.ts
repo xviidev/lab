@@ -5,7 +5,8 @@ export function createElementNode(kind: ReelElementNode["kind"], patch: Partial<
     kind, x: 0, y: 0, width: 160, height: 160, rotation: 0, opacity: 1,
     fill: "#ffffff", stroke: "#ffffff", strokeWidth: 0, radius: 16, shape: "rectangle",
     text: "Judul", fontSize: 56, fontFamily: "Outfit", fontWeight: 700, align: "center",
-    animation: { enter: "none", duration: 0.5, delay: 0, loop: "none", period: 2 }, ...patch };
+    ...patch, animation: { enter: "none", duration: 0.5, delay: 0, loop: "none", period: 2,
+      exit: "fade", exitDuration: 0.2, ...patch.animation } };
 }
 
 type ElementTemplate = { id: string; name: string; create: () => ReelComposition };
@@ -23,7 +24,7 @@ export const elementTemplates: readonly ElementTemplate[] = [
   { id: "number", name: "Nomor", create: () => composition("number", 256, 192, [
     createElementNode("text", { name: "Nomor", text: "1", width: 256, height: 192, fontSize: 160, fill: "#ffffff",
       stroke: "#000000", strokeWidth: 0,
-      animation: { enter: "soft-pop", duration: 0.12, delay: 0, loop: "none", period: 2 } }),
+      animation: { enter: "soft-pop", duration: 0.12, delay: 0, loop: "none", period: 2, exit: "soft-pop", exitDuration: 0.16 } }),
   ]) },
   { id: "title", name: "Judul", create: () => composition("title", 720, 220, [
     createElementNode("shape", { name: "Latar judul", width: 720, height: 220, fill: "#171717", radius: 20, opacity: 0.9 }),
@@ -37,25 +38,36 @@ export const elementTemplates: readonly ElementTemplate[] = [
 ];
 
 /** Same deterministic clock for preview and exported frames; never wall-clock animation. */
-export function nodeMotion(node: ReelElementNode, time: number) {
+export function nodeMotion(node: ReelElementNode, time: number, clipDuration = Infinity) {
   const { enter, duration, delay, loop, period } = node.animation;
   const progress = Math.max(0, Math.min(1, (time - delay) / duration));
   const eased = 1 - (1 - progress) ** 3;
   const phase = Math.max(0, time - delay - duration) / period * Math.PI * 2;
   const smooth = progress * progress * (3 - 2 * progress);
-  return { opacity: time < delay ? 0 : enter === "none" ? 1 : enter === "soft-pop" ? smooth : progress,
-    scale: (enter === "pop" ? 0.6 + eased * 0.4 : enter === "soft-pop" ? 0.92 + smooth * 0.08 : 1) * (loop === "pulse" ? 1 + Math.sin(phase) * 0.04 : 1),
-    y: (enter === "slide" ? (1 - eased) * node.height * 0.5 : 0) + (loop === "float" ? Math.sin(phase) * node.height * 0.06 : 0) };
+  const exit = node.animation.exit ?? "none";
+  const exitDuration = Math.min(node.animation.exitDuration ?? 0.2, clipDuration / 2);
+  const out = exit !== "none" && Number.isFinite(clipDuration) && exitDuration > 0
+    ? Math.max(0, Math.min(1, (time - clipDuration + exitDuration) / exitDuration)) : 0;
+  const outSmooth = out * out * (3 - 2 * out);
+  return { opacity: (time < delay ? 0 : enter === "none" ? 1 : enter === "soft-pop" ? smooth : progress) * (1 - outSmooth),
+    scale: (enter === "pop" ? 0.6 + eased * 0.4 : enter === "soft-pop" ? 0.92 + smooth * 0.08 : 1) * (loop === "pulse" ? 1 + Math.sin(phase) * 0.04 : 1) * (exit === "pop" ? 1 - outSmooth * .4 : exit === "soft-pop" ? 1 - outSmooth * .08 : 1),
+    y: (enter === "slide" ? (1 - eased) * node.height * 0.5 : 0) + (loop === "float" ? Math.sin(phase) * node.height * 0.06 : 0) + (exit === "slide" ? outSmooth * node.height * .5 : 0) };
 }
 
 export function arrangePalette(element: ReelComposition, size: number, gap: number, vertical: boolean): ReelComposition {
+  const count = element.nodes.filter(node => node.kind === "shape").length;
+  const span = count * size + Math.max(0, count - 1) * gap;
+  const rowWidth = (vertical ? size : span) + 20;
+  const rowHeight = (vertical ? span : size) + 20;
+  const others = element.nodes.filter(node => node.kind !== "shape");
+  const width = Math.min(10000, Math.max(rowWidth, ...others.map(node => node.x + node.width + 10)));
+  const height = Math.min(10000, Math.max(rowHeight, ...others.map(node => node.y + node.height + 10)));
   let index = 0;
   const nodes = element.nodes.map(node => {
     if (node.kind !== "shape") return node;
     const offset = 10 + index++ * (size + gap);
-    return { ...node, x: vertical ? 10 : offset, y: vertical ? offset : 10, width: size, height: size };
+    return { ...node, x: (width - rowWidth) / 2 + (vertical ? 10 : offset),
+      y: (height - rowHeight) / 2 + (vertical ? offset : 10), width: size, height: size };
   });
-  return { ...element, nodes,
-    width: Math.min(10000, Math.max(size + 20, ...nodes.map(node => node.x + node.width + 10))),
-    height: Math.min(10000, Math.max(size + 20, ...nodes.map(node => node.y + node.height + 10))) };
+  return { ...element, nodes, width, height };
 }
