@@ -88,7 +88,7 @@ export function StoryboardFrameRail({
                   value={frame.id}
                   aria-label={`Frame ${index + 1}: ${frame.title || "Tanpa judul"}, ${frame.seconds} detik`}
                   onFocus={(event) => reveal(event.currentTarget)}
-                  className="h-auto min-h-36 w-48 flex-col items-stretch justify-between gap-3 p-3 whitespace-normal"
+                  className="spark-frame-tile h-auto min-h-36 w-48 flex-col items-stretch justify-between gap-3 p-3 whitespace-normal"
                 >
                   <span className="flex items-center justify-between gap-2">
                     <Badge variant={selected ? "default" : "outline"}>
@@ -104,7 +104,7 @@ export function StoryboardFrameRail({
                       <span className="truncate font-semibold">
                         {frame.title || `Frame ${index + 1}`}
                       </span>
-                      <span className="line-clamp-2 min-h-8 text-xs font-normal text-muted-foreground">
+                      <span className="spark-frame-brief line-clamp-2 min-h-8 text-xs font-normal text-muted-foreground">
                         {frame.visual.trim() ||
                           frame.motion.trim() ||
                           "Arahan belum diisi."}

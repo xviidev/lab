@@ -15,7 +15,7 @@ import {
   SparkChoice,
   SparkCounter,
   SparkOptions,
-  SparkPanel,
+  SparkSettingsSection,
   SparkTextField,
 } from "@evetry/ui/mobile";
 import { Camera } from "lucide-react";
@@ -58,7 +58,10 @@ export function StoryboardFrameControls({
       : (frame.startSource ?? (frame.startImageUrl ? "derived" : "primary"));
   return (
     <div className="spark-editor-columns">
-      <SparkPanel title="Gerakan klip">
+      <SparkSettingsSection
+        title="Gerakan klip"
+        summary={`${frame.seconds} detik · ${MOTION_PRESETS.find((preset) => preset.value === frame.motionPreset)?.label ?? "Arahan manual"}`}
+      >
         <div className="grid gap-4 @sm/field-group:grid-cols-2">
           <SparkTextField
             label="Judul klip"
@@ -88,8 +91,11 @@ export function StoryboardFrameControls({
           multiline
           onChange={(motion) => onChange({ motion })}
         />
-      </SparkPanel>
-      <SparkPanel title="Komposisi frame">
+      </SparkSettingsSection>
+      <SparkSettingsSection
+        title="Komposisi frame"
+        summary={`${startSource === "primary" ? "Foto utama" : "Gambar frame"} · ${frame.keyframeMode === "start_end" ? "Awal dan akhir" : "Gambar awal"}`}
+      >
         {frame.rearReference && (
           <SparkChoice
             label="Foto referensi belakang"
@@ -235,7 +241,7 @@ export function StoryboardFrameControls({
             </FieldGroup>
           </CollapsibleContent>
         </Collapsible>
-      </SparkPanel>
+      </SparkSettingsSection>
     </div>
   );
 }

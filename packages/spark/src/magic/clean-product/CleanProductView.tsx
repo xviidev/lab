@@ -12,7 +12,11 @@ import {
 import { FieldGroup } from "@evetry/ui/components/ui/field";
 import { WorkspaceHeader } from "@evetry/ui/components/workspace-header";
 import { WorkspaceBack } from "@evetry/ui/components/workspace-navigation";
-import { SparkOptions, SparkPanel } from "@evetry/ui/mobile";
+import {
+  SparkOptions,
+  SparkPanel,
+  SparkSettingsSection,
+} from "@evetry/ui/mobile";
 import { CopyIcon, ScanLineIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { useMagicState } from "../../magic-state";
@@ -230,14 +234,18 @@ export function CleanProductView({
               />
             </div>
             <FieldGroup className="workflow-pane" hidden={currentStep !== 1}>
-              <SparkPanel title="Produk & penataan">
+              <SparkSettingsSection
+                title="Produk & penataan"
+                summary="Jenis produk, penyajian dan detail"
+              >
                 <ProductPresentationControls
                   product={product}
                   value={presentation}
                   standalone
+                  detailsCollapsible
                   onChange={updatePresentation}
                 />
-              </SparkPanel>
+              </SparkSettingsSection>
               <SparkPanel title="Tampilan hasil">
                 <SparkOptions
                   label="Latar foto"
@@ -328,11 +336,13 @@ export function CleanProductView({
               : void copyPrompt()
         }
         nextLabel={
-          currentStep < 2
+          currentStep === 0
             ? "Berikutnya"
-            : copied
-              ? "Prompt tersalin"
-              : "Salin prompt"
+            : currentStep === 1
+              ? "Buat prompt foto"
+              : copied
+                ? "Prompt tersalin"
+                : "Salin prompt"
         }
         nextDisabled={
           !source.context ||
@@ -341,7 +351,15 @@ export function CleanProductView({
           (currentStep === 1 && !!jsonError)
         }
         busy={references.busy}
-        status={references.images.length + " foto referensi"}
+        status={
+          !source.context
+            ? "Pilih produk referensi"
+            : !references.images.length
+              ? "Tambahkan foto referensi"
+              : currentStep === 1
+                ? "Buat prompt foto"
+                : references.images.length + " foto referensi"
+        }
         icon={
           currentStep === 2 ? <CopyIcon data-icon="inline-start" /> : undefined
         }

@@ -161,10 +161,6 @@ export function MixMatchResult({
             </Button>
           )}
           <div className="grid items-start gap-4 lg:grid-cols-2">
-            <CompositePreviewCard
-              canvas={current.canvas}
-              imageUrl={current.imageUrl}
-            />
             <PromptOutputCard
               result={current.prompt}
               onChange={(prompt) => {
@@ -176,6 +172,10 @@ export function MixMatchResult({
                   prompt,
                 });
               }}
+            />
+            <CompositePreviewCard
+              canvas={current.canvas}
+              imageUrl={current.imageUrl}
             />
           </div>
         </>

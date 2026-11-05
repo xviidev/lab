@@ -29,13 +29,7 @@ import {
   useParams,
   useSearch,
 } from "@tanstack/react-router";
-import {
-  ArrowLeft,
-  FolderOpen,
-  LayoutGrid,
-  Package,
-  X,
-} from "lucide-react";
+import { ArrowLeft, FolderOpen, LayoutGrid, Package, X } from "lucide-react";
 import {
   lazy,
   Suspense,
@@ -138,10 +132,7 @@ function SparkWorkspace() {
   const compact = useMediaQuery("(max-width: 1023px)");
   const pathname = useLocation({ select: (location) => location.pathname });
   const [navigationOpen, setNavigationOpen] = useState(
-    () =>
-      !compact ||
-      pathname.startsWith("/spark/pustaka") ||
-      pathname === "/spark/proyek",
+    () => pathname.startsWith("/spark/pustaka") || pathname === "/spark/proyek",
   );
   const [pendingPanelAction, setPendingPanelAction] = useState<
     (() => void) | null
@@ -370,8 +361,11 @@ function SparkWorkspace() {
         >
           <ArrowLeft />
         </Button>
-        <WorkspaceDocument app="Spark" name={project.name} onClick={() => setProjectOpen(true)} />
-
+        <WorkspaceDocument
+          app="Spark"
+          name={project.name}
+          onClick={() => setProjectOpen(true)}
+        />
       </header>
       <div className="spark-workspace-body">
         <WorkspaceDock

@@ -350,11 +350,13 @@ export function AttributeJsonView({
               : void copy(jsonResult.formatted, "json")
         }
         nextLabel={
-          currentStep < 2
-            ? "Berikutnya"
-            : copied === "json"
-              ? "JSON tersalin"
-              : "Salin JSON"
+          currentStep === 0
+            ? "Buat prompt analisis"
+            : currentStep === 1
+              ? "Tempel hasil JSON"
+              : copied === "json"
+                ? "JSON tersalin"
+                : "Salin JSON"
         }
         nextDisabled={
           currentStep === 0
@@ -366,7 +368,18 @@ export function AttributeJsonView({
               : false
         }
         busy={references.busy}
-        status="Foto atau deskripsi"
+        status={
+          currentStep === 0
+            ? !source.context
+              ? "Pilih produk referensi"
+              : "Buat prompt analisis"
+            : currentStep === 1
+              ? "Tempel jawaban AI pada langkah Atribut"
+              : jsonResult.error ||
+                (!jsonResult.formatted
+                  ? "Tempel hasil JSON"
+                  : "JSON siap digunakan")
+        }
         icon={
           currentStep === 2 ? <CopyIcon data-icon="inline-start" /> : undefined
         }

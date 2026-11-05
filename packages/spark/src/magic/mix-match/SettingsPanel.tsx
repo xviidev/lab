@@ -2,6 +2,7 @@ import {
   SparkChoice,
   SparkOptions,
   SparkPanel,
+  SparkSettingsSection,
   SparkTextField,
 } from "@evetry/ui/mobile";
 import { Frame, MapPin, PersonStanding, Sun } from "lucide-react";
@@ -69,49 +70,62 @@ export function SettingsPanel({ settings, onChange }: SettingsPanelProps) {
           onChange={(value) => update("aspectRatio", value)}
         />
       </SparkPanel>
-      <SparkPanel title="Arah visual">
-        <div className="spark-row-group">
-          <SparkChoice
-            label="Komposisi"
-            value={settings.shotType}
-            options={COMPOSITION_OPTIONS}
-            onChange={(value) => update("shotType", value)}
-            icon={<Frame />}
-            description="Pilih area tubuh atau produk yang terlihat dalam foto."
+      <div className="flex min-w-0 flex-col gap-3">
+        <SparkSettingsSection
+          title="Arah visual"
+          summary={[
+            optionLabel(COMPOSITION_OPTIONS, settings.shotType),
+            optionLabel(SETTINGS_OPTIONS, settings.setting),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        >
+          <div className="spark-row-group">
+            <SparkChoice
+              label="Komposisi"
+              value={settings.shotType}
+              options={COMPOSITION_OPTIONS}
+              onChange={(value) => update("shotType", value)}
+              icon={<Frame />}
+              description="Pilih area tubuh atau produk yang terlihat dalam foto."
+            />
+            <SparkChoice
+              label="Latar & lokasi"
+              value={settings.setting}
+              options={SETTINGS_OPTIONS}
+              onChange={(value) => update("setting", value)}
+              icon={<MapPin />}
+            />
+            <SparkChoice
+              label="Pose model"
+              value={settings.pose}
+              options={POSE_OPTIONS}
+              onChange={(value) => update("pose", value)}
+              icon={<PersonStanding />}
+            />
+            <SparkChoice
+              label="Pencahayaan"
+              value={settings.lighting}
+              options={LIGHTING_OPTIONS}
+              onChange={(value) => update("lighting", value)}
+              icon={<Sun />}
+            />
+          </div>
+        </SparkSettingsSection>
+        <SparkSettingsSection
+          title="Catatan styling"
+          summary={settings.customNote || "Tidak ada catatan"}
+        >
+          <SparkTextField
+            label="Catatan styling"
+            multiline
+            value={settings.customNote}
+            maxLength={1500}
+            onChange={(value) => update("customNote", value)}
+            placeholder="Contoh: tas di bahu kiri, latar sederhana…"
           />
-          <SparkChoice
-            label="Latar & lokasi"
-            value={settings.setting}
-            options={SETTINGS_OPTIONS}
-            onChange={(value) => update("setting", value)}
-            icon={<MapPin />}
-          />
-          <SparkChoice
-            label="Pose model"
-            value={settings.pose}
-            options={POSE_OPTIONS}
-            onChange={(value) => update("pose", value)}
-            icon={<PersonStanding />}
-          />
-          <SparkChoice
-            label="Pencahayaan"
-            value={settings.lighting}
-            options={LIGHTING_OPTIONS}
-            onChange={(value) => update("lighting", value)}
-            icon={<Sun />}
-          />
-        </div>
-      </SparkPanel>
-      <SparkPanel title="Sentuhan akhir">
-        <SparkTextField
-          label="Catatan styling"
-          multiline
-          value={settings.customNote}
-          maxLength={1500}
-          onChange={(value) => update("customNote", value)}
-          placeholder="Contoh: tas di bahu kiri, latar sederhana…"
-        />
-      </SparkPanel>
+        </SparkSettingsSection>
+      </div>
     </div>
   );
 }

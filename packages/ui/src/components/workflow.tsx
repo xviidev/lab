@@ -38,12 +38,19 @@ export function WorkflowSteps({
     }
   }, [value]);
   useEffect(() => {
-    const active = list.current?.querySelector<HTMLElement>('[aria-current="step"]');
+    const active = list.current?.querySelector<HTMLElement>(
+      '[aria-current="step"]',
+    );
     const track = list.current;
     if (!active || !track) return;
     // Reveal the active step without moving the page or stealing keyboard focus.
-    track.scrollTo({ left: active.offsetLeft - track.offsetLeft - (track.clientWidth - active.offsetWidth) / 2,
-      behavior: "instant" });
+    track.scrollTo({
+      left:
+        active.offsetLeft -
+        track.offsetLeft -
+        (track.clientWidth - active.offsetWidth) / 2,
+      behavior: "instant",
+    });
   }, [value, steps.length]);
   return (
     <div
@@ -55,7 +62,10 @@ export function WorkflowSteps({
       <div className="workflow-progress-caption">
         <span>
           Langkah {value + 1} dari {steps.length}
-          <span className="workflow-current-label"> · {steps[value]?.label}</span>
+          <span className="workflow-current-label">
+            {" "}
+            · {steps[value]?.label}
+          </span>
         </span>
         {status && (
           <span role="status" className="workflow-save-status" title={status}>
@@ -147,8 +157,17 @@ export function WorkflowFooter({
             <ArrowLeft data-icon="inline-start" />
             <span className="workflow-button-label">Sebelumnya</span>
           </Button>
-        ) : (
-          <span className="workflow-footer-note">{status}</span>
+        ) : null}
+        {(status || onNext) && (
+          <span
+            className={cn(
+              "workflow-footer-note",
+              (!status || status === nextLabel) && "workflow-mobile-note",
+            )}
+            role="status"
+          >
+            {status || (busy ? "Menyiapkan…" : nextLabel)}
+          </span>
         )}
         {onNext && (
           <Button

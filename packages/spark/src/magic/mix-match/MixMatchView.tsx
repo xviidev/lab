@@ -1,3 +1,5 @@
+import { validateFashionOutfit } from "../engine/fashion-prompt";
+import { DEFAULT_MODEL } from "./outfit-config";
 import { WorkspaceBack } from "@evetry/ui/components/workspace-navigation";
 import { WorkflowSteps, WorkflowFooter } from "../../workflow";
 import type { CuratedCategory, CuratedProduct } from "@evetry/core/types";
@@ -46,6 +48,10 @@ export function MixMatchView({
   const { currentStep, slots, settings } = draft;
   const model = settings.modelPersona;
   const filledCount = slots.filter((slot) => slot.product).length;
+  const productErrors = validateFashionOutfit(slots, DEFAULT_MODEL);
+  const errors = validateFashionOutfit(slots, model);
+  const maxStep = productErrors.length ? 0 : errors.length ? 1 : 3;
+  const step = Math.min(currentStep, maxStep);
   const setCurrentStep = (step: number) => {
     setDraft((previous) => ({ ...previous, currentStep: step }));
   };
@@ -132,14 +138,15 @@ export function MixMatchView({
             steps={STEPS.map((label) => ({
               label,
             }))}
-            value={currentStep}
+            maxStep={maxStep}
+            value={step}
             onChange={setCurrentStep}
             status={saveStatus}
           />
-          {currentStep < 3 ? (
+          {step < 3 ? (
             <div className="flex min-w-0 flex-col gap-4">
               <div className="min-w-0">
-                {currentStep === 0 && (
+                {step === 0 && (
                   <SlotManager
                     slots={slots}
                     products={products}
@@ -157,7 +164,7 @@ export function MixMatchView({
                     }
                   />
                 )}
-                {currentStep === 1 && (
+                {step === 1 && (
                   <ModelSelectorCard
                     model={model}
                     onChange={(newModel) =>
@@ -171,7 +178,7 @@ export function MixMatchView({
                     }
                   />
                 )}
-                {currentStep === 2 && (
+                {step === 2 && (
                   <SettingsPanel
                     settings={settings}
                     onChange={(newSettings) =>
@@ -184,14 +191,14 @@ export function MixMatchView({
                 )}
               </div>
               <WorkflowFooter
-                onBack={
-                  currentStep > 0
-                    ? () => setCurrentStep(currentStep - 1)
-                    : undefined
+                onBack={step > 0 ? () => setCurrentStep(step - 1) : undefined}
+                onNext={() => setCurrentStep(step + 1)}
+                nextLabel={step === 2 ? "Buat prompt" : "Berikutnya"}
+                nextDisabled={step >= maxStep}
+                status={
+                  (step === 0 ? productErrors[0] : errors[0]) ||
+                  (step === 2 ? "Buat prompt" : filledCount + " produk dipilih")
                 }
-                onNext={() => setCurrentStep(currentStep + 1)}
-                nextLabel={currentStep === 2 ? "Buat prompt" : "Berikutnya"}
-                status={filledCount + " produk dipilih"}
               />
             </div>
           ) : (

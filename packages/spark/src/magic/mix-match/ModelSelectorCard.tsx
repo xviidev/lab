@@ -5,6 +5,7 @@ import {
   SparkChoice,
   SparkOptions,
   SparkPanel,
+  SparkSettingsSection,
   SparkTextField,
 } from "@evetry/ui/mobile";
 import { UploadCloudIcon, UserCheckIcon } from "lucide-react";
@@ -216,7 +217,10 @@ export function ModelSelectorCard({
         )}
       </SparkPanel>
       {character && (
-        <SparkPanel title={`Profil ${character.name}`}>
+        <SparkSettingsSection
+          title={`Profil ${character.name}`}
+          summary={`${character.age} tahun · ${character.heightCm} cm · ${character.weightKg} kg`}
+        >
           <img
             src={character.imageUrl}
             alt={`${character.name}: badan tampak depan, samping, dan belakang`}
@@ -232,7 +236,7 @@ export function ModelSelectorCard({
           <p className="text-sm text-muted-foreground">
             {character.characteristics}
           </p>
-        </SparkPanel>
+        </SparkSettingsSection>
       )}
       {activeTab === "upload" && (
         <SparkPanel title="Identitas model">

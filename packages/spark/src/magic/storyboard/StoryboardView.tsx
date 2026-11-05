@@ -47,6 +47,7 @@ import {
   SparkChoice,
   SparkOptions,
   SparkPanel,
+  SparkSettingsSection,
   SparkTextField,
 } from "@evetry/ui/mobile";
 import { useMagicState, useProductsNavigation } from "../../magic-state";
@@ -157,6 +158,12 @@ export function StoryboardView({
   const [notice, setNotice] = useState("");
   const [exporting, setExporting] = useState(false);
   const [selectedFrameId, setSelectedFrameId] = useState("");
+  const [pendingTemplateId, setPendingTemplateId] = useState<string | null>(
+    null,
+  );
+  const pendingTemplate = STORYBOARD_TEMPLATES.find(
+    (item) => item.id === pendingTemplateId,
+  );
   const [copied, setCopied] = useState("");
   const openProducts = useProductsNavigation();
   const modelReference = useModelReference(draft.model);
@@ -514,22 +521,29 @@ export function StoryboardView({
         {currentStep === 2 && (
           <section className="flex min-w-0 flex-col gap-4">
             <div className="spark-editor-stack">
-              <div className="flex min-w-0 flex-col gap-4">
-                <SparkPanel title="Format hasil">
-                  <SparkOptions
-                    label="Rasio foto"
-                    appearance="ratios"
-                    value={draft.ratio}
-                    options={["9:16", "16:9", "1:1", "4:5"].map((value) => ({
-                      value,
-                      label: value,
-                    }))}
-                    onChange={(ratio) =>
-                      patch({ ratio: ratio as Storyboard["ratio"] })
-                    }
-                  />
-                </SparkPanel>
-                <SparkPanel title="Background">
+              <SparkPanel title="Format hasil">
+                <SparkOptions
+                  label="Rasio foto"
+                  appearance="ratios"
+                  value={draft.ratio}
+                  options={["9:16", "16:9", "1:1", "4:5"].map((value) => ({
+                    value,
+                    label: value,
+                  }))}
+                  onChange={(ratio) =>
+                    patch({ ratio: ratio as Storyboard["ratio"] })
+                  }
+                />
+              </SparkPanel>
+              <div className="flex min-w-0 flex-col gap-3">
+                <SparkSettingsSection
+                  title="Background"
+                  summary={
+                    draft.backgroundReference
+                      ? "Foto referensi dipilih"
+                      : "Latar dan lokasi"
+                  }
+                >
                   <StoryboardBackgroundReference
                     photos={backgroundPhotos}
                     value={draft.backgroundReference}
@@ -538,8 +552,11 @@ export function StoryboardView({
                     }
                     onError={setNotice}
                   />
-                </SparkPanel>
-                <SparkPanel title="Sentuhan akhir">
+                </SparkSettingsSection>
+                <SparkSettingsSection
+                  title="Catatan foto"
+                  summary={draft.setting || "Latar dan batasan konsistensi"}
+                >
                   <SparkTextField
                     label="Catatan latar"
                     value={draft.setting}
@@ -554,39 +571,42 @@ export function StoryboardView({
                     multiline
                     onChange={(continuity) => patch({ continuity })}
                   />
-                </SparkPanel>
-              </div>
-              <SparkPanel title="Arah visual">
-                <StoryboardVisualControls
-                  productControls={false}
-                  referenceBackground={Boolean(draft.backgroundReference)}
-                  hasModel={draft.model.sourceType !== "external"}
-                  shot={primaryShot}
-                  products={selectedProducts}
-                  onChange={(change) =>
-                    patch({ primaryShot: { ...primaryShot, ...change } })
-                  }
+                </SparkSettingsSection>
+                <SparkSettingsSection
+                  title="Arah visual"
+                  summary="Komposisi, pose, kamera dan fokus"
                 >
-                  {!draft.backgroundReference && (
-                    <SparkChoice
-                      label="Latar dan lokasi"
-                      value={draft.settingPreset}
-                      options={SETTINGS_OPTIONS}
-                      icon={<MapPin />}
-                      onChange={(settingPreset) => patch({ settingPreset })}
-                    />
-                  )}
-                  {!draft.backgroundReference && (
-                    <SparkChoice
-                      label="Pencahayaan"
-                      value={draft.lightingPreset}
-                      options={LIGHTING_OPTIONS}
-                      icon={<Sun />}
-                      onChange={(lightingPreset) => patch({ lightingPreset })}
-                    />
-                  )}
-                </StoryboardVisualControls>
-              </SparkPanel>
+                  <StoryboardVisualControls
+                    productControls={false}
+                    referenceBackground={Boolean(draft.backgroundReference)}
+                    hasModel={draft.model.sourceType !== "external"}
+                    shot={primaryShot}
+                    products={selectedProducts}
+                    onChange={(change) =>
+                      patch({ primaryShot: { ...primaryShot, ...change } })
+                    }
+                  >
+                    {!draft.backgroundReference && (
+                      <SparkChoice
+                        label="Latar dan lokasi"
+                        value={draft.settingPreset}
+                        options={SETTINGS_OPTIONS}
+                        icon={<MapPin />}
+                        onChange={(settingPreset) => patch({ settingPreset })}
+                      />
+                    )}
+                    {!draft.backgroundReference && (
+                      <SparkChoice
+                        label="Pencahayaan"
+                        value={draft.lightingPreset}
+                        options={LIGHTING_OPTIONS}
+                        icon={<Sun />}
+                        onChange={(lightingPreset) => patch({ lightingPreset })}
+                      />
+                    )}
+                  </StoryboardVisualControls>
+                </SparkSettingsSection>
+              </div>
             </div>
             {primary.error && draft.productIds.length > 0 && (
               <Alert>{primary.error}</Alert>
@@ -705,46 +725,37 @@ export function StoryboardView({
                     description: template.description,
                   }))}
                   onChange={(id) => {
-                    const template = STORYBOARD_TEMPLATES.find(
-                      (item) => item.id === id,
-                    );
-                    if (!template) return;
-                    const frames = template.frames.map((frame) => ({
-                      ...frame,
-                      id: crypto.randomUUID(),
-                      startSource: "derived" as const,
-                    }));
-                    patch({ frames });
-                    setSelectedFrameId(frames[0].id);
+                    setPendingTemplateId(id);
                   }}
                 />
-                {draft.frames.length < 12 && (
-                  <SparkChoice
-                    label="Tambah adegan tampak belakang"
-                    description="Pilih hanya foto yang benar-benar memperlihatkan belakang produk. Foto ini ikut disertakan dalam lembar referensi."
-                    value=""
-                    options={storyboardRearPhotos(
-                      products.filter((product) =>
-                        draft.productIds.includes(product.id),
-                      ),
-                    )}
-                    onChange={(value) => {
-                      const photo = storyboardRearPhotos(
+                {draft.frames.length < 12 &&
+                  storyboardRearPhotos(selectedProducts).length > 0 && (
+                    <SparkChoice
+                      label="Tambah adegan tampak belakang"
+                      description="Pilih hanya foto yang benar-benar memperlihatkan belakang produk. Foto ini ikut disertakan dalam lembar referensi."
+                      value=""
+                      options={storyboardRearPhotos(
                         products.filter((product) =>
                           draft.productIds.includes(product.id),
                         ),
-                      ).find((photo) => photo.value === value);
-                      if (!photo || draft.frames.length >= 12) return;
-                      const frame = createStoryboardRearFrame(
-                        draft.frames.length,
-                        photo.reference,
-                        activeFrame.bodyFraming,
-                      );
-                      patch({ frames: [...draft.frames, frame] });
-                      setSelectedFrameId(frame.id);
-                    }}
-                  />
-                )}
+                      )}
+                      onChange={(value) => {
+                        const photo = storyboardRearPhotos(
+                          products.filter((product) =>
+                            draft.productIds.includes(product.id),
+                          ),
+                        ).find((photo) => photo.value === value);
+                        if (!photo || draft.frames.length >= 12) return;
+                        const frame = createStoryboardRearFrame(
+                          draft.frames.length,
+                          photo.reference,
+                          activeFrame.bodyFraming,
+                        );
+                        patch({ frames: [...draft.frames, frame] });
+                        setSelectedFrameId(frame.id);
+                      }}
+                    />
+                  )}
               </div>
               <StoryboardFrameRail
                 frames={draft.frames}
@@ -789,6 +800,9 @@ export function StoryboardView({
                 </Button>
               </div>
             </SparkPanel>
+            <h3 className="text-sm font-medium">
+              Frame {activeIndex + 1} · {activeFrame.title}
+            </h3>
             <StoryboardFrameControls
               backgroundPhotos={backgroundPhotos}
               key={activeFrame.id}
@@ -1054,6 +1068,20 @@ export function StoryboardView({
               </div>
             </SparkPanel>
             <div className="spark-editor-columns">
+              <PromptResult
+                title={`Prompt video frame ${activeIndex + 1}`}
+                prompt={activeResult.videoPrompt}
+                onChange={(text) =>
+                  savePrompt(`video-${activeResult.id}`, text)
+                }
+                onCopy={() =>
+                  void copy(
+                    activeResult.videoPrompt,
+                    `video-${activeResult.id}`,
+                  )
+                }
+                copied={copied === `video-${activeResult.id}`}
+              />
               <SparkPanel
                 title={`Gambar untuk video frame ${activeIndex + 1}`}
                 description="Di Flow, pilih Video → Frames. Masukkan gambar awal ke Add start frame; sertakan gambar akhir bila tersedia."
@@ -1093,20 +1121,6 @@ export function StoryboardView({
                   </p>
                 )}
               </SparkPanel>
-              <PromptResult
-                title={`Prompt video frame ${activeIndex + 1}`}
-                prompt={activeResult.videoPrompt}
-                onChange={(text) =>
-                  savePrompt(`video-${activeResult.id}`, text)
-                }
-                onCopy={() =>
-                  void copy(
-                    activeResult.videoPrompt,
-                    `video-${activeResult.id}`,
-                  )
-                }
-                copied={copied === `video-${activeResult.id}`}
-              />
             </div>
           </section>
         )}
@@ -1136,6 +1150,53 @@ export function StoryboardView({
                     : "Berikutnya"
         }
       />
+      <SparkSheet
+        open={Boolean(pendingTemplate)}
+        onOpenChange={(open) => {
+          if (!open) setPendingTemplateId(null);
+        }}
+        title="Terapkan templat"
+      >
+        {pendingTemplate && (
+          <>
+            <p className="text-sm font-medium">{pendingTemplate.label}</p>
+            <p className="text-sm text-muted-foreground">
+              {pendingTemplate.frames.length} klip ·{" "}
+              {pendingTemplate.frames.reduce(
+                (sum, frame) => sum + frame.seconds,
+                0,
+              )}{" "}
+              detik. Mengganti susunan dan arahan klip saat ini.
+            </p>
+            <ol className="flex flex-col gap-2">
+              {pendingTemplate.frames.map((frame, index) => (
+                <li key={index} className="flex justify-between gap-3 text-sm">
+                  <span>
+                    {index + 1}. {frame.title}
+                  </span>
+                  <span className="shrink-0 text-muted-foreground">
+                    {frame.seconds} dtk
+                  </span>
+                </li>
+              ))}
+            </ol>
+            <Button
+              onClick={() => {
+                const frames = pendingTemplate.frames.map((frame) => ({
+                  ...frame,
+                  id: crypto.randomUUID(),
+                  startSource: "derived" as const,
+                }));
+                patch({ frames });
+                setSelectedFrameId(frames[0].id);
+                setPendingTemplateId(null);
+              }}
+            >
+              Terapkan templat
+            </Button>
+          </>
+        )}
+      </SparkSheet>
       <SparkSheet
         mode="drawer"
         open={productOptionsOpen}

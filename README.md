@@ -163,6 +163,8 @@ Template **Pegang Pakaian · 4 Gaya** membuka dengan pakaian dipegang 4 detik, t
 
 Hasil prompt Spark menampilkan **Salin prompt** dan **Edit** tanpa blok teks panjang. Edit membuka teks lengkap di Drawer pada ponsel atau Dialog pada desktop; **Simpan** menerapkan perubahan, **Batal** mengabaikannya. Perubahan tersimpan dalam draft proyek dan dipakai oleh salinan/hasil ekspor. Edit prompt Storyboard berlaku selama sumber prompt yang dihasilkan masih sama; perubahan pengaturan yang mengubah prompt memakai hasil generator terbaru.
 
+Pengaturan sekunder Spark ditampilkan sebagai ringkasan: buka Drawer pada ponsel atau bagian yang dapat diperluas pada desktop. Format hasil tetap terlihat langsung. Panel Alat/Produk/Proyek dibuka dari dock sehingga halaman kerja tidak dibatasi panel yang terbuka otomatis. Profil model, catatan styling, penataan Foto Produk, serta gerakan/komposisi klip tetap tersedia melalui kontrol tersebut. Hasil Mix & Match dan video Storyboard mendahulukan prompt sebelum gambar referensi. Footer menampilkan status atau tujuan aksi berikutnya, termasuk ketika kembali ke tahap sebelumnya. Mix & Match memeriksa produk dan foto model sebelum mengizinkan tahap berikutnya. Memilih templat Storyboard membuka pratinjau urutan/durasi; susunan baru diterapkan hanya melalui **Terapkan templat**.
+
 
 Reel mendukung pemilihan beberapa berkas sekaligus pada **Impor media** dan **Impor audio**. Berkas diperiksa dan disimpan satu per satu sesuai urutan pilihan, lalu ditambahkan berurutan pada track video/audio masing-masing. Progres menunjukkan nomor berkas; berkas yang gagal disebutkan tanpa menghentikan berkas berikutnya. Setiap berkas yang berhasil tetap dapat diurungkan.
 

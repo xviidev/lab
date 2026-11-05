@@ -52,6 +52,12 @@ import { Textarea } from "./components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "./components/ui/toggle-group";
 import { WorkspaceOverlay } from "./components/workspace-overlay";
 import { cn } from "./lib/utils";
+import { useMediaQuery } from "./hooks/use-media-query";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "./components/ui/collapsible";
 
 export interface SparkOption {
   value: string;
@@ -114,6 +120,54 @@ export function SparkSheet({
     </WorkspaceOverlay>
   );
 }
+
+/** A short summary on phones; the full settings stay inline on desktop. */
+export function SparkSettingsSection({
+  title,
+  summary,
+  children,
+}: {
+  title: string;
+  summary: string;
+  children: ReactNode;
+}) {
+  const compact = useMediaQuery("(max-width: 767px)");
+  const [open, setOpen] = useState(false);
+  const preview = summary.length > 100 ? summary.slice(0, 100) + "…" : summary;
+  if (!compact)
+    return (
+      <Collapsible
+        open={open}
+        onOpenChange={setOpen}
+        className="spark-settings-section"
+      >
+        <CollapsibleTrigger>
+          <span className="flex min-w-0 flex-col gap-1">
+            <span>{title}</span>
+            <span className="text-sm font-normal text-muted-foreground">
+              {preview}
+            </span>
+          </span>
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <FieldGroup className="pt-3">{children}</FieldGroup>
+        </CollapsibleContent>
+      </Collapsible>
+    );
+  return (
+    <>
+      <SparkActionRow
+        label={title}
+        value={preview}
+        expanded={open}
+        onClick={() => setOpen(true)}
+      />
+      <SparkSheet open={open} onOpenChange={setOpen} title={title}>
+        <FieldGroup>{children}</FieldGroup>
+      </SparkSheet>
+    </>
+  );
+}
 export function SparkActionRow({
   label,
   value,
@@ -137,7 +191,7 @@ export function SparkActionRow({
       variant="ghost"
       className={cn(
         "spark-action-row",
-        value !== undefined ? "spark-row-setting" : "spark-row-action",
+        value ? "spark-row-setting" : "spark-row-action",
       )}
       onClick={onClick}
       disabled={disabled}
@@ -368,7 +422,14 @@ export function SparkOptions({
               />
             )}
             {appearance === "photos" && option.image && (
-              <span className="spark-option-photo" style={photoAspectRatio ? { aspectRatio: photoAspectRatio } : undefined}>
+              <span
+                className="spark-option-photo"
+                style={
+                  photoAspectRatio
+                    ? { aspectRatio: photoAspectRatio }
+                    : undefined
+                }
+              >
                 <img src={option.image} alt="" />
                 <span className="spark-photo-selected">
                   <Check />

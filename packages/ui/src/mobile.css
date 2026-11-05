@@ -5,6 +5,7 @@
 .spark-panel { min-width: 0; }
 .spark-panel .spark-panel-body { gap: 20px; }
 .spark-panel-heading h3 { font: inherit; }
+.spark-settings-section { min-width: 0; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
 .spark-help { font-size: 12px; line-height: 1.6; color: var(--muted-foreground); }
 .spark-row-group { display: flex; flex-direction: column; width: 100%; }
 .spark-action-row[data-slot="button"] { width: 100%; min-height: 64px; height: auto; padding: 12px 8px; gap: 12px; white-space: normal; text-align: left; justify-content: flex-start; }
@@ -98,6 +99,9 @@
   .spark-options-swatches { grid-template-columns: minmax(0, 1fr); }
   .spark-options-chips .spark-option { flex: 1 0 auto; max-width: 100%; overflow-wrap: anywhere; }
   .spark-row-copy { overflow-wrap: anywhere; }
+  .spark-frame-track { padding: 8px; }
+  .spark-frame-tile[data-slot="toggle-group-item"] { width: 152px; min-height: 112px; gap: 8px; }
+  .spark-frame-brief { display: none; }
 }
 @media (min-width: 1100px) {
   .spark-editor-stack { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
