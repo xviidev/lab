@@ -6,7 +6,7 @@ import { fileURLToPath, URL } from "node:url";
 export default defineConfig({
   plugins: [react(), tailwindcss(), VitePWA({
     registerType: "prompt",
-    injectRegister: "script-defer",
+    injectRegister: "inline",
     manifest: {
       id: "/",
       name: "Evetry Lab",
