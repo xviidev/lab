@@ -1,6 +1,6 @@
-import { Upload, Plus, AlignLeft, AlignCenter, AlignRight } from "lucide-react";
+import { Upload, Plus, AlignLeft, AlignCenter, AlignRight, RotateCcw } from "lucide-react";
 import { NumberField } from "@evetry/ui/components/number-field";
-import { defaultImageElement, placeElement, defaultText } from "../engine/element-placement";
+import { defaultImageElement, placeElement, defaultText, resetOverlayPosition } from "../engine/element-placement";
 import { TransitionsPanel } from "./TransitionsPanel";
 import { useShallow } from "zustand/react/shallow";
 import { lazy, Suspense, useId, useRef, useState, type ReactNode } from "react";
@@ -420,6 +420,7 @@ export function Tools({ section, proxies, documentActions }: { section: string; 
               <Collapsible defaultOpen>
                 <CollapsibleTrigger>Transformasi</CollapsibleTrigger>
                 <CollapsibleContent>
+                  {selected.text && <Button variant="outline" className="mt-3" onClick={() => update({ transform: resetOverlayPosition(project, selected) })}><RotateCcw data-icon="inline-start" />Reset posisi</Button>}
                   <FieldGroup className="grid grid-cols-2 gap-3 pt-3">
                     <NumberField
                       label="Posisi X (px)"

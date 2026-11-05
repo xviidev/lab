@@ -1,29 +1,29 @@
-import { defaultReelTransform, timelineDuration, type ReelElement, type ReelProject, type ReelTransform } from "@evetry/core/reel-document";
+import { defaultReelTransform, timelineDuration, type ReelClip, type ReelElement, type ReelProject, type ReelTransform } from "@evetry/core/reel-document";
 
 type Frame = Pick<ReelProject, "width" | "height">;
 export function elementClipDuration(project: ReelProject, element: ReelElement, start: number) {
-  const preferred = element.kind === "composition" && element.templateId === "number" ? 1 : 5;
+  const preferred = element.kind === "composition" && element.templateId === "number" ? 1.4 : 5;
   const remaining = Math.max(0, timelineDuration(project) - start);
   return Math.max(1 / project.fps, Math.min(preferred, remaining || preferred));
 }
-export function placeElement(frame: Frame, element: ReelElement, role: "image" | "icon" = "image"): ReelTransform {
+export function placeElement(frame: Frame, element: ReelElement, role: "image" | "icon" = "image", currentScale?: number): ReelTransform {
   const { width: w, height: h } = frame, short = Math.min(w, h), margin = short * 0.06;
   let width = w * 0.5, height = h * 0.4;
   let anchor: "center" | "bottom" | "title" | "right-top" | "right" = "center";
   if (element.kind === "composition") {
     if (element.templateId === "fashion-palette") { width = w * 0.62; height = h * 0.1; anchor = "bottom"; }
     if (element.templateId === "title") { width = w * 0.82; height = h * 0.18; anchor = "title"; }
-    if (element.templateId === "number") { width = height = short * 0.24; anchor = "center"; }
+    if (element.templateId === "number") { width = height = short * 0.32; anchor = "center"; }
     if (element.templateId === "evetry-logo") { width = w * 0.22; height = h * 0.065; anchor = "right-top"; }
   } else if (element.kind === "image" && role === "icon") {
     width = height = short * 0.14; anchor = "right";
   } else if (element.kind === "shape") {
     return { ...defaultReelTransform };
   }
-  const scale = Math.min(width / element.width, height / element.height);
+  const scale = currentScale ?? Math.min(width / element.width, height / element.height);
   const ew = element.width * scale, eh = element.height * scale;
-  const x = anchor === "right-top" || anchor === "right" ? w / 2 - margin - ew / 2 : 0;
-  const y = anchor === "bottom" ? h / 2 - margin - eh / 2 : anchor === "title" ? h * 0.22 :
+  const x = anchor === "bottom" ? -w * 0.06 : anchor === "right-top" || anchor === "right" ? w / 2 - margin - ew / 2 : 0;
+  const y = anchor === "bottom" ? h * 0.22 - eh / 2 : anchor === "title" ? h * 0.22 :
     anchor === "right-top" ? -h / 2 + margin + eh / 2 : 0;
   return { ...defaultReelTransform, x, y, scale };
 }
@@ -44,4 +44,11 @@ export function defaultText(frame: Frame) {
   return { text: { value: "Teks", fontSize: Math.min(96, Math.max(12, Math.min(frame.width, frame.height) * 0.05)),
     color: "#ffffff", align: "center" as const, fontFamily: "Figtree" as const, fontWeight: 600 as const },
     transform: { ...defaultReelTransform, y: frame.height * 0.08 } };
+}
+
+/** Restore the anchor while retaining size, rotation and opacity edits. */
+export function resetOverlayPosition(frame: Frame, clip: ReelClip, role: "image" | "icon" = "image"): ReelTransform {
+  const position = clip.element ? placeElement(frame, clip.element, role, clip.transform.scale)
+    : clip.text ? defaultText(frame).transform : defaultReelTransform;
+  return { ...clip.transform, x: position.x, y: position.y };
 }

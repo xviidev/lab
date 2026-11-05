@@ -18,6 +18,7 @@ export const elementTemplates: readonly ElementTemplate[] = [
     ["#eee5d8", "#bda58c", "#6f7e66", "#394b59", "#252329"].map((fill, i) => createElementNode("shape", {
       name: `Warna ${i + 1}`, shape: "ellipse", x: i * 120 + 10, y: 10, width: 100, height: 100, fill,
       stroke: "#ffffff", strokeWidth: 3,
+      animation: { enter: "soft-pop", duration: 0.24, delay: i * 0.06, loop: "none", period: 2 },
     }))) },
   { id: "number", name: "Nomor", create: () => composition("number", 256, 192, [
     createElementNode("text", { name: "Nomor", text: "1", width: 256, height: 192, fontSize: 160, fill: "#ffffff",

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@evetry/ui/components/ui/button";
+import { Progress, ProgressLabel, ProgressValue } from "@evetry/ui/components/ui/progress";
 import { WorkspaceOverlay } from "@evetry/ui/components/workspace-overlay";
 import { timelineDuration } from "@evetry/core/reel-document";
 import { useReel } from "../store/use-reel";
-import { Download, Video, Play } from "lucide-react";
+import { Download, Video, Play, LoaderCircle, CheckCircle2 } from "lucide-react";
 import type { ExportProgress } from "../export/exporter";
 
 export function Export() {
@@ -37,6 +38,9 @@ export function Export() {
     setError("");
   }, [project?.id]);
   const busy = progress !== null;
+  const percent = progress ? progress.phase === "finalize" ? 100 : Math.min(100, Math.round(progress.frame / Math.max(1, progress.total) * 100)) : 0;
+  const phaseLabel = progress?.phase === "prepare" ? "Menyiapkan ekspor…"
+    : progress?.phase === "finalize" ? "Menyelesaikan berkas…" : "Merender video…";
   async function start() {
     if (!project || controller.current) return;
     const abort = new AbortController();
@@ -129,20 +133,26 @@ export function Export() {
           memakai dokumen saat tombol ditekan.
         </p>
         {progress && (
-          <p role="status" className="text-sm tabular-nums">
-            {progress.phase === "prepare"
-              ? "Memeriksa media dan codec…"
-              : progress.phase === "finalize"
-                ? "Menyelesaikan berkas…"
-                : `Merender ${progress.format?.toUpperCase()} · ${progress.frame} / ${progress.total} frame`}
-          </p>
+          <div className="flex flex-col gap-2">
+            <Progress value={percent} aria-valuetext={`${phaseLabel} ${percent}%`}>
+              <ProgressLabel><span className="flex items-center gap-2" role="status"><LoaderCircle className="size-4 motion-safe:animate-spin" aria-hidden="true" />{phaseLabel}</span></ProgressLabel>
+              {progress.phase !== "prepare" && <ProgressValue />}
+            </Progress>
+            <p className="text-xs text-muted-foreground tabular-nums">
+              {progress.phase === "prepare" ? "Memeriksa media dan codec…"
+                : `${progress.format?.toUpperCase() ?? "Video"} · ${progress.frame} / ${progress.total} frame`}
+            </p>
+          </div>
         )}
         {result && (
-          <p role="status" className="text-sm">
+          <div className="flex flex-col gap-2">
+            <Progress value={100} aria-label="Ekspor selesai" />
+            <p role="status" className="flex items-center gap-2 text-sm"><CheckCircle2 className="size-4 shrink-0 text-primary" aria-hidden="true" />
             {result.format === "webm"
               ? "Codec MP4 tidak tersedia. WebM siap diunduh."
               : "MP4 siap diunduh."}
-          </p>
+            </p>
+          </div>
         )}
         {error && (
           <p role="alert" className="text-sm text-destructive">

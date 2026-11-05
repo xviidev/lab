@@ -11,6 +11,7 @@ import { ColorPicker } from "@evetry/ui/components/color-picker";
 import type { ReelComposition, ReelElementNode } from "@evetry/core/reel-document";
 import { EVETRY_LOGO_PATH } from "@evetry/ui/lib/evetry-logo";
 import { createElementNode, arrangePalette } from "../engine/element-templates";
+import { PaletteEditor } from "./PaletteEditor";
 import { NumberField } from "@evetry/ui/components/number-field";
 
 export function CompositionPreview({ element }: { element: ReelComposition }) {
@@ -31,10 +32,18 @@ function Choice({ label, value, options, onChange }: { label: string; value: str
   </ToggleGroup></Field>;
 }
 
-export function CompositionEditor({ element, onChange }: { element: ReelComposition; onChange: (next: ReelComposition) => void }) {
+type EditorProps = { element: ReelComposition; onChange: (next: ReelComposition) => void };
+
+export function CompositionEditor(props: EditorProps) {
+  return props.element.templateId === "fashion-palette"
+    ? <PaletteEditor {...props} advanced={<CompositionPartsEditor {...props} />} />
+    : <CompositionPartsEditor {...props} />;
+}
+
+function CompositionPartsEditor({ element, onChange }: EditorProps) {
   const id = useId(), [selected, setSelected] = useState(element.nodes[0]!.id);
   const [view, setView] = useState("content");
-  const palette = element.templateId === "fashion-palette";
+
   const node = element.nodes.find(item => item.id === selected) ?? element.nodes[0]!;
   const index = element.nodes.findIndex(item => item.id === node.id);
   const swatches = element.nodes.filter(item => item.kind === "shape");
@@ -62,15 +71,13 @@ export function CompositionEditor({ element, onChange }: { element: ReelComposit
     [nodes[index], nodes[target]] = [nodes[target]!, nodes[index]!]; onChange({ ...element, nodes });
   }
   return <FieldGroup>
-    <FieldSet><FieldLegend variant="label">{palette && view === "content" ? "Warna palet" : "Bagian elemen"}</FieldLegend>
-      {(!palette || view !== "content") && <>
+    <FieldSet><FieldLegend variant="label">Bagian elemen</FieldLegend>
       <div role="group" aria-label="Bagian elemen" className="flex max-h-40 flex-col gap-1 overflow-y-auto">
         {element.nodes.map(item => <SelectionCard key={item.id} selected={item.id === node.id} onClick={() => setSelected(item.id)}>
           <span className="size-5 shrink-0 rounded-sm border border-border" style={{ backgroundColor: item.fill }} />
           <span className="truncate">{item.name}</span>
         </SelectionCard>)}
       </div>
-      </>}
       <div className="flex flex-wrap gap-1">
         <Button size="sm" variant="outline" disabled={element.nodes.length >= 100} onClick={() => add("shape", element.templateId === "fashion-palette")}><Plus data-icon="inline-start" />{element.templateId === "fashion-palette" ? "Warna" : "Bentuk"}</Button>
         <Button size="sm" variant="outline" disabled={element.nodes.length >= 100} onClick={() => add("text")}><Plus data-icon="inline-start" />Teks</Button>
@@ -89,30 +96,9 @@ export function CompositionEditor({ element, onChange }: { element: ReelComposit
     <Tabs value={view} onValueChange={value => setView(String(value))}>
       <TabsList className="w-full"><TabsTrigger value="content">Konten</TabsTrigger><TabsTrigger value="appearance">Tampilan</TabsTrigger><TabsTrigger value="animation">Animasi</TabsTrigger></TabsList>
       <TabsContent value="content"><FieldGroup>
-        {element.templateId === "fashion-palette" && <>
-          <FieldGroup className="grid grid-cols-2 gap-3">
-            {swatches.map((swatch, index) => <Field key={swatch.id}>
-              <FieldLabel htmlFor={`${id}-color-${swatch.id}`}>Warna {index + 1}</FieldLabel>
-              <ColorPicker id={`${id}-color-${swatch.id}`} label={`Warna ${index + 1}`} value={swatch.fill} onChange={fill => {
-                setSelected(swatch.id); onChange({ ...element, nodes: element.nodes.map(item => item.id === swatch.id ? { ...item, fill } : item) });
-              }} />
-            </Field>)}
-          </FieldGroup>
-          {swatches.length > 0 && <>
-            <Field><FieldLabel htmlFor={`${id}-palette-border`}>Warna border palet</FieldLabel>
-              <ColorPicker id={`${id}-palette-border`} label="Warna border palet" value={swatches[0]!.stroke}
-                onChange={stroke => onChange({ ...element, nodes: element.nodes.map(item => item.kind === "shape" ? { ...item, stroke } : item) })} />
-            </Field>
-            <NumberField label="Ketebalan border palet (px)" value={swatches[0]!.strokeWidth} min={0} max={100}
-              onChange={strokeWidth => onChange({ ...element, nodes: element.nodes.map(item => item.kind === "shape" ? { ...item, strokeWidth } : item) })} />
-          </>}
-          <Choice label="Susunan palet" value={vertical ? "vertical" : "horizontal"} options={[["horizontal", "Mendatar"], ["vertical", "Menurun"]]} onChange={value => onChange(arrangePalette(element, swatchSize, gap, value === "vertical"))} />
-          <NumberField label="Ukuran lingkaran" value={swatchSize} min={8} max={500} onChange={size => onChange(arrangePalette(element, size, gap, vertical))} />
-          <NumberField label="Jarak lingkaran" value={gap} min={0} max={200} onChange={gap => onChange(arrangePalette(element, swatchSize, gap, vertical))} />
-        </>}
-        {(!palette || node.kind !== "shape") && <Field><FieldLabel htmlFor={`${id}-name`}>Nama bagian</FieldLabel><Input id={`${id}-name`} value={node.name} maxLength={120} onChange={event => patch({ name: event.target.value })} /></Field>}
+        <Field><FieldLabel htmlFor={`${id}-name`}>Nama bagian</FieldLabel><Input id={`${id}-name`} value={node.name} maxLength={120} onChange={event => patch({ name: event.target.value })} /></Field>
         {node.kind === "text" && <Field><FieldLabel htmlFor={`${id}-text`}>Isi teks</FieldLabel><Textarea id={`${id}-text`} value={node.text} maxLength={2000} onChange={event => patch({ text: event.target.value })} /></Field>}
-        {(!palette || node.kind !== "shape") && <Field><FieldLabel htmlFor={`${id}-fill`}>Warna bagian</FieldLabel><ColorPicker id={`${id}-fill`} label="Warna bagian" value={node.fill} onChange={fill => patch({ fill })} /></Field>}
+        <Field><FieldLabel htmlFor={`${id}-fill`}>Warna bagian</FieldLabel><ColorPicker id={`${id}-fill`} label="Warna bagian" value={node.fill} onChange={fill => patch({ fill })} /></Field>
       </FieldGroup></TabsContent>
       <TabsContent value="appearance"><FieldGroup>
         <FieldGroup className="grid grid-cols-2 gap-3">

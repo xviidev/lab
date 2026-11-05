@@ -244,8 +244,8 @@ export function Timeline({ preparingMedia = false, onTransition, onInspect }: { 
             <div className="absolute inset-0"><TimelineRuler zoom={zoom} length={length} duration={timelineDuration(project)} fps={project.fps} from={from} to={to} /></div>
           </div>
           {[...displayTracks].sort((a, b) => ({ text: 0, element: 1, video: 2, audio: 3 })[a.kind] - ({ text: 0, element: 1, video: 2, audio: 3 })[b.kind]).map((track) => (
-            <div key={track.id} role="group" aria-label={`Track ${track.name}`} className="flex border-t border-border" style={{ height: (laneCounts.get(track.id) ?? 1) * 44 }}>
-              <span className="sticky left-0 z-10 flex w-20 shrink-0 items-center gap-1.5 bg-background px-3 py-2 text-xs">
+            <div key={track.id} role="group" aria-label={`Track ${track.name}`} className="flex border-t border-border" style={{ height: (laneCounts.get(track.id) ?? 1) * (track.kind === "text" || track.kind === "element" ? 30 : 44) }}>
+              <span className="sticky left-0 z-10 flex w-20 shrink-0 items-center gap-1.5 bg-background px-3 py-1 text-xs">
                 {track.kind === "video" ? <Film className="size-3" /> : track.kind === "audio" ? <Music className="size-3" /> : track.kind === "text" ? <Type className="size-3" /> : <Shapes className="size-3" />}{track.name}</span>
               <div className={cn("relative flex-1 cursor-grab bg-muted/30 active:cursor-grabbing", reorder?.track === track.id && "overflow-hidden")}
                 onPointerDown={event => {
@@ -277,12 +277,13 @@ export function Timeline({ preparingMedia = false, onTransition, onInspect }: { 
                     <div
                       key={clip.id}
                       className={cn(
-                        "absolute top-1 flex h-9 touch-none items-center overflow-hidden rounded-sm border border-border bg-secondary",
+                        "absolute flex touch-none items-center overflow-hidden rounded-sm border border-border bg-secondary",
                         state.selectedClipId === clip.id &&
                           "ring-2 ring-primary",
                       )}
                       style={{
-                        top: (lanes.get(clip.id) ?? 0) * 44 + 4,
+                        top: (lanes.get(clip.id) ?? 0) * (track.kind === "text" || track.kind === "element" ? 30 : 44) + (track.kind === "text" || track.kind === "element" ? 3 : 4),
+                        height: track.kind === "text" || track.kind === "element" ? 24 : 36,
                         opacity: reorder?.track === track.id ? 0 : 1,
                         left: clip.start * zoom,
                         width: Math.max(1, clip.duration * zoom),

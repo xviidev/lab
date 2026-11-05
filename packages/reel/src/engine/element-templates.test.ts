@@ -39,3 +39,14 @@ test("number template is a plain white digit with no outline and a brief entranc
   expect(number!.fontSize).toBe(160);
   expect(nodeMotion(number!, 0.3)).toMatchObject({ opacity: 1, scale: 1, y: 0 });
 });
+
+ test("palette circles enter subtly in sequence and finish at their original geometry", () => {
+  const palette = elementTemplates.find(template => template.id === "fashion-palette")!.create();
+  palette.nodes.forEach((node, index) => {
+    expect(node.animation).toMatchObject({ enter: "soft-pop", duration: .24, delay: index * .06, loop: "none" });
+    expect(nodeMotion(node, 0).opacity).toBe(0);
+    expect(nodeMotion(node, .6)).toMatchObject({ opacity: 1, scale: 1, y: 0 });
+    expect(nodeMotion(node, .2)).toEqual(nodeMotion(node, .2));
+  });
+  expect(nodeMotion(palette.nodes[0]!, .2).opacity).toBeGreaterThan(nodeMotion(palette.nodes[3]!, .2).opacity);
+});
