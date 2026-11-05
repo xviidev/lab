@@ -1,9 +1,40 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { VitePWA } from "vite-plugin-pwa";
 import { fileURLToPath, URL } from "node:url";
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), VitePWA({
+    registerType: "prompt",
+    injectRegister: "script-defer",
+    manifest: {
+      id: "/",
+      name: "Evetry Lab",
+      short_name: "Evetry Lab",
+      description: "Forma, Spark, dan Reel.",
+      lang: "id",
+      start_url: "/",
+      scope: "/",
+      display: "standalone",
+      background_color: "#ffffff",
+      theme_color: "#4f35c8",
+      icons: [
+        { src: "/favicon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+        { src: "/favicon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      ],
+    },
+    workbox: {
+      // Include lazy editors, workers, artwork fonts and bundled references.
+      globPatterns: ["**/*.{html,js,css,woff,woff2,wasm,png,jpg,jpeg,webp,gif,svg,ico}"],
+      maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+      navigateFallback: "index.html",
+      navigateFallbackDenylist: [/^\/api(?:\/|$)/],
+      cleanupOutdatedCaches: true,
+      // Never interrupt an editor or export by activating a waiting update.
+      skipWaiting: false,
+      clientsClaim: true,
+    },
+  })],
   resolve: {
     dedupe: ["react", "react-dom"],
     alias: [

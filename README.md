@@ -2,6 +2,14 @@
 
 Aplikasi pribadi yang berjalan di browser. **Forma** membuat banner, **Spark** menyusun prompt dan lembar referensi. React, TypeScript strict, Vite, TanStack Router, Tailwind v4, dan shadcn/ui berbasis Base UI. Seluruh build dapat disajikan sebagai berkas statis.
 
+## Instal aplikasi
+
+Lab dapat diinstal sebagai PWA. Buka `https://lab.evetry.com` di Chrome/Edge, lalu pilih **Instal** di header atau **Instal aplikasi** di menu browser. Pada iPhone/iPad, buka melalui Safari dan pilih **Bagikan → Tambahkan ke Layar Utama**. Aplikasi terpasang membuka jendela sendiri; tidak memerlukan server tambahan.
+
+Kunjungan awal memerlukan koneksi hingga service worker selesai menyimpan aplikasi, editor yang dimuat terpisah, font, dan seluruh aset bawaan. Setelah cache siap, launcher dan editor dapat dibuka tanpa koneksi, termasuk route proyek langsung. Pencarian/impor katalog dan ikon publik tetap memerlukan internet; aset yang sudah ditanam dalam proyek dibaca dari penyimpanan lokal. Cache aplikasi terpisah dari IndexedDB proyek dan tidak menyertakan media unggahan pengguna. Tetap buat cadangan karena browser dapat menghapus penyimpanan lokal. Domain `lab.evetry.com` dan `evetry-lab.pages.dev` mempunyai penyimpanan masing-masing.
+
+Pembaruan menunggu seluruh tab/jendela Lab ditutup sebelum aktif, tanpa memuat ulang editor secara otomatis. PWA aktif pada build produksi; mode development tidak memasang service worker. Cloudflare memakai `_headers` untuk memeriksa versi terbaru service worker dan manifest.
+
 UI bersama memakai style komponen resmi shadcn **Rhea** dengan primitif Base UI (`base-rhea`) dan radius **small** (`--radius: 0.45rem`). Palet Indigo serta font lokal Figtree/Outfit dari tema sebelumnya dipertahankan. Seluruh komponen dan konfigurasi workspace memakai style yang sama. Font dan bentuk template artwork Forma tetap mengikuti template aslinya.
 
 Pada ponsel, workspace hanya menampilkan dock alatnya; navigasi aplikasi tidak ditumpuk di bawah editor. Dock dapat digulir mendatar dengan ukuran alat yang tetap terbaca. Navigasi langkah Spark mengikuti pola satu baris yang dapat digulir, sedangkan aksi Sebelumnya/Berikutnya berada setelah isi langkah agar tidak menutup formulir. Panel Forma memakai satu area gulir drawer tanpa tinggi panel tambahan. Judul dokumen, dock, navigasi workflow dan input angka bersama berada di `packages/ui`; `packages/spark/src/workflow.tsx` mengekspor ulang navigasi tersebut untuk workflow Spark.

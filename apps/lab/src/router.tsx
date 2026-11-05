@@ -10,6 +10,7 @@ import {
 import { Grid2X2, Layers2, Clapperboard, Sparkles } from "lucide-react";
 import { EvetryLogo } from "@evetry/ui/components/EvetryLogo";
 import { Badge } from "@evetry/ui/components/ui/badge";
+import { InstallApp } from "@evetry/ui/components/install-app";
 import { sparkTools } from "./features/spark/tool-catalog";
 import { Launcher } from "./features/launcher";
 
@@ -65,6 +66,7 @@ function Shell() {
             <Badge variant="outline">Lab</Badge>
           </Link>
           <span className="breadcrumb">Evetry Lab</span>
+          <InstallApp name="Evetry Lab" />
         </header>
         <Outlet />
         <footer className="footer">
