@@ -5,6 +5,7 @@ import {
   BufferTarget,
   CanvasSource,
   AudioBufferSource,
+  Quality,
   QUALITY_HIGH,
 } from "mediabunny";
 import {
@@ -71,11 +72,14 @@ export async function exportReel(
     }
     const mixer = new ExportAudioMixer();
     await mixer.prepare(project, pool, signal);
+    // Preserve fine visual detail; use the same request during probing and encoding.
+    const videoQuality = new Quality("very-high");
     const videoOptions = {
       width: project.width,
       height: project.height,
       frameRate: project.fps,
-      quality: QUALITY_HIGH,
+      quality: videoQuality,
+      latencyMode: "quality" as const,
     };
     const audioOptions = {
       sampleRate: AUDIO_SAMPLE_RATE,
@@ -88,6 +92,10 @@ export async function exportReel(
     const canvas = window.document.createElement("canvas");
     canvas.width = project.width;
     canvas.height = project.height;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Canvas ekspor tidak tersedia.");
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = "high";
     const target = new BufferTarget();
     output = new Output({
       format: mp4 ? new Mp4OutputFormat() : new WebMOutputFormat(),
@@ -95,7 +103,8 @@ export async function exportReel(
     });
     const video = new CanvasSource(canvas, {
       codec: mp4 ? "avc" : "vp9",
-      quality: QUALITY_HIGH,
+      quality: videoQuality,
+      latencyMode: "quality",
       keyFrameInterval: 2,
     });
     const audio = mixer.hasAudio
