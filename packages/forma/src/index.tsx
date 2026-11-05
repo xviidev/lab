@@ -3,7 +3,6 @@ import { useMediaQuery } from "@evetry/ui/hooks/use-media-query";
 import { Link } from "@tanstack/react-router";
 import {
   ArrowLeft,
-  ChevronDown,
   Download,
   Undo2,
   Redo2,
@@ -14,7 +13,7 @@ import {
 } from "lucide-react";
 import { Button } from "@evetry/ui/components/ui/button";
 import { WorkspaceOverlay } from "@evetry/ui/components/workspace-overlay";
-import { EvetryLogo } from "@evetry/ui/components/EvetryLogo";
+import { WorkspaceDocument } from "@evetry/ui/components/workspace-document";
 import type { StudioProps, StudioSidebarMode } from "./studio-types";
 import { StudioProvider, useStudio } from "./studio-context";
 import { StudioSidebarNav } from "./panels/StudioSidebarNav";
@@ -70,22 +69,7 @@ function StudioLayout({
         >
           <ArrowLeft />
         </Button>
-        <Button
-          variant="ghost"
-          type="button"
-          className="editor-document"
-          onClick={() => setProjectOpen(true)}
-          aria-label="Dokumen Forma"
-        >
-          <span className="editor-identity">
-            <EvetryLogo className="size-auto h-4 w-16 shrink-0 fill-current" />
-            <span>Forma</span>
-          </span>
-          <span className="editor-document-name">
-            {projectName || "Dokumen tanpa judul"}
-            <ChevronDown className="size-3" />
-          </span>
-        </Button>
+        <WorkspaceDocument app="Forma" name={projectName || "Dokumen tanpa judul"} onClick={() => setProjectOpen(true)} />
         <div className="flex shrink-0 items-center">
           {studio.data && (
             <Button

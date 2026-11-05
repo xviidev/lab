@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { Clapperboard, Film, Music, Type, Settings2, Shapes, Blend, Undo2, Redo2, LoaderCircle, Check, AlertCircle, ArrowLeft, ChevronDown, FolderOpen, X } from "lucide-react";
+import { Clapperboard, Film, Music, Type, Settings2, Shapes, Blend, Undo2, Redo2, LoaderCircle, Check, AlertCircle, ArrowLeft, FolderOpen, X } from "lucide-react";
 import { Button } from "@evetry/ui/components/ui/button";
 import { WorkspaceDock } from "@evetry/ui/components/workspace-dock";
 import { PanelHeading } from "@evetry/ui/components/workspace-panel";
@@ -13,7 +13,7 @@ import { Export } from "./ui/Export";
 import { Backup } from "./ui/Backup";
 import { useReelShortcuts } from "./ui/use-shortcuts";
 import { Badge } from "@evetry/ui/components/ui/badge";
-import { EvetryLogo } from "@evetry/ui/components/EvetryLogo";
+import { WorkspaceDocument } from "@evetry/ui/components/workspace-document";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@evetry/ui/components/ui/resizable";
 import {
   createReelProject,
@@ -245,10 +245,8 @@ export function Reel({ projectId, onProjectReady, onProjectChange, projectsPanel
     >
       <header className="editor-commandbar shrink-0">
         <Button variant="ghost" size="icon" render={<Link to="/" />} nativeButton={false} aria-label="Kembali ke Lab"><ArrowLeft /></Button>
-        <Button variant="ghost" className="editor-document" onClick={() => setDocumentOpen(true)} aria-label="Dokumen Reel">
-          <span className="editor-identity"><EvetryLogo className="size-auto h-4 w-16 shrink-0 fill-current" /><span>Reel</span></span>
-          <span className="editor-document-name"><span className="truncate">{project.title}</span><ChevronDown className="size-3 shrink-0" /></span>
-        </Button>
+        <WorkspaceDocument app="Reel" name={project.title} onClick={() => setDocumentOpen(true)} />
+
         <Button
           variant="ghost"
           size="icon"

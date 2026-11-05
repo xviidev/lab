@@ -9,7 +9,7 @@ import { ColorPicker } from "@evetry/ui/components/color-picker";
 import { isEmbeddedReelSvg, type ReelClip, type ReelElement } from "@evetry/core/reel-document";
 import { saveReelAsset } from "@evetry/core/reel-storage";
 import { useReel } from "../store/use-reel";
-import { NumberField } from "./NumberField";
+import { NumberField } from "@evetry/ui/components/number-field";
 import { elementTemplates } from "../engine/element-templates";
 import { placeElement, defaultImageElement, defaultShapeElement, elementClipDuration } from "../engine/element-placement";
 import { CompositionEditor, CompositionPreview } from "./CompositionEditor";

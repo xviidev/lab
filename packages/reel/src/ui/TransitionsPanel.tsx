@@ -5,7 +5,7 @@ import { RadioGroup, RadioGroupItem } from "@evetry/ui/components/ui/radio-group
 import { useMediaQuery } from "@evetry/ui/hooks/use-media-query";
 import { sortedClips, type ReelClip, type ReelTrack, type ReelTransition } from "@evetry/core/reel-document";
 import { useReel } from "../store/use-reel";
-import { NumberField } from "./NumberField";
+import { NumberField } from "@evetry/ui/components/number-field";
 import { incomingTransition } from "../engine/transitions";
 import { transitionPresets, defaultTransitionDuration } from "../engine/transition-visual";
 

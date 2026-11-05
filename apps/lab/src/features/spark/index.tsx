@@ -1,6 +1,6 @@
 import { availableSparkCategories } from "@evetry/core/product-presentation";
 import { ProductLibrary } from "@evetry/spark/product-library";
-import { EvetryLogo } from "@evetry/ui/components/EvetryLogo";
+import { WorkspaceDocument } from "@evetry/ui/components/workspace-document";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -31,7 +31,6 @@ import {
 } from "@tanstack/react-router";
 import {
   ArrowLeft,
-  ChevronDown,
   FolderOpen,
   LayoutGrid,
   Package,
@@ -371,22 +370,8 @@ function SparkWorkspace() {
         >
           <ArrowLeft />
         </Button>
-        <Button
-          variant="ghost"
-          className="editor-document"
-          type="button"
-          onClick={() => setProjectOpen(true)}
-          aria-label="Dokumen Spark"
-        >
-          <span className="editor-identity">
-            <EvetryLogo className="size-auto h-4 w-16 shrink-0 fill-current" />
-            <span>Spark</span>
-          </span>
-          <span className="editor-document-name">
-            {project.name}
-            <ChevronDown className="size-3" />
-          </span>
-        </Button>
+        <WorkspaceDocument app="Spark" name={project.name} onClick={() => setProjectOpen(true)} />
+
       </header>
       <div className="spark-workspace-body">
         <WorkspaceDock

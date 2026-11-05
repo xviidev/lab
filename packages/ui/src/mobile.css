@@ -92,6 +92,12 @@
 .evetry-catalog-collection-card small { font-size: 12px; font-weight: 400; color: var(--muted-foreground); }
 @media (max-width: 760px) {
   .spark-options .spark-option { min-height: 44px; }
+  .spark-editor-stack, .workflow-stage { gap: 24px; }
+  .spark-panel .spark-panel-body { gap: 24px; }
+  .spark-options-ratios { grid-template-columns: repeat(auto-fit, minmax(60px, 1fr)); }
+  .spark-options-swatches { grid-template-columns: minmax(0, 1fr); }
+  .spark-options-chips .spark-option { flex: 1 0 auto; max-width: 100%; overflow-wrap: anywhere; }
+  .spark-row-copy { overflow-wrap: anywhere; }
 }
 @media (min-width: 1100px) {
   .spark-editor-stack { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }

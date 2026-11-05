@@ -5,6 +5,9 @@ Sumber tunggal komponen antarmuka Lab. Primitif shadcn berbasis `@base-ui/react`
 - `components/ui/*`: komponen shadcn/Base UI. Impor melalui `@evetry/ui/components/ui/*`.
 - `components/*`: komponen khusus Lab, seperti WorkspaceOverlay, PanelHeading, SearchField, IconPicker, dan EvetryLogo. Impor melalui `@evetry/ui/components/*`.
 - `components/product-panel`: ProductPanel dan ProductRow untuk daftar Produk Forma/Spark, dengan pencarian, jumlah item, thumbnail, dan aksi yang konsisten.
+- `components/workspace-document`, `components/workspace-dock`: judul dokumen dan navigasi alat bersama Forma, Spark, dan Reel. Dock mobile mempertahankan lebar alat dan menggulir ke alat aktif.
+- `components/workflow`: WorkflowSteps dan WorkflowFooter, termasuk navigasi langkah mendatar dan aksi di alur formulir mobile. Spark mengaksesnya melalui `@evetry/spark/workflow`.
+- `components/number-field`: input angka dengan draft lokal, validasi angka hingga, dan pembatasan rentang saat dikonfirmasi.
 - `styles.css`: font UI lokal, semantic theme tokens, Tailwind, reset, dan pemindaian kelas workspace.
 - `mobile`: SparkPanel, SparkChoice, SparkOptions, SparkTextField, SparkCounter, SparkUpload, SparkMediaTray, SparkSheet, SparkActionRow, dan SparkDisclosure.
 - `mobile.css`: token/control mobile yang dibatasi ke Spark dan sheet katalog; tidak menata artwork Forma.

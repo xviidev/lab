@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from "react";
-import { Field, FieldLabel } from "@evetry/ui/components/ui/field";
-import { Input } from "@evetry/ui/components/ui/input";
+import { Field, FieldLabel } from "./ui/field";
+import { Input } from "./ui/input";
 
 export function NumberField({ label, value, onChange, min, max, step = 1 }: {
   label: string; value: number; onChange: (value: number) => void; min?: number; max?: number; step?: number;

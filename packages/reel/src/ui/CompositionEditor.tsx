@@ -11,7 +11,7 @@ import { ColorPicker } from "@evetry/ui/components/color-picker";
 import type { ReelComposition, ReelElementNode } from "@evetry/core/reel-document";
 import { EVETRY_LOGO_PATH } from "@evetry/ui/lib/evetry-logo";
 import { createElementNode, arrangePalette } from "../engine/element-templates";
-import { NumberField } from "./NumberField";
+import { NumberField } from "@evetry/ui/components/number-field";
 
 export function CompositionPreview({ element }: { element: ReelComposition }) {
   return <svg aria-hidden="true" viewBox={`0 0 ${element.width} ${element.height}`} className="h-14 w-full overflow-visible">

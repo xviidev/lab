@@ -1,5 +1,5 @@
 import { Upload, Plus, AlignLeft, AlignCenter, AlignRight } from "lucide-react";
-import { NumberField } from "./NumberField";
+import { NumberField } from "@evetry/ui/components/number-field";
 import { defaultImageElement, placeElement, defaultText } from "../engine/element-placement";
 import { TransitionsPanel } from "./TransitionsPanel";
 import { useShallow } from "zustand/react/shallow";
@@ -28,8 +28,7 @@ import {
   type ReelClip,
   type ReelTrack,
 } from "@evetry/core/reel-document";
-import { saveReelAsset } from "@evetry/core/reel-storage";
-import { inspectMedia } from "../engine/media-pool";
+import { importMediaFiles } from "../import-media";
 import { useReel } from "../store/use-reel";
 import type { usePreviewProxies } from "./use-preview-proxies";
 const ElementsPanel = lazy(() => import("./ElementsPanel").then(module => ({ default: module.ElementsPanel })));
@@ -81,6 +80,8 @@ export function Tools({ section, proxies, documentActions }: { section: string; 
   const input = useRef<HTMLInputElement>(null);
   const id = useId();
   const [busy, setBusy] = useState(false);
+  const importing = useRef(false);
+  const [progress, setProgress] = useState("");
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const { project } = state;
@@ -101,48 +102,20 @@ export function Tools({ section, proxies, documentActions }: { section: string; 
   function update(patch: Partial<ReelClip>) {
     if (track && selected) state.updateClip(track.id, selected.id, patch);
   }
-  async function importFile(file: File) {
-    if (!project) return;
-    const projectId = project.id;
+  async function importFiles(files: File[]) {
+    if (!project || !files.length || importing.current) return;
+    importing.current = true;
     setBusy(true);
     setError("");
     try {
-      const info = await inspectMedia(file);
-      const asset = {
-        id: crypto.randomUUID(),
-        name: file.name.slice(0, 300),
-        ...info,
-      };
-      await saveReelAsset(projectId, asset.id, file);
-      const current = useReel.getState().project;
-      if (!current || current.id !== projectId) return;
-      const target = current.tracks.find((t) => t.kind === info.kind);
-      if (!target) throw new Error("Track media tidak tersedia.");
-      const clip: ReelClip = {
-        id: crypto.randomUUID(),
-        assetId: asset.id,
-        start: trackEnd(target),
-        duration: info.duration,
-        in: 0,
-        volume: 1,
-        transform: { ...defaultReelTransform },
-      };
-      state.commit({
-        ...current,
-        assets: [...current.assets, asset],
-        tracks: current.tracks.map((t) =>
-          t.id === target.id ? { ...t, clips: [...t.clips, clip] } : t,
-        ),
+      const failures = await importMediaFiles(project.id, files, (current, total) => {
+        setProgress(`Mengimpor ${current}/${total}…`);
       });
-      state.setSelectedClip(clip.id);
-    } catch (error) {
-      setError(
-        error instanceof Error
-          ? error.message
-          : "Impor gagal. Periksa ruang penyimpanan perangkat.",
-      );
+      setError(failures.join("; "));
     } finally {
+      importing.current = false;
       setBusy(false);
+      setProgress("");
     }
   }
   return (
@@ -224,18 +197,21 @@ export function Tools({ section, proxies, documentActions }: { section: string; 
             <input
               ref={input}
               type="file"
+              multiple
+              disabled={busy}
+              aria-label={section === "audio" ? "Pilih berkas audio" : "Pilih berkas media"}
               accept={section === "audio" ? "audio/*" : "video/*,audio/*"}
               hidden
               onChange={(e) => {
-                const file = e.target.files?.[0];
+                const files = Array.from(e.target.files ?? []);
                 e.target.value = "";
-                if (file) void importFile(file);
+                void importFiles(files);
               }}
             />
             <Button disabled={busy} onClick={() => input.current?.click()}>
               <Upload data-icon="inline-start" />
               {busy
-                ? "Mengimpor…"
+                ? progress || "Mengimpor…"
                 : section === "audio"
                   ? "Impor audio"
                   : "Impor media"}

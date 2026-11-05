@@ -172,3 +172,11 @@ html[data-color-sampling] :is([data-slot="dialog-content"], [data-slot="dialog-o
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
 }
+
+/* Shared touch sizes belong to UI, including launcher controls and portalled pickers. */
+@media (max-width: 767px) {
+  [data-slot="button"], [data-slot="toggle"], [data-slot="toggle-group-item"], [data-slot="select-trigger"], [data-slot="drawer-close"], [data-slot="dialog-close"] { min-height: 44px; }
+  [data-slot="button"][data-size^="icon"] { min-width: 44px; }
+  [data-slot="input"], [data-slot="textarea"], [data-slot="input-group"] { min-height: 44px; }
+  [data-slot="input"], [data-slot="textarea"], [data-slot="input-group-control"] { font-size: 16px; }
+}
