@@ -1,5 +1,4 @@
 import type { CuratedCategory, CuratedProduct } from "@evetry/core/types";
-import { Badge } from "@evetry/ui/components/ui/badge";
 import { Button } from "@evetry/ui/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@evetry/ui/components/ui/field";
 import { Input } from "@evetry/ui/components/ui/input";
@@ -10,7 +9,12 @@ import {
 } from "@evetry/core/product-presentation";
 import { ProductPresentationControls } from "../shared/ProductPresentationControls";
 import { productReferencePhotos } from "../shared/product-reference-photos";
-import { SparkActionRow, SparkChoice, SparkSheet } from "@evetry/ui/mobile";
+import {
+  SparkActionRow,
+  SparkChoice,
+  SparkSheet,
+  SparkPanel,
+} from "@evetry/ui/mobile";
 import {
   Ellipsis,
   PlusIcon,
@@ -77,13 +81,10 @@ export function SlotManager({
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h3 className="text-sm font-semibold">Produk pilihan</h3>
-        </div>
-        <Badge variant="secondary">{selected.length} dipilih</Badge>
-      </div>
+    <SparkPanel
+      title="Produk pilihan"
+      description={`${selected.length} dipilih`}
+    >
       <div className="spark-outfit-list">
         {slots.map((slot) => {
           const number =
@@ -296,6 +297,6 @@ export function SlotManager({
           }}
         />
       )}
-    </div>
+    </SparkPanel>
   );
 }

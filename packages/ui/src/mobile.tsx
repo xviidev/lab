@@ -12,7 +12,13 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useId, useRef, useState, type ReactNode } from "react";
+import {
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+  type CSSProperties,
+} from "react";
 import { Badge } from "./components/ui/badge";
 import { Button } from "./components/ui/button";
 import {
@@ -52,12 +58,6 @@ import { Textarea } from "./components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "./components/ui/toggle-group";
 import { WorkspaceOverlay } from "./components/workspace-overlay";
 import { cn } from "./lib/utils";
-import { useMediaQuery } from "./hooks/use-media-query";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "./components/ui/collapsible";
 
 export interface SparkOption {
   value: string;
@@ -69,10 +69,12 @@ export function SparkPanel({
   title,
   description,
   children,
+  rows = false,
 }: {
   title: string;
   description?: string;
   children: ReactNode;
+  rows?: boolean;
 }) {
   const id = useId();
   return (
@@ -84,7 +86,11 @@ export function SparkPanel({
         {description && <CardDescription>{description}</CardDescription>}
       </CardHeader>
       <CardContent>
-        <FieldGroup className="spark-panel-body">{children}</FieldGroup>
+        <FieldGroup
+          className={cn("spark-panel-body", rows && "spark-panel-rows")}
+        >
+          {children}
+        </FieldGroup>
       </CardContent>
     </Card>
   );
@@ -121,7 +127,7 @@ export function SparkSheet({
   );
 }
 
-/** A short summary on phones; the full settings stay inline on desktop. */
+/** Settings rows share one adaptive editor, without changing the page layout. */
 export function SparkSettingsSection({
   title,
   summary,
@@ -131,29 +137,8 @@ export function SparkSettingsSection({
   summary: string;
   children: ReactNode;
 }) {
-  const compact = useMediaQuery("(max-width: 767px)");
   const [open, setOpen] = useState(false);
   const preview = summary.length > 100 ? summary.slice(0, 100) + "…" : summary;
-  if (!compact)
-    return (
-      <Collapsible
-        open={open}
-        onOpenChange={setOpen}
-        className="spark-settings-section"
-      >
-        <CollapsibleTrigger>
-          <span className="flex min-w-0 flex-col gap-1">
-            <span>{title}</span>
-            <span className="text-sm font-normal text-muted-foreground">
-              {preview}
-            </span>
-          </span>
-        </CollapsibleTrigger>
-        <CollapsibleContent>
-          <FieldGroup className="pt-3">{children}</FieldGroup>
-        </CollapsibleContent>
-      </Collapsible>
-    );
   return (
     <>
       <SparkActionRow
@@ -389,6 +374,8 @@ export function SparkOptions({
           }
         }}
         className={cn("spark-options", "spark-options-" + appearance)}
+        data-compact-options={options.length <= 4 || undefined}
+        style={{ "--spark-option-count": options.length } as CSSProperties}
       >
         {options.map((option) => (
           <ToggleGroupItem

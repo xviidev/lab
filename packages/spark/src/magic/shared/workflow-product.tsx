@@ -1,3 +1,4 @@
+import { SparkPanel } from "@evetry/ui/mobile";
 import type { CuratedProduct } from "@evetry/core/types";
 import { ProductRow } from "@evetry/ui/components/product-panel";
 import { Alert } from "@evetry/ui/components/ui/alert";
@@ -81,7 +82,7 @@ export function WorkflowProductInput({
   locked?: boolean;
 }) {
   return (
-    <div className="flex flex-col gap-3">
+    <SparkPanel title="Produk referensi">
       <WorkflowProductSummary
         context={source.context}
         missing={source.missing}
@@ -101,7 +102,7 @@ export function WorkflowProductInput({
             Pulihkan foto referensi
           </Button>
         )}
-    </div>
+    </SparkPanel>
   );
 }
 

@@ -53,25 +53,25 @@
 .spark-intro h1 { font-family: var(--font-heading); font-size: 28px; font-weight: 500; letter-spacing: -.5px; }
 .spark-tool-symbol { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius-md); flex-shrink: 0; background: var(--secondary); color: var(--primary); }
 .spark-tool-symbol svg { width: 20px; height: 20px; }
-.spark-tool-active { max-width: 940px; margin: auto; padding: 24px 24px 112px; }
-.spark-workflow-heading { padding-bottom: 16px; }
+.spark-tool-active { width: 100%; max-width: 52rem; margin: auto; padding: 24px 24px 32px; }
+.spark-workflow-heading { padding-bottom: 0; }
 .spark-workflow-heading h2 { font-family: var(--font-heading); font-size: 22px; font-weight: 500; }
 .spark-tool-active .admin-page { min-width: 0; }
 .spark-scene-tabs > button { flex-shrink: 0; }
 .workflow-pane[hidden] { display: none !important; }
-.workflow-progress { container-type: inline-size; display: flex; flex-direction: column; gap: 12px; padding: 4px 0 16px; outline: none; scroll-margin-top: 80px; }
+.workflow-progress { container-type: inline-size; display: flex; flex-direction: column; gap: 8px; padding: 0 0 8px; outline: none; scroll-margin-top: 80px; }
 .workflow-progress-caption { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--muted-foreground); }
 .workflow-save-status { display: flex; align-items: center; }
 .workflow-save-status > svg { width: 14px; height: 14px; }
-.workflow-step-list { position: relative; display: grid; grid-template-columns: repeat(var(--workflow-step-count), minmax(0, 1fr)); list-style: none; margin: 0; padding: 4px; gap: 4px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--muted); }
+.workflow-step-list { position: relative; display: flex; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; list-style: none; margin: 0; padding: 4px; gap: 4px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--muted); }
 .workflow-current-label { display: none; }
-.workflow-step-list > li { min-width: 0; }
-.workflow-step-list .workflow-step-button { width: 100%; min-height: 40px; height: auto; padding: 8px 4px; gap: 6px; font-size: 12px; white-space: normal; line-height: 1.35; }
+.workflow-step-list > li { min-width: 0; flex: 1 0 auto; }
+.workflow-step-list .workflow-step-button { width: 100%; min-height: 40px; height: auto; padding: 8px 4px; gap: 6px; font-size: 12px; white-space: nowrap; line-height: 1.35; }
 .workflow-step-dot { display: grid; place-items: center; width: 18px; height: 18px; flex-shrink: 0; font-size: 11px; }
 .workflow-step-dot svg { width: 14px; height: 14px; }
 .workflow-stage { display: flex; flex-direction: column; gap: 16px; }
-.workflow-footer { position: sticky; bottom: 16px; z-index: 11; margin-top: 20px; border: 1px solid var(--border); background: var(--background); border-radius: var(--radius-xl); padding: 12px; }
-.workflow-footer-inner { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 850px; margin: auto; }
+.workflow-footer { position: static; margin-top: 8px; padding: 16px 0 0; border-top: 1px solid var(--border); }
+.workflow-footer-inner { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; }
 .workflow-footer-note { font-size: 12px; line-height: 1.5; color: var(--muted-foreground); }
 .workflow-mobile-note { display: none; }
 .workflow-primary { min-width: 180px; margin-left: auto; white-space: normal; }
@@ -89,7 +89,7 @@
   .workspace-dock { min-width: 0; border-top: 1px solid var(--border); border-bottom: 0; padding: 6px max(8px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); gap: 4px; scroll-padding-inline: 8px; overscroll-behavior-x: contain; }
   .workspace-dock .workspace-dock-item { flex: 1 0 64px; min-width: 64px; padding: 6px 8px; }
   .spark-tool-active { padding-bottom: 32px; }
-  .spark-workspace .workflow-footer { position: static; margin-top: 24px; }
+  .spark-workspace .workflow-footer { position: static; margin-top: 8px; }
 }
 @media (max-width: 760px) {
   .spark-launchpad { padding: 24px 16px; }
@@ -100,7 +100,7 @@
   .workflow-step-list .workflow-step-button { min-height: 44px; padding-inline: 12px; font-size: 12px; gap: 6px; white-space: nowrap; }
   .workflow-current-label { display: inline; }
   .workflow-progress { scroll-margin-top: 76px; }
-  .workflow-footer { position: static; margin-top: 24px; padding: 12px; }
+  .workflow-footer { position: static; margin-top: 8px; padding: 16px 0 0; }
   .workflow-footer-inner { gap: 12px; }
   .workflow-footer-inner > [data-slot="button"] { min-height: 44px; }
   .workflow-primary { min-width: 44px; flex: 0 0 auto; }
@@ -122,9 +122,6 @@
   :is(.forma-studio, .magic-page, .reel-workspace, .workspace-overlay) *, .workspace-overlay, [data-slot="drawer-overlay"], [data-slot="drawer-viewport"] { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
 
-@media (min-width: 1100px) {
-  .magic-page .spark-tool-active { max-width: 1120px; padding-bottom: 32px; }
-}
 
 /* App workspaces keep navigation and local projects beside the editor. */
 .spark-workspace { display: flex; flex-direction: column; height: 100dvh; min-height: 0; overflow: hidden; width: 100%; }

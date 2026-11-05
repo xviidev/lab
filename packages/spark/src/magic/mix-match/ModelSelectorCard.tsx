@@ -217,26 +217,28 @@ export function ModelSelectorCard({
         )}
       </SparkPanel>
       {character && (
-        <SparkSettingsSection
-          title={`Profil ${character.name}`}
-          summary={`${character.age} tahun · ${character.heightCm} cm · ${character.weightKg} kg`}
-        >
-          <img
-            src={character.imageUrl}
-            alt={`${character.name}: badan tampak depan, samping, dan belakang`}
-            className="w-full object-contain"
-          />
-          <p className="text-sm">
-            {character.age} tahun · {character.heightCm} cm ·{" "}
-            {character.weightKg} kg
-          </p>
-          <p className="text-sm text-muted-foreground">
-            Potret wajah dan badan: depan, samping, belakang.
-          </p>
-          <p className="text-sm text-muted-foreground">
-            {character.characteristics}
-          </p>
-        </SparkSettingsSection>
+        <SparkPanel title="Profil model">
+          <SparkSettingsSection
+            title={`Profil ${character.name}`}
+            summary={`${character.age} tahun · ${character.heightCm} cm · ${character.weightKg} kg`}
+          >
+            <img
+              src={character.imageUrl}
+              alt={`${character.name}: badan tampak depan, samping, dan belakang`}
+              className="w-full object-contain"
+            />
+            <p className="text-sm">
+              {character.age} tahun · {character.heightCm} cm ·{" "}
+              {character.weightKg} kg
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Potret wajah dan badan: depan, samping, belakang.
+            </p>
+            <p className="text-sm text-muted-foreground">
+              {character.characteristics}
+            </p>
+          </SparkSettingsSection>
+        </SparkPanel>
       )}
       {activeTab === "upload" && (
         <SparkPanel title="Identitas model">

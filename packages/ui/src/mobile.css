@@ -4,8 +4,8 @@
 .spark-editor-stack, .workflow-stage { display: flex; min-width: 0; flex-direction: column; gap: 16px; }
 .spark-panel { min-width: 0; }
 .spark-panel .spark-panel-body { gap: 20px; }
+.spark-panel .spark-panel-body.spark-panel-rows { gap: 0; }
 .spark-panel-heading h3 { font: inherit; }
-.spark-settings-section { min-width: 0; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
 .spark-help { font-size: 12px; line-height: 1.6; color: var(--muted-foreground); }
 .spark-row-group { display: flex; flex-direction: column; width: 100%; }
 .spark-action-row[data-slot="button"] { width: 100%; min-height: 64px; height: auto; padding: 12px 8px; gap: 12px; white-space: normal; text-align: left; justify-content: flex-start; }
@@ -14,18 +14,19 @@
 .spark-row-icon svg { width: 20px; height: 20px; }
 .spark-row-icon img { width: 100%; height: 100%; object-fit: contain; }
 .spark-row-copy { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 4px; }
-.spark-row-label { font-size: 12px; color: var(--muted-foreground); font-weight: 400; }
-.spark-row-value { font-size: 14px; color: var(--foreground); font-weight: 500; line-height: 1.5; }
+.spark-row-label { font-size: 14px; color: var(--foreground); font-weight: 500; }
+.spark-row-value { font-size: 13px; color: var(--muted-foreground); font-weight: 400; line-height: 1.5; }
 .spark-action-row > svg:last-child { color: var(--muted-foreground); margin-left: auto; }
 .spark-row-action .spark-row-label { font-size: 14px; font-weight: 500; color: var(--foreground); }
 .spark-row-action .spark-row-value { font-size: 12px; font-weight: 400; color: var(--muted-foreground); }
 .spark-option-field { min-width: 0; gap: 12px; }
 .spark-options[data-slot="toggle-group"] { width: 100%; gap: 8px; }
 .spark-options-chips { flex-wrap: wrap; }
+.spark-options-chips[data-compact-options] { display: grid; grid-template-columns: repeat(var(--spark-option-count), minmax(0, 1fr)); }
 .spark-options .spark-option { min-height: 40px; height: auto; padding: 8px 12px; white-space: normal; }
 .spark-option-label { display: flex; flex-direction: column; align-items: center; gap: 4px; line-height: 1.4; }
 .spark-option-label small { font-size: 12px; font-weight: 400; color: var(--muted-foreground); }
-.spark-options-ratios { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(40px, 1fr)); }
+.spark-options-ratios { max-width: 28rem; display: grid !important; grid-template-columns: repeat(var(--spark-option-count), minmax(0, 1fr)); }
 .spark-options-ratios .spark-option { flex-direction: column; gap: 8px; padding: 12px 3px; min-height: 84px; font-size: 12px; }
 .spark-ratio-wrap { display: grid; height: 32px; width: 100%; place-items: center; }
 .spark-ratio { display: block; max-height: 32px; border: 1.5px solid currentColor; border-radius: var(--radius-sm); opacity: .7; }
@@ -93,9 +94,8 @@
 .evetry-catalog-collection-card small { font-size: 12px; font-weight: 400; color: var(--muted-foreground); }
 @media (max-width: 760px) {
   .spark-options .spark-option { min-height: 44px; }
-  .spark-editor-stack, .workflow-stage { gap: 24px; }
-  .spark-panel .spark-panel-body { gap: 24px; }
-  .spark-options-ratios { grid-template-columns: repeat(auto-fit, minmax(60px, 1fr)); }
+  .spark-editor-stack, .workflow-stage { gap: 16px; }
+  .spark-panel .spark-panel-body { gap: 16px; }
   .spark-options-swatches { grid-template-columns: minmax(0, 1fr); }
   .spark-options-chips .spark-option { flex: 1 0 auto; max-width: 100%; overflow-wrap: anywhere; }
   .spark-row-copy { overflow-wrap: anywhere; }
@@ -103,13 +103,7 @@
   .spark-frame-tile[data-slot="toggle-group-item"] { width: 152px; min-height: 112px; gap: 8px; }
   .spark-frame-brief { display: none; }
 }
-@media (min-width: 1100px) {
-  .spark-editor-stack { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
-}
 
 .spark-frame-track { min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--muted); }
 
 .spark-editor-columns { display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 16px; }
-@container spark-workspace (min-width: 46rem) {
-  .spark-editor-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}

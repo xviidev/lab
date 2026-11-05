@@ -50,7 +50,7 @@ export function SettingsPanel({ settings, onChange }: SettingsPanelProps) {
   return (
     <div className="spark-editor-stack">
       <SparkPanel title="Format hasil">
-        <SparkOptions
+        <SparkChoice
           label="Aplikasi AI"
           value={settings.engine}
           options={Object.entries(ENGINE_LABELS).map(([value, label]) => ({
@@ -70,7 +70,7 @@ export function SettingsPanel({ settings, onChange }: SettingsPanelProps) {
           onChange={(value) => update("aspectRatio", value)}
         />
       </SparkPanel>
-      <div className="flex min-w-0 flex-col gap-3">
+      <SparkPanel title="Pengaturan visual" rows>
         <SparkSettingsSection
           title="Arah visual"
           summary={[
@@ -125,7 +125,7 @@ export function SettingsPanel({ settings, onChange }: SettingsPanelProps) {
             placeholder="Contoh: tas di bahu kiri, latar sederhana…"
           />
         </SparkSettingsSection>
-      </div>
+      </SparkPanel>
     </div>
   );
 }

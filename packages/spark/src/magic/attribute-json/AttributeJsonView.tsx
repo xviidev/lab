@@ -190,14 +190,6 @@ export function AttributeJsonView({
           className="workflow-pane flex min-w-0 flex-col gap-4"
           hidden={currentStep !== 0}
         >
-          <header className="flex flex-col gap-1.5">
-            <h3 className="font-heading text-base font-medium">
-              Referensi Produk
-            </h3>
-            <p className="text-sm text-muted-foreground">
-              Foto dan deskripsi memakai data produk proyek.
-            </p>
-          </header>
           <div className="flex flex-col gap-4">
             <WorkflowProductInput
               source={source}

@@ -16,6 +16,7 @@ import {
   SparkCounter,
   SparkOptions,
   SparkSettingsSection,
+  SparkPanel,
   SparkTextField,
 } from "@evetry/ui/mobile";
 import { Camera } from "lucide-react";
@@ -57,7 +58,7 @@ export function StoryboardFrameControls({
       ? "derived"
       : (frame.startSource ?? (frame.startImageUrl ? "derived" : "primary"));
   return (
-    <div className="spark-editor-columns">
+    <SparkPanel title={`Frame ${frameNumber} · ${frame.title}`} rows>
       <SparkSettingsSection
         title="Gerakan klip"
         summary={`${frame.seconds} detik · ${MOTION_PRESETS.find((preset) => preset.value === frame.motionPreset)?.label ?? "Arahan manual"}`}
@@ -242,6 +243,6 @@ export function StoryboardFrameControls({
           </CollapsibleContent>
         </Collapsible>
       </SparkSettingsSection>
-    </div>
+    </SparkPanel>
   );
 }

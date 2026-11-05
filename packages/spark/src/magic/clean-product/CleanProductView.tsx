@@ -215,16 +215,6 @@ export function CleanProductView({
           className="workflow-pane flex min-w-0 flex-col gap-4"
           hidden={currentStep === 2}
         >
-          <header className="flex flex-col gap-1.5" hidden={currentStep !== 0}>
-            <h3 className="font-heading text-base font-medium">
-              {currentStep === 0 ? "Referensi produk" : "Atur hasil foto"}
-            </h3>
-            <p className="text-sm text-muted-foreground">
-              {currentStep === 0
-                ? "Pilih produk proyek untuk memakai foto dan detailnya."
-                : "Detail dan bentuk asli produk tetap menjadi acuan utama."}
-            </p>
-          </header>
           <div className="flex flex-col gap-4">
             <div className="workflow-pane" hidden={currentStep !== 0}>
               <WorkflowProductInput
@@ -234,18 +224,6 @@ export function CleanProductView({
               />
             </div>
             <FieldGroup className="workflow-pane" hidden={currentStep !== 1}>
-              <SparkSettingsSection
-                title="Produk & penataan"
-                summary="Jenis produk, penyajian dan detail"
-              >
-                <ProductPresentationControls
-                  product={product}
-                  value={presentation}
-                  standalone
-                  detailsCollapsible
-                  onChange={updatePresentation}
-                />
-              </SparkSettingsSection>
               <SparkPanel title="Tampilan hasil">
                 <SparkOptions
                   label="Latar foto"
@@ -270,6 +248,20 @@ export function CleanProductView({
                     update({ aspectRatio: value as typeof input.aspectRatio })
                   }
                 />
+              </SparkPanel>
+              <SparkPanel title="Penataan produk">
+                <SparkSettingsSection
+                  title="Produk & penataan"
+                  summary="Jenis produk, penyajian dan detail"
+                >
+                  <ProductPresentationControls
+                    product={product}
+                    value={presentation}
+                    standalone
+                    detailsCollapsible
+                    onChange={updatePresentation}
+                  />
+                </SparkSettingsSection>
               </SparkPanel>
             </FieldGroup>
           </div>

@@ -455,59 +455,65 @@ export function StoryboardView({
       <div className="workflow-stage">
         {currentStep === 0 && (
           <section className="@container flex min-w-0 flex-col gap-4">
-            <div className="flex items-start justify-between gap-3">
-              <h3 className="text-sm font-semibold">Produk pilihan</h3>
-              <Badge variant="secondary">
-                {draft.productIds.length} dipilih
-              </Badge>
-            </div>
-            {draft.productIds.length ? (
-              productList
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                Belum ada produk dipilih.
-              </p>
-            )}
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="outline"
-                disabled={draft.productIds.length >= 12}
-                onClick={() => {
-                  setReplaceProductId(null);
-                  setPicker(true);
-                }}
-              >
-                <Plus data-icon="inline-start" />
-                Pilih produk
-              </Button>
-              {openProducts && (
-                <Button variant="ghost" onClick={() => openProducts()}>
-                  Kelola produk
-                </Button>
+            <SparkPanel
+              title="Produk pilihan"
+              description={`${draft.productIds.length} dipilih`}
+            >
+              {draft.productIds.length ? (
+                productList
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Belum ada produk dipilih.
+                </p>
               )}
-            </div>
-            {draft.productIds.length > 1 && (
-              <SparkChoice
-                label="Fokus foto utama"
-                value={primaryShot.focusProductId ?? ""}
-                options={[
-                  { value: "", label: "Semua produk seimbang" },
-                  ...selectedProducts.map((product) => ({
-                    value: product.id,
-                    label: product.name,
-                  })),
-                ]}
-                onChange={(id) =>
-                  patch({
-                    primaryShot: {
-                      ...primaryShot,
-                      focusProductId: id || null,
-                    },
-                  })
-                }
-              />
-            )}
-            {referencePreview}
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="outline"
+                  disabled={draft.productIds.length >= 12}
+                  onClick={() => {
+                    setReplaceProductId(null);
+                    setPicker(true);
+                  }}
+                >
+                  <Plus data-icon="inline-start" />
+                  Pilih produk
+                </Button>
+                {openProducts && (
+                  <Button variant="ghost" onClick={() => openProducts()}>
+                    Kelola produk
+                  </Button>
+                )}
+              </div>
+              {draft.productIds.length > 1 && (
+                <SparkChoice
+                  label="Fokus foto utama"
+                  value={primaryShot.focusProductId ?? ""}
+                  options={[
+                    { value: "", label: "Semua produk seimbang" },
+                    ...selectedProducts.map((product) => ({
+                      value: product.id,
+                      label: product.name,
+                    })),
+                  ]}
+                  onChange={(id) =>
+                    patch({
+                      primaryShot: {
+                        ...primaryShot,
+                        focusProductId: id || null,
+                      },
+                    })
+                  }
+                />
+              )}
+              {referencePreview && (
+                <SparkSettingsSection
+                  title="Foto utama"
+                  summary="Lihat referensi yang tersimpan"
+                >
+                  {referencePreview}
+                </SparkSettingsSection>
+              )}
+            </SparkPanel>
           </section>
         )}
         {currentStep === 1 && (
@@ -535,7 +541,7 @@ export function StoryboardView({
                   }
                 />
               </SparkPanel>
-              <div className="flex min-w-0 flex-col gap-3">
+              <SparkPanel title="Pengaturan foto" rows>
                 <SparkSettingsSection
                   title="Background"
                   summary={
@@ -606,7 +612,7 @@ export function StoryboardView({
                     )}
                   </StoryboardVisualControls>
                 </SparkSettingsSection>
-              </div>
+              </SparkPanel>
             </div>
             {primary.error && draft.productIds.length > 0 && (
               <Alert>{primary.error}</Alert>
@@ -708,14 +714,16 @@ export function StoryboardView({
 
         {currentStep === 4 && (
           <section className="@container/spark-workspace flex min-w-0 flex-col gap-4">
-            {referencePreview && (
-              <Collapsible>
-                <CollapsibleTrigger>Foto utama</CollapsibleTrigger>
-                <CollapsibleContent>{referencePreview}</CollapsibleContent>
-              </Collapsible>
-            )}
             <SparkPanel title="Susun adegan">
-              <div className="max-w-lg">
+              <div className="spark-row-group">
+                {referencePreview && (
+                  <SparkSettingsSection
+                    title="Foto utama"
+                    summary="Lihat referensi adegan"
+                  >
+                    {referencePreview}
+                  </SparkSettingsSection>
+                )}
                 <SparkChoice
                   label="Templat urutan klip"
                   value=""
@@ -800,9 +808,6 @@ export function StoryboardView({
                 </Button>
               </div>
             </SparkPanel>
-            <h3 className="text-sm font-medium">
-              Frame {activeIndex + 1} · {activeFrame.title}
-            </h3>
             <StoryboardFrameControls
               backgroundPhotos={backgroundPhotos}
               key={activeFrame.id}

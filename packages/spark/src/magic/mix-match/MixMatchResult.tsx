@@ -160,7 +160,7 @@ export function MixMatchResult({
               Gunakan di Proyek
             </Button>
           )}
-          <div className="grid items-start gap-4 lg:grid-cols-2">
+          <div className="spark-editor-stack">
             <PromptOutputCard
               result={current.prompt}
               onChange={(prompt) => {
