@@ -377,6 +377,39 @@ export const STORYBOARD_TEMPLATES: StoryboardTemplate[] = [
     ],
   },
   {
+    id: "hold-cover-multi-style",
+    label: "Pegang Pakaian · 4 Gaya",
+    description: "Pegang pakaian (4s) → Tutup lensa (4s) → 4 gaya (masing-masing 4s)",
+    frames: [
+      shot(
+        "Hold the Hero Garment",
+        "HOLD INTRO: The same referenced person stands centered facing the fixed camera, holding the first selected hero garment by its shoulders in front of their torso. Show its referenced front, collar and hem clearly. Hands stay away from identifying details. The hero garment is held, not worn or duplicated. Wear plain neutral unbranded base clothes. Preserve identity, grooming, background and lighting from the MASTER PHOTO.",
+        "Present the garment steadily with a tiny natural hand adjustment. Keep its referenced front visible; no turning, stretching or clothing transformation.",
+        "Hold the same garment clearly in front of the torso on the same mark.",
+        "full_body", 4, "start_only",
+      ),
+      shot(
+        "Cover the Lens",
+        "HOLD INTRO TRANSITION: The same person in the same neutral base clothes holds the same first selected hero garment in one hand by its shoulder, referenced front visible. The other hand is already raised, open palm facing the lens. Match the previous shot's centered mark, fixed camera, background and light. The garment is held, not worn or duplicated.",
+        "Keep the garment supported while moving the visible open palm toward the fixed camera until it fully covers the lens. Keep anatomy and base clothes unchanged; no clothing morph. Join the separately generated first styled look after full lens coverage in the video editor.",
+        "The palm fully covers the lens; person, garment and scenery are hidden. This is the cut point to the separately generated worn look.",
+        undefined, 4, "start_end",
+      ),
+      ...[
+        ["Casual", "relaxed casual neutral secondary pieces"],
+        ["Smart Casual", "polished tailored secondary pieces"],
+        ["Streetwear", "clean relaxed streetwear secondary pieces"],
+        ["Minimal", "minimal tonal secondary pieces"],
+      ].map(([name, pairing], index) => shot(
+        `Mix & Match ${index + 1} · ${name}`,
+        `WORN HERO LOOK ${index + 1}: Head-to-toe view of the same person wearing the exact same first selected hero garment from the hold intro, paired with ${pairing}. Preserve the hero garment's exact SKU, color, pattern, construction, fit and coverage; never replace, duplicate or hide it. Only generic unbranded secondary clothes and footwear may change, respecting the person's established coverage. Keep identity, grooming, standing mark, fixed camera, environment and lighting identical to the MASTER PHOTO. This is a separately generated outfit shot, not an on-camera transformation.`,
+        "A small grounded weight shift and confident natural pose facing camera, hero garment unobstructed. Feet remain on the same mark. No spin, camera move or clothing morph. Join separate looks with edits between clips.",
+        "Hold the complete styled outfit on the same centered mark with the hero garment unchanged.",
+        "full_body", 4, "start_only",
+      )),
+    ],
+  },
+  {
     id: "flat-lay-zoom",
     label: "Flat Lay · Zoom Dramatis",
     description: "Flat lay outfit (4s) → Zoom dramatis saat dipakai (4s)",
@@ -429,12 +462,17 @@ export const STORYBOARD_TEMPLATES: StoryboardTemplate[] = [
   ...PRODUCT_TEMPLATES,
 ];
 
-/** The wardrobe exception belongs only to the opening Before briefs of templates with mismatched before styling.
- * There is no saved clothing mode, and unrelated/custom frames never inherit it.
+/** Presentation exceptions match exact stock briefs only: held/worn hero styling or mismatched Before clothing.
+ * There is no saved clothing mode, and unrelated/custom frames never inherit them.
  */
 export function storyboardTemplateWardrobePrompt(
   frame: Pick<StoryboardFrame, "visual">,
 ): string {
+  const holdTemplate = STORYBOARD_TEMPLATES.find(
+    (template) => template.id === "hold-cover-multi-style",
+  );
+  if (holdTemplate?.frames.some((stock) => stock.visual === frame.visual))
+    return "HERO PRESENTATION PRIORITY: The first selected PRODUCT is the hero garment; its references remain authoritative in every shot. Follow this shot's explicit held-versus-worn presentation. Only generic unbranded secondary garments may vary as described. Never redesign, recolor or replace the hero product. Preserve person identity and shared scene. The MASTER PHOTO outfit does not override these explicit presentation and secondary styling directions.";
   const glowUpOpenings =
     STORYBOARD_TEMPLATES.find((template) => template.id === "glow-up")?.frames.slice(0, 2) ?? [];
   const multiStyleOpenings =
@@ -447,6 +485,11 @@ export function storyboardTemplateWardrobePrompt(
 export function storyboardTemplateSheetPrompt(
   frames: ReadonlyArray<Pick<StoryboardFrame, "visual">>,
 ): string {
+  const holdTemplate = STORYBOARD_TEMPLATES.find(
+    (template) => template.id === "hold-cover-multi-style",
+  );
+  if (frames.some((frame) => holdTemplate?.frames.some((stock) => stock.visual === frame.visual)))
+    return "HERO PRESENTATION PRIORITY: Follow each shot's explicit held-versus-worn presentation and secondary styling. The first selected hero garment remains identical; only generic secondary pieces may vary. Keep person identity, scene, camera and lighting consistent. Generate looks separately and join the reveal after full lens coverage in the video editor.";
   return frames.some((frame) => storyboardTemplateWardrobePrompt(frame))
     ? "BEFORE / AFTER EXCEPTION — BEFORE TO AFTER TRANSFORMATION: Opening Before shots use their explicitly described mismatched casual clothes and natural unstyled look. Keep the person's identity and shared scene. All other frames use the approved selected-product outfit from the MASTER PHOTO; never redesign the catalogue products."
     : "";

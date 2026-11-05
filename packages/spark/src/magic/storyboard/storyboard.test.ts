@@ -58,6 +58,31 @@ function selected() {
   };
 }
 
+test("held garment reveal generates six separate clips with four unchanged-hero styling looks", () => {
+  const template = STORYBOARD_TEMPLATES.find((item) => item.id === "hold-cover-multi-style")!;
+  const draft = storyboardSchema.parse({
+    ...selected(),
+    frames: template.frames.map((frame, index) => ({ ...frame, id: `held-${index}`, startSource: "derived" })),
+  });
+  const restored = storyboardSchema.parse(JSON.parse(JSON.stringify(draft)));
+  const board = buildStoryboard(restored, [product]);
+  expect(board.totalSeconds).toBe(24);
+  expect(board.frames).toHaveLength(6);
+  expect(board.frames.map((frame) => frame.seconds)).toEqual([4, 4, 4, 4, 4, 4]);
+  expect(board.frames[0].imagePrompt).toContain("held, not worn or duplicated");
+  expect(board.frames[1].endImagePrompt).toContain("palm fully covers the lens");
+  expect(board.frames[1].videoPrompt).toContain("no clothing morph");
+  for (const frame of board.frames.slice(2)) {
+    expect(frame.imagePrompt).toContain("HERO PRESENTATION PRIORITY");
+    expect(frame.imagePrompt).toContain("Never redesign, recolor or replace the hero product");
+    expect(frame.requiresStartImage).toBe(true);
+    expect(frame.endImagePrompt).toBeUndefined();
+  }
+  expect(storyboardSheetPrompt(board)).toContain("held-versus-worn presentation");
+  const custom = buildStoryboard({ ...draft, frames: [{ ...draft.frames[0], visual: "My custom outfit" }] }, [product]);
+  expect(custom.frames[0].imagePrompt).not.toContain("HERO PRESENTATION PRIORITY");
+});
+
 test("explicit photo selections survive storyboard backups and share product labels with the rear prompt", () => {
   const source = {
     ...product,

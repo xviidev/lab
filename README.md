@@ -159,6 +159,8 @@ Before/Ugly hanya arahan prompt pada dua pembuka templat **Ugly to Glow Up**, bu
 
 Template **Transformasi · 1 Produk Multi-Gaya** membuka dengan joget TikTok energik selama 8 detik: langkah kanan-kiri, pantulan lutut, gerakan bahu dan ayunan tangan. Model tetap pada titik yang sama dekat tembok dan menghadap kamera; empat look setelahnya tetap memakai pose terkontrol.
 
+Template **Pegang Pakaian · 4 Gaya** membuka dengan pakaian dipegang 4 detik, tutup lensa 4 detik, lalu empat mix & match masing-masing 4 detik (total 24 detik). Produk pertama menjadi pakaian utama yang tetap sama; hanya pakaian pendamping generik yang berubah. Reveal disambungkan antar-klip di editor setelah lensa tertutup.
+
 
 Reel mendukung pemilihan beberapa berkas sekaligus pada **Impor media** dan **Impor audio**. Berkas diperiksa dan disimpan satu per satu sesuai urutan pilihan, lalu ditambahkan berurutan pada track video/audio masing-masing. Progres menunjukkan nomor berkas; berkas yang gagal disebutkan tanpa menghentikan berkas berikutnya. Setiap berkas yang berhasil tetap dapat diurungkan.
 
