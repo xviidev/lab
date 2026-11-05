@@ -12,10 +12,12 @@ export function DocumentControls({
   name,
   onRename,
   onImported,
+  beforeImport,
 }: {
   name: string;
   onRename: (name: string) => void;
   onImported?: () => void;
+  beforeImport?: () => Promise<void>;
 }) {
   const id = useId();
   const [title, setTitle] = useState(name);
@@ -34,9 +36,10 @@ export function DocumentControls({
     setBusy(true);
     setError("");
     try {
+      await beforeImport?.();
       const project = await importProject(file);
       await navigate({
-        to: project.app === "forma" ? "/forma" : "/spark",
+        to: project.app === "forma" ? "/forma" : project.app === "reel" ? "/reel" : "/spark",
         search: { project: project.id },
       });
       onImported?.();

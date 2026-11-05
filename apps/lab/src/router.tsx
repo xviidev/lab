@@ -7,7 +7,7 @@ import {
   lazyRouteComponent,
   Link,
 } from "@tanstack/react-router";
-import { Grid2X2, Layers2, Sparkles } from "lucide-react";
+import { Grid2X2, Layers2, Clapperboard, Sparkles } from "lucide-react";
 import { EvetryLogo } from "@evetry/ui/components/EvetryLogo";
 import { Badge } from "@evetry/ui/components/ui/badge";
 import { sparkTools } from "./features/spark/tool-catalog";
@@ -38,6 +38,10 @@ function Shell() {
           <Link to="/spark">
             <Sparkles size={18} />
             <span>Spark</span>
+          </Link>
+          <Link to="/reel">
+            <Clapperboard size={18} />
+            <span>Reel</span>
           </Link>
         </nav>
         <div className="rail-bottom">
@@ -118,6 +122,12 @@ const spark = createRoute({
     "Spark",
   ),
 });
+const reel = createRoute({
+  getParentRoute: () => root,
+  path: "/reel",
+  validateSearch,
+  component: lazyRouteComponent(() => import("./features/reel"), "ReelRoute"),
+});
 const sparkToolRoutes = sparkTools.map((tool) =>
   createRoute({
     getParentRoute: () => spark,
@@ -144,6 +154,7 @@ export const router = createRouter({
   routeTree: root.addChildren([
     home,
     forma,
+    reel,
     spark.addChildren([
       ...sparkToolRoutes,
       sparkLibrary,

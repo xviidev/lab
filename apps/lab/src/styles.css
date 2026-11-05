@@ -232,6 +232,10 @@ h1 {
   background: var(--spark-surface);
   color: var(--spark-ink);
 }
+.reel-symbol {
+  background: var(--secondary);
+  color: var(--primary);
+}
 .app-summary {
   color: var(--muted-foreground);
   font-size: 11px;

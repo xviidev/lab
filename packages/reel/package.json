@@ -1,0 +1,26 @@
+{
+  "name": "@evetry/reel",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.tsx",
+    "./document": "./src/document.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "dependencies": {
+    "@evetry/core": "workspace:*",
+    "@evetry/ui": "workspace:*",
+    "@tanstack/react-router": "^1.0.0",
+    "lucide-react": "^0.577.0",
+    "mediabunny": "^1.25.0",
+    "zod": "^4.0.0",
+    "zustand": "^5.0.0"
+  }
+}

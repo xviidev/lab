@@ -4,12 +4,13 @@ import path from "node:path";
 import ts from "typescript";
 const root = process.cwd();
 const failures = [];
-const packageNames = ["ui", "forma", "core", "spark"];
+const packageNames = ["ui", "forma", "core", "spark", "reel"];
 const allowed = {
   ui: [],
   forma: ["ui"],
   core: ["ui", "forma"],
   spark: ["ui", "core", "forma"],
+  reel: ["ui", "core"],
 };
 const originals = JSON.parse(
   fs.readFileSync("apps/lab/src/template-integrity.json", "utf8"),

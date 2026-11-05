@@ -4,6 +4,7 @@ import { useSearch, useNavigate } from "@tanstack/react-router";
 import {
   db,
   defaultBanner,
+  defaultReel,
   defaultSpark,
   projectSchema,
   stageProject,
@@ -12,7 +13,13 @@ import {
 } from "@evetry/core/projects";
 import { useEditor } from "@evetry/core/editor";
 
-export function useProject(app: "forma" | "spark") {
+const untitled: Record<Project["app"], string> = {
+  forma: "Banner tanpa judul",
+  spark: "Prompt tanpa judul",
+  reel: "Video tanpa judul",
+};
+
+export function useProject(app: Project["app"]) {
   const search = useSearch({ strict: false }) as { project?: string };
   const navigate = useNavigate();
   const { project, load } = useEditor();
@@ -42,13 +49,15 @@ export function useProject(app: "forma" | "spark") {
       } else {
         const common = {
           id: crypto.randomUUID(),
-          name: app === "forma" ? "Banner tanpa judul" : "Prompt tanpa judul",
+          name: untitled[app],
           updatedAt: Date.now(),
         };
-        p =
-          app === "forma"
-            ? { ...common, app, data: defaultBanner }
-            : { ...common, app, data: defaultSpark };
+        const drafts = {
+          forma: defaultBanner,
+          spark: defaultSpark,
+          reel: defaultReel,
+        };
+        p = { ...common, app, data: drafts[app] } as Project;
         stageProject(p);
       }
       if (cancelled) return;

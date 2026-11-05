@@ -4,6 +4,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import {
   ArrowDownToLine,
   ArrowRight,
+  Clapperboard,
   FolderOpen,
   Layers2,
   Search,
@@ -46,6 +47,22 @@ import {
   type Project,
 } from "@evetry/core/projects";
 
+const routeFor: Record<Project["app"], "/forma" | "/spark" | "/reel"> = {
+  forma: "/forma",
+  spark: "/spark",
+  reel: "/reel",
+};
+const appName: Record<Project["app"], string> = {
+  forma: "Forma",
+  spark: "Spark",
+  reel: "Reel",
+};
+const appIcon: Record<Project["app"], typeof Layers2> = {
+  forma: Layers2,
+  spark: Sparkles,
+  reel: Clapperboard,
+};
+
 export function Launcher() {
   const projects = useLiveQuery(() =>
     db.projects.orderBy("updatedAt").reverse().toArray(),
@@ -69,7 +86,7 @@ export function Launcher() {
     try {
       const project = await importProject(file);
       await navigate({
-        to: project.app === "forma" ? "/forma" : "/spark",
+        to: routeFor[project.app],
         search: { project: project.id },
       });
     } catch {
@@ -86,7 +103,15 @@ export function Launcher() {
     try {
       await db.transaction(
         "rw",
-        [db.projects, db.assets, db.workspaces, db.videos, db.videoAssets],
+        [
+          db.projects,
+          db.assets,
+          db.workspaces,
+          db.videos,
+          db.videoAssets,
+          db.reelProjects,
+          db.reelAssets,
+        ],
         async () => {
           const videos = await db.videos
             .where("ownerId")
@@ -95,6 +120,8 @@ export function Launcher() {
           for (const video of videos)
             await db.videoAssets.where("projectId").equals(video.id).delete();
           await db.videos.where("ownerId").equals(deleting.id).delete();
+          await db.reelAssets.where("projectId").equals(deleting.id).delete();
+          await db.reelProjects.delete(deleting.id);
           await db.workspaces.delete(deleting.id);
           await db.projects.delete(deleting.id);
           await db.assets.delete(deleting.id);
@@ -138,7 +165,7 @@ export function Launcher() {
       <section aria-labelledby="apps-title">
         <div className="section-heading">
           <h2 id="apps-title">
-            Aplikasi <span>2</span>
+            Aplikasi <span>3</span>
           </h2>
         </div>
         <div className="app-grid">
@@ -190,6 +217,29 @@ export function Launcher() {
               </Button>
             </CardFooter>
           </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                <div className="app-identity">
+                  <span className="app-symbol reel-symbol">
+                    <Clapperboard />
+                  </span>
+                  <span>Reel</span>
+                </div>
+              </CardTitle>
+              <CardDescription>Video</CardDescription>
+            </CardHeader>
+            <CardFooter className="justify-end">
+              <Button
+                size="sm"
+                render={<Link to="/reel" />}
+                nativeButton={false}
+              >
+                Buka Reel
+                <ArrowRight data-icon="inline-end" />
+              </Button>
+            </CardFooter>
+          </Card>
         </div>
       </section>
 
@@ -231,16 +281,19 @@ export function Launcher() {
                   <div className="project-row">
                     <Link
                       className="project-open"
-                      to={project.app === "forma" ? "/forma" : "/spark"}
+                      to={routeFor[project.app]}
                       search={{ project: project.id }}
                     >
                       <span className="project-symbol">
-                        {project.app === "forma" ? <Layers2 /> : <Sparkles />}
+                        {(() => {
+                          const Icon = appIcon[project.app];
+                          return <Icon />;
+                        })()}
                       </span>
                       <div>
                         <h3>{project.name}</h3>
                         <p>
-                          {project.app === "forma" ? "Forma" : "Spark"}
+                          {appName[project.app]}
                           <span>·</span>
                           {new Date(project.updatedAt).toLocaleDateString(
                             "id-ID",
@@ -255,8 +308,12 @@ export function Launcher() {
                         size="icon"
                         aria-label={`Ekspor ${project.name}`}
                         onClick={() =>
-                          void exportProject(project).catch(() =>
-                            setMessage("Ekspor gagal. Coba lagi."),
+                          void exportProject(project).catch((error: unknown) =>
+                            setMessage(
+                              error instanceof Error
+                                ? error.message
+                                : "Ekspor gagal. Coba lagi.",
+                            ),
                           )
                         }
                       >
@@ -292,7 +349,7 @@ export function Launcher() {
               <EmptyDescription>
                 {query
                   ? "Coba nama proyek atau nama aplikasi yang lain."
-                  : "Buka Forma atau Spark untuk membuat proyek."}
+                  : "Buka Forma, Spark atau Reel untuk membuat proyek."}
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
@@ -309,8 +366,8 @@ export function Launcher() {
           <AlertDialogHeader>
             <AlertDialogTitle>Hapus proyek ini?</AlertDialogTitle>
             <AlertDialogDescription>
-              “{deleting?.name}” beserta gambarnya akan dihapus dari perangkat
-              ini. Tindakan ini tidak dapat dibatalkan.
+              “{deleting?.name}” beserta seluruh medianya akan dihapus dari
+              perangkat ini. Tindakan ini tidak dapat dibatalkan.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

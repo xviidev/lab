@@ -12,14 +12,14 @@ import {
 } from "@evetry/ui/components/ui/empty";
 import { Alert, AlertDescription } from "@evetry/ui/components/ui/alert";
 
-/** One local project browser shared by the Forma and Spark workspaces. */
+/** Local project browser shared by all Lab workspaces. */
 export function WorkspaceProjects({
   app,
   currentId,
   onOpen,
   onCreate,
 }: {
-  app: "forma" | "spark";
+  app: Project["app"];
   currentId?: string;
   onOpen: (id: string) => void;
   onCreate: () => void;

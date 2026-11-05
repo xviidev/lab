@@ -3,8 +3,28 @@ import Dexie, { type EntityTable } from "dexie";
 import { z } from "zod";
 import type { Workspace } from "./workspaces";
 import type { VideoProject } from "./video/video-project";
+import {
+  reelProjectSchema,
+  reelSummaryData,
+  type ReelProject,
+} from "./reel-document";
 export type StoredVideo = VideoProject & { ownerId: string };
 export type StoredVideoAsset = { id: string; projectId: string; blob: Blob };
+export type StoredReel = ReelProject & { ownerId: string };
+export type StoredReelPreview = { version: 1; blob: Blob; width: number; height: number };
+export type StoredReelTimeline = {
+  version: 1;
+  duration: number;
+  thumbnails: { time: number; blob: Blob }[];
+  peaks: Float32Array;
+};
+export type StoredReelAsset = {
+  id: string;
+  projectId: string;
+  blob: Blob;
+  preview?: StoredReelPreview;
+  timeline?: StoredReelTimeline;
+};
 
 export const bannerSchema = z.object({
   title: z.string().max(200),
@@ -24,6 +44,12 @@ export const sparkSchema = z.object({
 });
 export type BannerDraft = z.infer<typeof bannerSchema>;
 export type SparkDraft = z.infer<typeof sparkSchema>;
+/** Reel stores its timeline in the `reelProjects` table; the project row keeps a small pointer. */
+export const reelSchema = z.object({
+  aspect: z.enum(["portrait", "square", "landscape", "feed"]),
+  fps: z.union([z.literal(24), z.literal(30), z.literal(60)]),
+});
+export type ReelDraft = z.infer<typeof reelSchema>;
 const base = {
   id: z.string().uuid(),
   name: z.string().min(1).max(200),
@@ -32,6 +58,7 @@ const base = {
 export const projectSchema = z.discriminatedUnion("app", [
   z.object({ ...base, app: z.literal("forma"), data: bannerSchema }),
   z.object({ ...base, app: z.literal("spark"), data: sparkSchema }),
+  z.object({ ...base, app: z.literal("reel"), data: reelSchema }),
 ]);
 export type Project = z.infer<typeof projectSchema>;
 export type Asset = { projectId: string; blob: Blob };
@@ -56,6 +83,8 @@ export const db = new Dexie("evetry-lab") as Dexie & {
   workspaces: EntityTable<Workspace, "projectId">;
   videos: EntityTable<StoredVideo, "id">;
   videoAssets: EntityTable<StoredVideoAsset, "id">;
+  reelProjects: EntityTable<StoredReel, "id">;
+  reelAssets: EntityTable<StoredReelAsset, "id">;
 };
 db.version(1).stores({ projects: "id, app, updatedAt", assets: "projectId" });
 db.version(2).stores({
@@ -70,6 +99,47 @@ db.version(3).stores({
   videos: "id, ownerId",
   videoAssets: "id, projectId",
 });
+// Add Reel stores alongside existing Lab project data.
+db.version(4).stores({
+  projects: "id, app, updatedAt",
+  assets: "projectId",
+  workspaces: "projectId",
+  videos: "id, ownerId",
+  videoAssets: "id, projectId",
+  reelProjects: "id, ownerId",
+  reelAssets: "id, projectId",
+});
+
+// Register documents created before Reel participated in the Lab launcher.
+db.version(5)
+  .stores({
+    projects: "id, app, updatedAt",
+    assets: "projectId",
+    workspaces: "projectId",
+    videos: "id, ownerId",
+    videoAssets: "id, projectId",
+    reelProjects: "id, ownerId",
+    reelAssets: "id, projectId",
+  })
+  .upgrade(async (tx) => {
+    for (const row of await tx.table("reelProjects").toArray()) {
+      const parsed = reelProjectSchema.safeParse(row);
+      if (!parsed.success) continue;
+      const p = parsed.data;
+      const existing = await tx.table("projects").get(p.id);
+      if (existing && existing.app !== "reel") continue;
+      await tx
+        .table("projects")
+        .put({
+          id: p.id,
+          app: "reel",
+          name: p.title,
+          updatedAt: p.updatedAt,
+          data: reelSummaryData(p),
+        });
+      await tx.table("reelProjects").update(p.id, { ownerId: p.id });
+    }
+  });
 
 export const defaultBanner: BannerDraft = {
   title: "Bentuk baru.\nCerita baru.",
@@ -87,10 +157,16 @@ export const defaultSpark: SparkDraft = {
   ratio: "4:5",
   notes: "",
 };
+export const defaultReel: ReelDraft = {
+  aspect: "portrait",
+  fps: 30,
+};
 
 /** Only durable projects appear in workspace navigation, newest first and scoped to their app. */
 export async function listLocalProjects(app: Project["app"]) {
-  return (await db.projects.where("app").equals(app).sortBy("updatedAt")).reverse();
+  return (
+    await db.projects.where("app").equals(app).sortBy("updatedAt")
+  ).reverse();
 }
 
 export function download(blob: Blob, filename: string) {
@@ -98,14 +174,26 @@ export function download(blob: Blob, filename: string) {
   const a = document.createElement("a");
   a.href = url;
   a.download = filename;
+  a.hidden = true;
+  document.body.append(a);
   a.click();
+  a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export async function exportProject(project: Project) {
+  if (project.app === "reel") {
+    const stored = await db.reelProjects.get(project.id);
+    if (!stored) throw new Error("Dokumen Reel tidak tersedia.");
+    const { buildReelBackup } = await import("./reel-backup");
+    download(
+      await buildReelBackup(stored),
+      `reel-${project.id.slice(0, 8)}.json`,
+    );
+    return;
+  }
   const workspace = await db.workspaces.get(project.id);
-  const { exportVideoBackup } =
-    await import("./video/video-storage");
+  const { exportVideoBackup } = await import("./video/video-storage");
   const videos = await db.videos.where("ownerId").equals(project.id).toArray();
   const videoBackups = await Promise.all(
     videos.map(async (video) => (await exportVideoBackup(video)).text()),
@@ -133,7 +221,7 @@ export async function exportProject(project: Project) {
   download(backupBlob, `${project.app}-${project.id.slice(0, 8)}.json`);
 }
 
-export async function importProject(file: File) {
+export async function importProject(file: File, expectedApp?: Project["app"]) {
   if (file.size > 100 * 1024 * 1024)
     throw new Error("Ukuran proyek maksimal 100 MB.");
   const backup = z
@@ -143,8 +231,37 @@ export async function importProject(file: File) {
       image: z.string().nullable(),
       workspace: z.unknown().optional(),
       videoBackups: z.array(z.string()).max(100).optional(),
+      reel: z.unknown().optional(),
     })
     .parse(JSON.parse(await file.text()));
+  if (expectedApp && backup.project.app !== expectedApp)
+    throw new Error("Gunakan cadangan proyek Reel.");
+  if (backup.project.app === "reel") {
+    if (!backup.reel)
+      throw new Error("Cadangan Reel tidak memuat dokumen dan media.");
+    const { decodeReelBackup } = await import("./reel-backup");
+    const decoded = decodeReelBackup(backup.reel, backup.project.id);
+    const p = decoded.project;
+    const project: Project = {
+      id: p.id,
+      app: "reel",
+      name: p.title,
+      updatedAt: p.updatedAt,
+      data: reelSummaryData(p),
+    };
+    await db.transaction(
+      "rw",
+      db.projects,
+      db.reelProjects,
+      db.reelAssets,
+      async () => {
+        await db.reelAssets.bulkPut(decoded.assets);
+        await db.reelProjects.put({ ...p, ownerId: p.id });
+        await db.projects.put(project);
+      },
+    );
+    return project;
+  }
   const project = {
     ...backup.project,
     id: crypto.randomUUID(),
@@ -155,8 +272,7 @@ export async function importProject(file: File) {
   const workspace = backup.workspace
     ? (workspaceSchema.parse(backup.workspace) as Workspace)
     : undefined;
-  const { decodeVideoBackup } =
-    await import("./video/video-storage");
+  const { decodeVideoBackup } = await import("./video/video-storage");
   const videos = await Promise.all(
     (backup.videoBackups ?? []).map(decodeVideoBackup),
   );
