@@ -3,13 +3,10 @@ import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { onRequestPost } from "../../functions/vault";
 
 const origin = "https://example.pages.dev";
-const issuer = "https://example.cloudflareaccess.com";
+const issuer = "https://evetry.cloudflareaccess.com";
 const env = {
   LAB_AI_ORIGIN: origin,
   LAB_AI_ACCESS_KEY: "a1".repeat(32),
-  VAULT_ACCESS_ISSUER: issuer,
-  VAULT_ACCESS_AUD: "vault-audience",
-  VAULT_OWNER_EMAIL: "owner@example.com",
 };
 let privateKey: CryptoKey;
 
@@ -24,8 +21,8 @@ beforeAll(async () => {
 });
 afterAll(() => vi.unstubAllGlobals());
 
-function assertion(email = env.VAULT_OWNER_EMAIL, audience = env.VAULT_ACCESS_AUD, expiration = "5m", key = privateKey) {
-  return new SignJWT({ email })
+function assertion(email = "owner@example.com", audience = "fd4c85ab36d75a79b7a54ad227e3521a37c974ac24c9c7e12520ff4764a1c52a", expiration = "5m", key = privateKey) {
+  return new SignJWT({ email, type: "app" })
     .setProtectedHeader({ alg: "RS256", kid: "test" })
     .setIssuer(issuer)
     .setAudience(audience)
@@ -46,14 +43,14 @@ it("issues only the Lab key to the verified owner without caching", async () => 
   expect(await response.json()).toEqual({ accessKey: env.LAB_AI_ACCESS_KEY });
 });
 
-it("denies missing, expired, forged, wrong-audience and non-owner tokens", async () => {
+it("denies missing, expired, forged, wrong-audience and tokens without a user identity", async () => {
   const forgedKey = (await generateKeyPair("RS256")).privateKey;
   for (const token of [
     undefined,
     await assertion(undefined, undefined, "1m ago"),
     await assertion(undefined, undefined, undefined, forgedKey),
     await assertion(undefined, "wrong-audience"),
-    await assertion("visitor@example.com"),
+    await assertion(""),
   ]) {
     const response = await onRequestPost({ request: request(token), env });
     expect(response.status).toBe(403);
@@ -63,6 +60,6 @@ it("denies missing, expired, forged, wrong-audience and non-owner tokens", async
 
 it("fails closed for missing settings or cross-origin requests", async () => {
   const token = await assertion();
-  expect((await onRequestPost({ request: request(token), env: { ...env, VAULT_ACCESS_AUD: undefined } })).status).toBe(503);
+  expect((await onRequestPost({ request: request(token), env: { ...env, LAB_AI_ACCESS_KEY: undefined } })).status).toBe(503);
   expect((await onRequestPost({ request: request(token, "https://other.example"), env })).status).toBe(403);
 });
