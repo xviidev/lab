@@ -16,7 +16,7 @@ function json(body: object, status: number) {
 
 export async function onRequestPost({ request, env }: { request: Request; env: Env }) {
   const {
-    LAB_AI_ORIGIN: origin,
+    LAB_AI_ORIGIN: origin = "https://lab.evetry.com",
     LAB_AI_ACCESS_KEY: accessKey,
     VAULT_ACCESS_ISSUER: issuer,
     VAULT_ACCESS_AUD: audience,

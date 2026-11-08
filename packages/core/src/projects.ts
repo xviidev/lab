@@ -151,8 +151,12 @@ export async function saveLabAiKey(key: string) {
   await db.aiAccess.put({ id: "lab", key });
 }
 
-export async function clearLabAiKey() {
-  await db.aiAccess.delete("lab");
+export async function clearLabAiKey(expectedKey?: string) {
+  if (expectedKey === undefined) {
+    await db.aiAccess.delete("lab");
+    return;
+  }
+  await db.aiAccess.where("id").equals("lab").and(({ key }) => key === expectedKey).delete();
 }
 
 export const defaultBanner: BannerDraft = {

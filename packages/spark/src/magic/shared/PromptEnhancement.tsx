@@ -3,7 +3,7 @@ import { Sparkles } from "lucide-react";
 import { Button } from "@evetry/ui/components/ui/button";
 import { Field, FieldLabel } from "@evetry/ui/components/ui/field";
 import { Textarea } from "@evetry/ui/components/ui/textarea";
-import { readLabAiKey } from "@evetry/core/projects";
+import { clearLabAiKey, readLabAiKey } from "@evetry/core/projects";
 
 export function PromptEnhancement({
   prompt,
@@ -45,6 +45,8 @@ export function PromptEnhancement({
       });
       if (controller.signal.aborted) return;
       if (response.status === 401) {
+        await clearLabAiKey(accessKey).catch(() => {});
+        if (controller.signal.aborted) return;
         setShowVault(true);
         setError("Perbarui akses AI di Vault.");
         return;
@@ -103,7 +105,7 @@ export function PromptEnhancement({
       </Button>
       {showVault && (
         <p className="text-sm">
-          Simpan akses di <a className="font-medium text-primary underline" href="/vault" target="_blank" rel="noopener noreferrer">Vault</a>, lalu coba lagi di sini.
+          Nyalakan Fitur AI di <a className="font-medium text-primary underline" href="/vault" target="_blank" rel="noopener noreferrer">Vault</a>, lalu coba lagi di sini.
         </p>
       )}
       <p className="text-xs text-muted-foreground">

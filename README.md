@@ -45,7 +45,7 @@ Jalankan perintah dari root workspace. Konfigurasi shadcn ada pada root, aplikas
 
 ## Deploy Cloudflare
 
-Produksi: https://evetry-lab.pages.dev, proyek Pages `evetry-lab` pada akun Evetry. Deploy langsung dari root workspace setelah login Wrangler:
+Produksi: https://lab.evetry.com, proyek Pages `evetry-lab` pada akun Evetry. Deploy langsung dari root workspace setelah login Wrangler:
 
 ```powershell
 bun run build
@@ -57,10 +57,10 @@ Perintah mengunggah hasil build lokal; perubahan sumber tidak otomatis dikirim k
 
 ### Aktifkan Enhance prompt
 
-1. Buat aplikasi Cloudflare Access untuk `/vault` di hostname Lab dan izinkan hanya email pemilik. Atur `VAULT_ACCESS_ISSUER` ke `https://<nama-tim>.cloudflareaccess.com`, `VAULT_ACCESS_AUD` ke Application Audience, dan `VAULT_OWNER_EMAIL` ke email pemilik. Function Vault memverifikasi token Access sebelum mengirim kunci. [Validasi Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/)
-2. Di **Settings → Variables and Secrets** proyek Pages pada lingkungan **Production**, atur `LAB_AI_ORIGIN` ke origin Lab, misalnya `https://evetry-lab.pages.dev` tanpa garis miring di akhir. Buat kunci acak 32 byte dengan `bun -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"` dan simpan sebagai secret `LAB_AI_ACCESS_KEY`.
+1. Buat aplikasi Cloudflare Access untuk `lab.evetry.com/vault` dan izinkan hanya email pemilik. Atur `VAULT_ACCESS_ISSUER` ke `https://<nama-tim>.cloudflareaccess.com`, `VAULT_ACCESS_AUD` ke Application Audience, dan `VAULT_OWNER_EMAIL` ke email pemilik. Function Vault memverifikasi token Access sebelum mengirim kunci. [Validasi Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/)
+2. Di **Settings → Variables and Secrets** proyek Pages pada lingkungan **Production**, gunakan origin bawaan `https://lab.evetry.com`. Jika `LAB_AI_ORIGIN` sudah terisi, samakan dengan domain tersebut atau hapus pengaturannya. Buat kunci acak 32 byte dengan `bun -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"` dan simpan sebagai secret `LAB_AI_ACCESS_KEY`.
 3. Tambahkan secret `CLOUDFLARE_API_TOKEN` dengan token **Workers AI Read** untuk akun gateway. Jika gateway meminta autentikasi terpisah, tambahkan secret `CF_AIG_TOKEN` dengan izin **AI Gateway Run**. Function memanggil `https://ai.evetry.com/compat/chat/completions` melalui REST, memakai model `workers-ai/@cf/meta/llama-3.3-70b-instruct-fp8-fast` dan menonaktifkan cache serta log prompt. Token Cloudflare hanya berada di sisi server. [Format permintaan AI Gateway](https://developers.cloudflare.com/ai-gateway/usage/chat-completion/)
-4. Deploy dari root. Buka `/vault`, login, lalu pilih **Simpan akses AI**. Setelah itu buka **Spark → Hasil → Edit → Kembangkan dengan AI**. Vault menyimpan kunci Lab di IndexedDB profil browser ini, di luar cadangan proyek. **Hapus akses lokal** menghapusnya dari browser ini. Untuk mencabut semua kunci lama, ganti `LAB_AI_ACCESS_KEY` dan deploy ulang.
+4. Deploy dari root. Buka `/vault`, login, lalu nyalakan **Fitur AI**. Setelah itu buka **Spark → Hasil → Edit → Kembangkan dengan AI**. Vault menyimpan kunci Lab di IndexedDB profil browser ini, di luar cadangan proyek. Mematikan **Fitur AI** menghapus kunci dari browser ini. Untuk mencabut semua kunci lama, ganti `LAB_AI_ACCESS_KEY` dan deploy ulang.
 
 ## Katalog Evetry
 

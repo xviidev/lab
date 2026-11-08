@@ -60,7 +60,7 @@ async function readPrompt(request: Request) {
 
 export async function onRequest({ request, env }: { request: Request; env: Env }) {
   const {
-    LAB_AI_ORIGIN: origin,
+    LAB_AI_ORIGIN: origin = "https://lab.evetry.com",
     LAB_AI_ACCESS_KEY: accessKey,
     CLOUDFLARE_API_TOKEN: token,
   } = env;
