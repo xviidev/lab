@@ -106,15 +106,20 @@ export async function onRequest({ request, env }: { request: Request; env: Env }
       }),
     });
     if (response.status === 429) return json({ error: "rate_limited" }, 429);
-    if (response.ok) {
-      const result = (await response.json()) as { choices?: { message?: { content?: unknown } }[] };
-      const suggestion = result?.choices?.[0]?.message?.content;
-      if (typeof suggestion === "string" && suggestion.trim()) {
-        return json({ prompt: suggestion.trim() }, 200);
-      }
+    if (!response.ok) {
+      console.warn("spark_ai_gateway_http", response.status, response.headers.get("cf-ray"));
+      return json({ error: "gateway_http_failed" }, 502);
     }
-  } catch {
-    // Keep upstream errors out of the client response.
+    const result = (await response.json().catch(() => null)) as { choices?: { message?: { content?: unknown } }[] } | null;
+    const suggestion = result?.choices?.[0]?.message?.content;
+    if (typeof suggestion === "string" && suggestion.trim()) {
+      return json({ prompt: suggestion.trim() }, 200);
+    }
+    console.warn("spark_ai_gateway_empty", response.headers.get("cf-ray"));
+    return json({ error: "gateway_empty_response" }, 502);
+  } catch (error) {
+    const timeout = error instanceof DOMException && error.name === "TimeoutError";
+    console.warn(timeout ? "spark_ai_gateway_timeout" : "spark_ai_gateway_connection");
+    return json({ error: timeout ? "gateway_timeout" : "gateway_connection_failed" }, timeout ? 504 : 502);
   }
-  return json({ error: "gateway_failed" }, 502);
 }
