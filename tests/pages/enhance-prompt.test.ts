@@ -1,101 +1,95 @@
-import { exportJWK, generateKeyPair, SignJWT } from "jose";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { onRequest } from "../../functions/api/enhance-prompt";
 
 const origin = "https://example.pages.dev";
-const issuer = "https://example.cloudflareaccess.com";
-const email = "owner@example.com";
-const run = vi.fn(async () => ({ response: "  Enhanced prompt  " }));
+const key = "a1".repeat(32);
 const env = {
-  SPARK_ORIGIN: origin,
-  SPARK_ACCESS_ISSUER: issuer,
-  SPARK_ACCESS_AUD: "spark-audience",
-  SPARK_OWNER_EMAIL: email,
-  SPARK_AI_GATEWAY: "spark",
-  AI: { run },
+  LAB_AI_ORIGIN: origin,
+  LAB_AI_ACCESS_KEY: key,
+  CLOUDFLARE_API_TOKEN: "test-upstream-token",
 };
-let key: CryptoKey;
+const gateway = vi.fn<(url: string, init: RequestInit) => Promise<Response>>();
 
-beforeAll(async () => {
-  const pair = await generateKeyPair("RS256");
-  key = pair.privateKey;
-  const jwk = await exportJWK(pair.publicKey);
-  vi.stubGlobal("fetch", vi.fn(async (url: URL) => {
-    expect(String(url)).toBe(`${issuer}/cdn-cgi/access/certs`);
-    return Response.json({ keys: [{ ...jwk, kid: "test", alg: "RS256" }] });
-  }));
+beforeEach(() => {
+  gateway.mockReset().mockImplementation(async () =>
+    Response.json({ choices: [{ message: { content: "  Enhanced prompt  " } }] }),
+  );
+  vi.stubGlobal("fetch", gateway);
 });
+afterEach(() => vi.unstubAllGlobals());
 
-beforeEach(() => run.mockClear());
-afterAll(() => vi.unstubAllGlobals());
-
-function token({ owner = email, audience = env.SPARK_ACCESS_AUD, expiration = "5m", signingKey = key } = {}) {
-  return new SignJWT({ email: owner })
-    .setProtectedHeader({ alg: "RS256", kid: "test" })
-    .setIssuer(issuer)
-    .setAudience(audience)
-    .setExpirationTime(expiration)
-    .sign(signingKey);
-}
-
-function request(assertion?: string, body = '{"prompt":"Source prompt"}', destination = origin, sender = origin) {
+function request(accessKey?: string, body = '{"prompt":"Source prompt"}', destination = origin, sender = origin) {
   const headers = new Headers({ Origin: sender, "Content-Type": "application/json" });
-  if (assertion) headers.set("Cf-Access-Jwt-Assertion", assertion);
+  if (accessKey) headers.set("X-Lab-AI-Key", accessKey);
   return new Request(`${destination}/api/enhance-prompt`, { method: "POST", headers, body });
 }
 
 describe("enhance prompt access", () => {
-  it("fails closed if Access is not configured", async () => {
-    const response = await onRequest({ request: request(), env: { ...env, SPARK_ACCESS_AUD: undefined } });
-    expect(response.status).toBe(503);
-    expect(run).not.toHaveBeenCalled();
-  });
-
-  it("rejects missing, forged, expired, wrong-audience and other-user assertions", async () => {
-    const forgedKey = (await generateKeyPair("RS256")).privateKey;
-    for (const assertion of [
-      undefined,
-      await token({ signingKey: forgedKey }),
-      await token({ expiration: "1m ago" }),
-      await token({ audience: "other-application" }),
-      await token({ owner: "other@example.com" }),
+  it("fails closed if secrets are missing or the access key has an invalid format", async () => {
+    for (const overrides of [
+      { CLOUDFLARE_API_TOKEN: undefined },
+      { LAB_AI_ACCESS_KEY: "short" },
     ]) {
-      expect((await onRequest({ request: request(assertion), env })).status).toBe(403);
+      expect((await onRequest({ request: request(key), env: { ...env, ...overrides } })).status).toBe(503);
     }
-    expect(run).not.toHaveBeenCalled();
+    expect(gateway).not.toHaveBeenCalled();
   });
 
-  it("rejects another origin and preview hostname even with a valid token", async () => {
-    const assertion = await token();
+  it("rejects missing and incorrect keys before calling AI", async () => {
+    for (const accessKey of [undefined, "short", "b2".repeat(32)]) {
+      expect((await onRequest({ request: request(accessKey), env })).status).toBe(401);
+    }
+    expect(gateway).not.toHaveBeenCalled();
+  });
+
+  it("rejects another origin and preview hostname even with a valid key", async () => {
     const foreign = "https://preview.example.pages.dev";
-    for (const input of [request(assertion, undefined, foreign), request(assertion, undefined, origin, foreign)]) {
+    for (const input of [request(key, undefined, foreign), request(key, undefined, origin, foreign)]) {
       expect((await onRequest({ request: input, env })).status).toBe(403);
     }
-    expect(run).not.toHaveBeenCalled();
+    expect(gateway).not.toHaveBeenCalled();
   });
 
   it("rejects invalid and oversized prompts before inference", async () => {
-    const assertion = await token();
     for (const [body, status] of [
       ["{", 400],
       ['{"prompt":" "}', 400],
       [JSON.stringify({ prompt: "a".repeat(12_001) }), 413],
       [JSON.stringify({ prompt: "😀".repeat(13_000) }), 413],
     ] as const) {
-      expect((await onRequest({ request: request(assertion, body), env })).status).toBe(status);
+      expect((await onRequest({ request: request(key, body), env })).status).toBe(status);
     }
-    expect(run).not.toHaveBeenCalled();
+    expect(gateway).not.toHaveBeenCalled();
   });
 
-  it("sends the owner's prompt to the configured gateway with logging and cache disabled", async () => {
-    const response = await onRequest({ request: request(await token()), env });
+  it("sends the text with the server token to the configured gateway", async () => {
+    const response = await onRequest({ request: request(key), env });
     expect(response.status).toBe(200);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     expect(await response.json()).toEqual({ prompt: "Enhanced prompt" });
-    expect(run).toHaveBeenCalledExactlyOnceWith(
-      "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
-      { messages: [expect.objectContaining({ role: "system" }), { role: "user", content: "Source prompt" }], max_tokens: 4096 },
-      { gateway: { id: "spark", skipCache: true, collectLog: false } },
-    );
+    expect(gateway).toHaveBeenCalledOnce();
+    const [url, init] = gateway.mock.calls[0];
+    expect(url).toBe("https://ai.evetry.com/compat/chat/completions");
+    expect(init.redirect).toBe("error");
+    expect(init.headers).toEqual({
+      Authorization: "Bearer test-upstream-token",
+      "Content-Type": "application/json",
+      "cf-aig-skip-cache": "true",
+      "cf-aig-collect-log": "false",
+    });
+    expect(JSON.parse(String(init.body))).toEqual({
+      model: "workers-ai/@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      messages: [expect.objectContaining({ role: "system" }), { role: "user", content: "Source prompt" }],
+      max_tokens: 4096,
+    });
+  });
+
+  it("keeps upstream errors private and reports rate limits", async () => {
+    for (const [upstream, expected] of [[401, 502], [429, 429]]) {
+      gateway.mockResolvedValueOnce(new Response(env.CLOUDFLARE_API_TOKEN, { status: upstream }));
+      const response = await onRequest({ request: request(key), env });
+      expect(response.status).toBe(expected);
+      expect(await response.text()).not.toContain(env.CLOUDFLARE_API_TOKEN);
+    }
   });
 });

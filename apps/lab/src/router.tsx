@@ -103,6 +103,11 @@ const home = createRoute({
   path: "/",
   component: Launcher,
 });
+const vault = createRoute({
+  getParentRoute: () => root,
+  path: "/vault",
+  component: lazyRouteComponent(() => import("./features/vault"), "Vault"),
+});
 const validateSearch = (
   s: Record<string, unknown>,
 ): { project?: string; returnTo?: string } => ({
@@ -155,6 +160,7 @@ const sparkProduct = createRoute({
 export const router = createRouter({
   routeTree: root.addChildren([
     home,
+    vault,
     forma,
     reel,
     spark.addChildren([

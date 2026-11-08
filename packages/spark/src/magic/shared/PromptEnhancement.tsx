@@ -3,6 +3,7 @@ import { Sparkles } from "lucide-react";
 import { Button } from "@evetry/ui/components/ui/button";
 import { Field, FieldLabel } from "@evetry/ui/components/ui/field";
 import { Textarea } from "@evetry/ui/components/ui/textarea";
+import { readLabAiKey } from "@evetry/core/projects";
 
 export function PromptEnhancement({
   prompt,
@@ -12,6 +13,7 @@ export function PromptEnhancement({
   onApply: (prompt: string) => void;
 }) {
   const id = useId();
+  const [showVault, setShowVault] = useState(false);
   const request = useRef<AbortController | null>(null);
   const [pending, setPending] = useState(false);
   const [suggestion, setSuggestion] = useState("");
@@ -27,16 +29,28 @@ export function PromptEnhancement({
     setSuggestion("");
     setError("");
     try {
+      const accessKey = await readLabAiKey();
+      if (controller.signal.aborted) return;
+      if (!accessKey || !/^[a-f0-9]{64}$/.test(accessKey)) {
+        setShowVault(true);
+        return;
+      }
+      setShowVault(false);
       const response = await fetch("/api/enhance-prompt", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-Lab-AI-Key": accessKey },
         body: JSON.stringify({ prompt }),
         redirect: "manual",
         signal: AbortSignal.any([controller.signal, AbortSignal.timeout(60_000)]),
       });
       if (controller.signal.aborted) return;
-      if (response.type === "opaqueredirect" || response.status === 401 || response.status === 403) {
-        setError("Akses AI ditolak. Buka ulang Lab untuk masuk ke Cloudflare Access.");
+      if (response.status === 401) {
+        setShowVault(true);
+        setError("Perbarui akses AI di Vault.");
+        return;
+      }
+      if (response.status === 403) {
+        setError("Fitur AI tidak tersedia dari alamat Lab ini.");
         return;
       }
       if (response.status === 413) {
@@ -87,6 +101,11 @@ export function PromptEnhancement({
         <Sparkles data-icon="inline-start" />
         {pending ? "Menyiapkan usulan…" : "Kembangkan dengan AI"}
       </Button>
+      {showVault && (
+        <p className="text-sm">
+          Simpan akses di <a className="font-medium text-primary underline" href="/vault" target="_blank" rel="noopener noreferrer">Vault</a>, lalu coba lagi di sini.
+        </p>
+      )}
       <p className="text-xs text-muted-foreground">
         Teks prompt dikirim ke Cloudflare AI Gateway saat tombol ditekan.
       </p>

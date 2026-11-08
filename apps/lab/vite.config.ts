@@ -28,7 +28,7 @@ export default defineConfig({
       globPatterns: ["**/*.{html,js,css,woff,woff2,wasm,png,jpg,jpeg,webp,gif,svg,ico}"],
       maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
       navigateFallback: "index.html",
-      navigateFallbackDenylist: [/^\/api(?:\/|$)/],
+      navigateFallbackDenylist: [/^\/api(?:\/|$)/, /^\/vault(?:[/?]|$)/],
       cleanupOutdatedCaches: true,
       // Never interrupt an editor or export by activating a waiting update.
       skipWaiting: false,

@@ -85,6 +85,7 @@ export const db = new Dexie("evetry-lab") as Dexie & {
   videoAssets: EntityTable<StoredVideoAsset, "id">;
   reelProjects: EntityTable<StoredReel, "id">;
   reelAssets: EntityTable<StoredReelAsset, "id">;
+  aiAccess: EntityTable<{ id: "lab"; key: string }, "id">;
 };
 db.version(1).stores({ projects: "id, app, updatedAt", assets: "projectId" });
 db.version(2).stores({
@@ -140,6 +141,19 @@ db.version(5)
       await tx.table("reelProjects").update(p.id, { ownerId: p.id });
     }
   });
+db.version(6).stores({ aiAccess: "id" });
+
+export async function readLabAiKey() {
+  return (await db.aiAccess.get("lab"))?.key;
+}
+
+export async function saveLabAiKey(key: string) {
+  await db.aiAccess.put({ id: "lab", key });
+}
+
+export async function clearLabAiKey() {
+  await db.aiAccess.delete("lab");
+}
 
 export const defaultBanner: BannerDraft = {
   title: "Bentuk baru.\nCerita baru.",
