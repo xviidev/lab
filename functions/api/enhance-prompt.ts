@@ -91,7 +91,8 @@ export async function onRequest({ request, env }: { request: Request; env: Env }
         "cf-aig-skip-cache": "true",
         "cf-aig-collect-log": "false",
       },
-      redirect: "error",
+      // Workers supports manual redirects. Never forward credentials to a redirect target.
+      redirect: "manual",
       signal: AbortSignal.timeout(50_000),
       body: JSON.stringify({
         model,

@@ -70,7 +70,7 @@ describe("enhance prompt access", () => {
     expect(gateway).toHaveBeenCalledOnce();
     const [url, init] = gateway.mock.calls[0];
     expect(url).toBe("https://ai.evetry.com/compat/chat/completions");
-    expect(init.redirect).toBe("error");
+    expect(init.redirect).toBe("manual");
     expect(init.headers).toEqual({
       Authorization: "Bearer test-upstream-token",
       "Content-Type": "application/json",
@@ -91,5 +91,13 @@ describe("enhance prompt access", () => {
       expect(response.status).toBe(expected);
       expect(await response.text()).not.toContain(env.CLOUDFLARE_API_TOKEN);
     }
+  });
+
+  it("rejects gateway redirects without sending credentials to their destination", async () => {
+    gateway.mockResolvedValueOnce(Response.redirect("https://other.example/", 307));
+    const response = await onRequest({ request: request(key), env });
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({ error: "gateway_http_failed" });
+    expect(gateway).toHaveBeenCalledOnce();
   });
 });
