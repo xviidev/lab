@@ -29,11 +29,6 @@ import {
   TabsTrigger,
   TabsContent,
 } from "@evetry/ui/components/ui/tabs";
-import {
-  Collapsible,
-  CollapsibleTrigger,
-  CollapsibleContent,
-} from "@evetry/ui/components/ui/collapsible";
 import { Separator } from "@evetry/ui/components/ui/separator";
 import { ProductPanel, ProductRow } from "@evetry/ui/components/product-panel";
 import { Button } from "@evetry/ui/components/ui/button";
@@ -51,6 +46,7 @@ import { Alert, AlertDescription } from "@evetry/ui/components/ui/alert";
 import { Empty, EmptyHeader, EmptyTitle } from "@evetry/ui/components/ui/empty";
 import {
   SparkChoice,
+  SparkSettingsSection,
   SparkTextField,
   SparkOptions,
 } from "@evetry/ui/mobile";
@@ -460,57 +456,52 @@ function ProductEditor({
               />
             </FieldGroup>
             <Separator />
-            <Collapsible>
-              <CollapsibleTrigger>Informasi tambahan</CollapsibleTrigger>
-              <CollapsibleContent>
-                <FieldGroup className="pt-4">
-                  {product.categoryName && (
-                    <FieldDescription>
-                      Kategori asal: {product.categoryName}
-                    </FieldDescription>
-                  )}
-                  <Field>
-                    <FieldLabel htmlFor={id + "-price"}>Harga (Rp)</FieldLabel>
-                    <Input
-                      id={id + "-price"}
-                      type="number"
-                      min={0}
-                      value={draft.minPrice}
-                      onChange={(event) => {
-                        const price = Number(event.target.value);
-                        if (Number.isFinite(price) && price >= 0)
-                          update({ minPrice: price, maxPrice: price });
-                      }}
-                    />
-                  </Field>
-                  <SparkTextField
-                    label="Tag"
-                    value={tags}
-                    onChange={setTags}
-                    description="Pisahkan dengan koma."
-                  />
-                  <SparkOptions
-                    label="Status"
-                    value={draft.status}
-                    onChange={(status) =>
-                      update({ status: status as CuratedProduct["status"] })
-                    }
-                    options={[
-                      { value: "PUBLISHED", label: "Aktif" },
-                      { value: "DRAFT", label: "Draft" },
-                      { value: "ARCHIVED", label: "Arsip" },
-                    ]}
-                  />
-                  <SparkTextField
-                    label="Catatan produk"
-                    multiline
-                    maxLength={4000}
-                    value={draft.notes ?? ""}
-                    onChange={(notes) => update({ notes })}
-                  />
-                </FieldGroup>
-              </CollapsibleContent>
-            </Collapsible>
+            <SparkSettingsSection title="Informasi tambahan" summary="Harga, tag, status dan catatan">
+              {product.categoryName && (
+                <FieldDescription>
+                  Kategori asal: {product.categoryName}
+                </FieldDescription>
+              )}
+              <Field>
+                <FieldLabel htmlFor={id + "-price"}>Harga (Rp)</FieldLabel>
+                <Input
+                  id={id + "-price"}
+                  type="number"
+                  min={0}
+                  value={draft.minPrice}
+                  onChange={(event) => {
+                    const price = Number(event.target.value);
+                    if (Number.isFinite(price) && price >= 0)
+                      update({ minPrice: price, maxPrice: price });
+                  }}
+                />
+              </Field>
+              <SparkTextField
+                label="Tag"
+                value={tags}
+                onChange={setTags}
+                description="Pisahkan dengan koma."
+              />
+              <SparkOptions
+                label="Status"
+                value={draft.status}
+                onChange={(status) =>
+                  update({ status: status as CuratedProduct["status"] })
+                }
+                options={[
+                  { value: "PUBLISHED", label: "Aktif" },
+                  { value: "DRAFT", label: "Draft" },
+                  { value: "ARCHIVED", label: "Arsip" },
+                ]}
+              />
+              <SparkTextField
+                label="Catatan produk"
+                multiline
+                maxLength={4000}
+                value={draft.notes ?? ""}
+                onChange={(notes) => update({ notes })}
+              />
+            </SparkSettingsSection>
           </FieldSet>
         </TabsContent>
         <TabsContent value="photos">

@@ -48,6 +48,7 @@ export function PromptOutputCard({
           onChange={(prompt) => onChange({ ...result, prompt })}
           onCopy={() => void copy(result.prompt, "prompt")}
           copied={copied === "prompt"}
+          enhance
         />
         {result.outfitSummary.length > 0 && (
           <div className="flex flex-wrap gap-2">

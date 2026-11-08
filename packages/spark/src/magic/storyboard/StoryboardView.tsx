@@ -30,15 +30,12 @@ import { download } from "@evetry/core/projects";
 import { composeModelPhoto } from "@evetry/core/images/model-photo";
 import { Alert } from "@evetry/ui/components/ui/alert";
 import { Button } from "@evetry/ui/components/ui/button";
-import { Badge } from "@evetry/ui/components/ui/badge";
 import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@evetry/ui/components/ui/collapsible";
-import { cn } from "@evetry/ui/lib/utils";
+  ToggleGroup,
+  ToggleGroupItem,
+} from "@evetry/ui/components/ui/toggle-group";
+import { Badge } from "@evetry/ui/components/ui/badge";
 import { FieldGroup } from "@evetry/ui/components/ui/field";
-import { ProductRow } from "@evetry/ui/components/product-panel";
 import { WorkspaceHeader } from "@evetry/ui/components/workspace-header";
 import { WorkspaceBack } from "@evetry/ui/components/workspace-navigation";
 import {
@@ -89,6 +86,22 @@ import {
 } from "./rear-reference";
 import { StoryboardBackgroundReference } from "./StoryboardBackgroundReference";
 import type { StoryboardBackgroundPhoto } from "./background-photos";
+
+function framePrompts(
+  frame: ReturnType<typeof buildStoryboard>["frames"][number],
+) {
+  return [
+    {
+      kind: "start",
+      title: "Prompt gambar awal",
+      text: frame.requiresStartImage ? frame.imagePrompt : undefined,
+    },
+    { kind: "end", title: "Prompt gambar akhir", text: frame.endImagePrompt },
+    { kind: "video", title: "Prompt video", text: frame.videoPrompt },
+  ].flatMap(({ kind, title, text }) =>
+    text ? [{ kind, title, text, key: `${kind}-${frame.id}` }] : [],
+  );
+}
 
 async function embedModel(src: string): Promise<string> {
   if (src.startsWith("data:")) return src;
@@ -151,6 +164,7 @@ export function StoryboardView({
   };
   const primaryShot = resolveStoryboardPrimaryShot(draft);
   const [step, setStep] = useState(0);
+  const [resultView, setResultView] = useState<"frame" | "shared">("frame");
   const [picker, setPicker] = useState(false);
   const [productOptionsId, setProductOptionsId] = useState<string | null>(null);
   const [replaceProductId, setReplaceProductId] = useState<string | null>(null);
@@ -165,6 +179,9 @@ export function StoryboardView({
     (item) => item.id === pendingTemplateId,
   );
   const [copied, setCopied] = useState("");
+  const [copiedFramePrompts, setCopiedFramePrompts] = useMagicState<
+    Record<string, string>
+  >("copied-frame-prompts", {});
   const openProducts = useProductsNavigation();
   const modelReference = useModelReference(draft.model);
   const primary = useMemo(() => {
@@ -208,15 +225,7 @@ export function StoryboardView({
   const resolvedModel = currentModel(draft.model);
   const modelReady =
     resolvedModel.sourceType === "external" || Boolean(resolvedModel.imageUrl);
-  const maxStep = !sourcesReady
-    ? 0
-    : !modelReady
-      ? 1
-      : !primary.value
-        ? 2
-        : !result.board
-          ? 4
-          : 7;
+  const maxStep = sourcesReady && modelReady && primary.value ? 2 : 0;
   const currentStep = Math.min(step, maxStep);
   const primaryImageUrl =
     primary.value?.primaryImageUrl ?? draft.primaryImageUrl;
@@ -226,6 +235,30 @@ export function StoryboardView({
   );
   const activeFrame = draft.frames[activeIndex];
   const activeResult = result.board?.frames[activeIndex];
+  const framePromptSignatures = useMemo(() => {
+    return new Map(
+      result.board?.frames.flatMap((frame) =>
+        framePrompts(frame).map(
+          ({ key, text }) => [key, sourceSignature(text)] as const,
+        ),
+      ),
+    );
+  }, [result.board]);
+  const copiedFrameIds = new Set(
+    result.board?.frames
+      .filter((frame) =>
+        framePrompts(frame).every(
+          ({ key }) =>
+            copiedFramePrompts?.[key] === framePromptSignatures.get(key),
+        ),
+      )
+      .map((frame) => frame.id),
+  );
+  const goToResultFrame = (index: number) => {
+    const frame = draft.frames[index];
+    if (!frame) return;
+    setSelectedFrameId(frame.id);
+  };
   const selectedProducts = draft.productIds
     .map((id) => products.find((product) => product.id === id))
     .filter((product): product is CuratedProduct => Boolean(product));
@@ -278,6 +311,19 @@ export function StoryboardView({
   const copy = async (text: string, key: string) => {
     try {
       await navigator.clipboard.writeText(text);
+      if (key === "all" || framePromptSignatures.has(key)) {
+        setCopiedFramePrompts((previous) =>
+          Object.fromEntries(
+            [...framePromptSignatures].flatMap(([promptKey, signature]) => {
+              const saved =
+                key === "all" || key === promptKey
+                  ? signature
+                  : previous?.[promptKey];
+              return saved ? [[promptKey, saved]] : [];
+            }),
+          ),
+        );
+      }
       setCopied(key);
       setNotice("");
     } catch {
@@ -361,14 +407,10 @@ export function StoryboardView({
     : null;
 
   const productList = (
-    <div
-      className={cn(
-        currentStep === 0 ? "spark-outfit-list" : "flex flex-col gap-3",
-      )}
-    >
+    <div className="spark-outfit-list">
       {draft.productIds.map((id) => {
         const product = products.find((item) => item.id === id);
-        return currentStep === 0 ? (
+        return (
           <div key={id} className="spark-outfit-item">
             <div className="spark-outfit-row">
               <SparkActionRow
@@ -401,12 +443,6 @@ export function StoryboardView({
               </Button>
             </div>
           </div>
-        ) : (
-          <ProductRow
-            key={id}
-            name={product?.name ?? "Produk tidak tersedia"}
-            image={product?.image}
-          />
         );
       })}
     </div>
@@ -441,20 +477,11 @@ export function StoryboardView({
         value={currentStep}
         maxStep={maxStep}
         onChange={setStep}
-        steps={[
-          { label: "Produk" },
-          { label: "Model" },
-          { label: "Pengaturan foto" },
-          { label: "Foto utama" },
-          { label: "Susun adegan" },
-          { label: "Storyboard" },
-          { label: "Gambar frame" },
-          { label: "Video" },
-        ]}
+        steps={[{ label: "Siapkan" }, { label: "Susun" }, { label: "Hasil" }]}
       />
       <div className="workflow-stage">
         {currentStep === 0 && (
-          <section className="@container flex min-w-0 flex-col gap-4">
+          <section className="flex min-w-0 flex-col gap-4">
             <SparkPanel
               title="Produk pilihan"
               description={`${draft.productIds.length} dipilih`}
@@ -514,18 +541,18 @@ export function StoryboardView({
                 </SparkSettingsSection>
               )}
             </SparkPanel>
-          </section>
-        )}
-        {currentStep === 1 && (
-          <section className="flex min-w-0 flex-col gap-4">
-            <ModelSelectorCard
-              model={draft.model}
-              onChange={(model) => patch({ model })}
-            />
-          </section>
-        )}
-        {currentStep === 2 && (
-          <section className="flex min-w-0 flex-col gap-4">
+
+            <SparkPanel title="Model" rows>
+              <SparkSettingsSection
+                title="Model referensi"
+                summary={resolvedModel.name || "Pilih model"}
+              >
+                <ModelSelectorCard
+                  model={draft.model}
+                  onChange={(model) => patch({ model })}
+                />
+              </SparkSettingsSection>
+            </SparkPanel>
             <div className="spark-editor-stack">
               <SparkPanel title="Format hasil">
                 <SparkOptions
@@ -619,101 +646,8 @@ export function StoryboardView({
             )}
           </section>
         )}
-
-        {currentStep === 3 && primary.value && (
+        {currentStep === 1 && (
           <section className="flex min-w-0 flex-col gap-4">
-            <div className="spark-editor-stack">
-              <PromptResult
-                title="Prompt foto utama"
-                prompt={primary.value.primaryPhotoPrompt}
-                onChange={(text) => savePrompt("primary", text)}
-                onCopy={() =>
-                  void copy(primary.value!.primaryPhotoPrompt, "primary")
-                }
-                copied={copied === "primary"}
-              />
-              <SparkPanel title="Referensi untuk membuat foto utama">
-                <ReferenceDocumentResult
-                  options={storyboardDocumentOptions(primary.value)}
-                  filename="storyboard-sumber-foto-utama.png"
-                />
-                {draft.backgroundReference?.imageUrl && (
-                  <ProductReferenceResult
-                    sheet={draft.backgroundReference.imageUrl}
-                    imageLabel="BACKGROUND REFERENCE"
-                    filename={storyboardImageFilename(
-                      draft.backgroundReference.imageUrl,
-                      "background-reference",
-                    )}
-                  />
-                )}
-              </SparkPanel>
-            </div>
-            <SparkPanel
-              title="Arsip foto utama (opsional)"
-              description="Foto dapat tetap digunakan di aplikasi tujuan. Unggah hanya jika ingin menyimpan salinan di Lab."
-            >
-              {productList}
-              {primaryImageUrl && (
-                <ProductReferenceResult
-                  sheet={primaryImageUrl}
-                  imageLabel="foto utama"
-                  filename={storyboardImageFilename(
-                    primaryImageUrl!,
-                    "storyboard-foto-utama",
-                  )}
-                  noScroll
-                />
-              )}
-              {primaryImageUrl && (
-                <Badge
-                  variant={primary.value.primaryReady ? "secondary" : "outline"}
-                >
-                  {primary.value.primaryReady
-                    ? "Foto utama tersimpan"
-                    : "Pengaturan foto telah berubah"}
-                </Badge>
-              )}
-              {primaryImageUrl && !primary.value.primaryReady && (
-                <Alert>
-                  Arsip foto ini memakai pengaturan sebelumnya. Prompt tetap
-                  bisa dilanjutkan memakai hasil di aplikasi tujuan.
-                </Alert>
-              )}
-              <StoryboardImageUpload
-                label={
-                  primaryImageUrl
-                    ? "Ganti foto utama"
-                    : "Unggah hasil foto utama"
-                }
-                onError={setNotice}
-                onImage={(primaryImageUrl) =>
-                  patch({
-                    primaryImageUrl,
-                    primaryImageSignature: primary.value!.primarySignature,
-                  })
-                }
-              />
-            </SparkPanel>
-            {modelReference.error && <Alert>{modelReference.error}</Alert>}
-            {modelReference.imageUrl && (
-              <Collapsible>
-                <CollapsibleTrigger>
-                  Referensi model terpisah
-                </CollapsibleTrigger>
-                <CollapsibleContent>
-                  <ProductReferenceResult
-                    sheet={modelReference.imageUrl}
-                    filename="storyboard-model.png"
-                  />
-                </CollapsibleContent>
-              </Collapsible>
-            )}
-          </section>
-        )}
-
-        {currentStep === 4 && (
-          <section className="@container/spark-workspace flex min-w-0 flex-col gap-4">
             <SparkPanel title="Susun adegan">
               <div className="spark-row-group">
                 {referencePreview && (
@@ -831,329 +765,335 @@ export function StoryboardView({
           </section>
         )}
 
-        {currentStep === 5 && result.board && (
-          <section className="@container/spark-workspace flex min-w-0 flex-col gap-4">
-            <div className="spark-editor-columns">
-              <PromptResult
-                title="Prompt lembar storyboard"
-                prompt={storyboardSheetPrompt(result.board)}
-                onChange={(text) => savePrompt("sheet", text)}
-                onCopy={() =>
-                  void copy(storyboardSheetPrompt(result.board!), "sheet")
-                }
-                copied={copied === "sheet"}
-              />
-              <SparkPanel
-                title="Referensi model dan produk"
-                description="Foto utama adegan disertakan terpisah dari lembar ini."
+        {currentStep === 2 && primary.value && (
+          <section className="flex min-w-0 flex-col gap-4">
+            {result.board && activeResult && (
+              <ToggleGroup
+                variant="outline"
+                value={[resultView]}
+                className="w-full"
+                aria-label="Tampilan hasil"
+                onValueChange={(next) => {
+                  if (next[0] === "frame" || next[0] === "shared")
+                    setResultView(next[0]);
+                }}
               >
-                <ReferenceDocumentResult
-                  options={storyboardDocumentOptions(result.board)}
-                  filename="storyboard-referensi.png"
-                />
-                {primaryImageUrl && (
-                  <Collapsible>
-                    <CollapsibleTrigger>Foto utama terpisah</CollapsibleTrigger>
-                    <CollapsibleContent>
-                      <ProductReferenceResult
-                        sheet={primaryImageUrl}
-                        imageLabel="foto utama"
-                        filename={storyboardImageFilename(
-                          primaryImageUrl,
-                          "storyboard-foto-utama",
-                        )}
-                      />
-                    </CollapsibleContent>
-                  </Collapsible>
-                )}
-                {draft.frames.some(
-                  (frame) => frame.backgroundReference?.imageUrl,
-                ) && (
-                  <Collapsible>
-                    <CollapsibleTrigger>
-                      Foto referensi latar per frame
-                    </CollapsibleTrigger>
-                    <CollapsibleContent>
-                      <div className="flex flex-col gap-4 pt-3">
-                        {draft.frames.map(
-                          (frame, index) =>
-                            frame.backgroundReference?.imageUrl && (
-                              <ProductReferenceResult
-                                key={frame.id}
-                                sheet={frame.backgroundReference.imageUrl}
-                                imageLabel={`FRAME ${index + 1} BACKGROUND`}
-                                filename={storyboardImageFilename(
-                                  frame.backgroundReference.imageUrl,
-                                  `frame-${index + 1}-background`,
-                                )}
-                              />
-                            ),
-                        )}
-                      </div>
-                    </CollapsibleContent>
-                  </Collapsible>
-                )}
-              </SparkPanel>
-            </div>
-            <SparkPanel
-              title="Arsip lembar storyboard (opsional)"
-              description="Gunakan lembar yang sudah dibuat langsung di aplikasi tujuan. Unggahan ini hanya untuk menyimpan salinan di Lab."
-            >
-              {draft.sheetImageUrl && (
-                <ProductReferenceResult
-                  sheet={draft.sheetImageUrl}
-                  imageLabel="lembar storyboard"
-                  filename={storyboardImageFilename(
-                    draft.sheetImageUrl,
-                    "storyboard-lembar",
-                  )}
-                />
-              )}
-              <StoryboardImageUpload
-                label={
-                  draft.sheetImageUrl
-                    ? "Ganti lembar storyboard"
-                    : "Unggah lembar storyboard"
-                }
-                onError={setNotice}
-                onImage={(sheetImageUrl) =>
-                  patch({ sheetImageUrl, sheetApprovalSignature: undefined })
-                }
-              />
-            </SparkPanel>
-          </section>
-        )}
-        {currentStep === 6 && result.board && activeResult && (
-          <section className="@container/spark-workspace flex min-w-0 flex-col gap-4">
-            <SparkPanel
-              title="Gambar tiap frame"
-              description="Gunakan prompt ini bersama foto utama dan lembar storyboard di aplikasi tujuan. Hasil tidak perlu diunggah ke Lab."
-            >
-              <StoryboardFrameRail
-                frames={draft.frames}
-                value={activeFrame.id}
-                onChange={setSelectedFrameId}
-              />
-            </SparkPanel>
-            <div className="spark-editor-columns">
-              <div className="flex min-w-0 flex-col gap-4">
-                {activeResult.requiresStartImage ? (
-                  <PromptResult
-                    title={`Prompt gambar frame ${activeIndex + 1}`}
-                    prompt={activeResult.imagePrompt}
-                    onChange={(text) =>
-                      savePrompt(`start-${activeResult.id}`, text)
-                    }
-                    onCopy={() =>
-                      void copy(
-                        activeResult.imagePrompt,
-                        `start-${activeResult.id}`,
-                      )
-                    }
-                    copied={copied === `start-${activeResult.id}`}
+                <ToggleGroupItem value="frame" className="min-h-11 flex-1">
+                  Per frame
+                </ToggleGroupItem>
+                <ToggleGroupItem value="shared" className="min-h-11 flex-1">
+                  Dokumen &amp; ekspor
+                </ToggleGroupItem>
+              </ToggleGroup>
+            )}
+            {resultView === "frame" && result.board && activeResult ? (
+              <section
+                aria-label="Hasil per frame"
+                className="flex min-w-0 flex-col gap-4"
+              >
+                <SparkPanel
+                  title={activeFrame.title || "Tanpa judul"}
+                  description={
+                    "Frame " +
+                    (activeIndex + 1) +
+                    " dari " +
+                    draft.frames.length +
+                    " · " +
+                    activeFrame.seconds +
+                    " detik"
+                  }
+                  actions={
+                    <div className="flex shrink-0 gap-1">
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        aria-label="Frame sebelumnya"
+                        disabled={activeIndex === 0}
+                        onClick={() => goToResultFrame(activeIndex - 1)}
+                      >
+                        <ArrowLeft />
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        aria-label="Frame berikutnya"
+                        disabled={activeIndex === draft.frames.length - 1}
+                        onClick={() => goToResultFrame(activeIndex + 1)}
+                      >
+                        <ArrowRight />
+                      </Button>
+                    </div>
+                  }
+                >
+                  <StoryboardFrameRail
+                    previewImages={result.board.frames.map(
+                      (frame) => frame.videoStartImageUrl,
+                    )}
+                    copiedFrameIds={copiedFrameIds}
+                    frames={draft.frames}
+                    value={activeFrame.id}
+                    onChange={setSelectedFrameId}
                   />
+                  <div className="divide-y divide-border">
+                    {!activeResult.requiresStartImage && (
+                      <p className="pb-3 text-sm text-muted-foreground">
+                        Gambar awal memakai foto utama.
+                      </p>
+                    )}
+                    {framePrompts(activeResult).map(
+                      ({ kind, title, text, key }) => (
+                        <PromptResult
+                          key={key}
+                          compact
+                          kind={kind === "video" ? "video" : "image"}
+                          title={title}
+                          prompt={text}
+                          onCopy={() => void copy(text, key)}
+                          onChange={(value) => savePrompt(key, value)}
+                          copied={copied === key}
+                        />
+                      ),
+                    )}
+                  </div>
+                </SparkPanel>
+                <StoryboardFrameImages
+                  key={activeResult.id}
+                  frame={activeResult}
+                  index={activeIndex}
+                  onChange={(change) => updateFrame(activeResult.id, change)}
+                  onError={setNotice}
+                />
+              </section>
+            ) : (
+              <>
+                <PromptResult
+                  title="Prompt foto utama"
+                  prompt={primary.value.primaryPhotoPrompt}
+                  onChange={(text) => savePrompt("primary", text)}
+                  onCopy={() =>
+                    void copy(primary.value!.primaryPhotoPrompt, "primary")
+                  }
+                  copied={copied === "primary"}
+                />
+
+                {result.board ? (
+                  <>
+                    {" "}
+                    <PromptResult
+                      title="Prompt lembar storyboard"
+                      prompt={storyboardSheetPrompt(result.board)}
+                      onChange={(text) => savePrompt("sheet", text)}
+                      onCopy={() =>
+                        void copy(storyboardSheetPrompt(result.board!), "sheet")
+                      }
+                      copied={copied === "sheet"}
+                    />
+                  </>
                 ) : (
-                  <SparkPanel title="Gambar awal">
-                    <p className="text-sm text-muted-foreground">
-                      Gunakan foto utama yang sudah dibuat di aplikasi tujuan
-                      sebagai gambar awal frame ini.
-                    </p>
+                  <SparkPanel title="Hasil adegan belum tersedia">
+                    <Alert>{result.error}</Alert>
+                    <Button variant="outline" onClick={() => setStep(1)}>
+                      Perbaiki susunan
+                    </Button>
                   </SparkPanel>
                 )}
-                {activeResult.endImagePrompt && (
-                  <PromptResult
-                    title="Prompt gambar akhir"
-                    prompt={activeResult.endImagePrompt}
-                    onChange={(text) =>
-                      savePrompt(`end-${activeResult.id}`, text)
-                    }
-                    onCopy={() =>
-                      void copy(
-                        activeResult.endImagePrompt!,
-                        `end-${activeResult.id}`,
-                      )
-                    }
-                    copied={copied === `end-${activeResult.id}`}
-                  />
-                )}
-                <Collapsible>
-                  <CollapsibleTrigger>
-                    Lembar storyboard dan referensi
-                  </CollapsibleTrigger>
-                  <CollapsibleContent>
-                    <div className="flex flex-col gap-4 pt-3">
-                      {primaryImageUrl && (
-                        <ProductReferenceResult
-                          sheet={primaryImageUrl}
-                          imageLabel="foto utama"
-                          filename={storyboardImageFilename(
-                            primaryImageUrl,
-                            "storyboard-foto-utama",
-                          )}
-                        />
+                <div className="spark-editor-stack">
+                  <SparkPanel title="Referensi untuk membuat foto utama">
+                    <ReferenceDocumentResult
+                      options={storyboardDocumentOptions(primary.value)}
+                      filename="storyboard-sumber-foto-utama.png"
+                    />
+                    {draft.backgroundReference?.imageUrl && (
+                      <ProductReferenceResult
+                        sheet={draft.backgroundReference.imageUrl}
+                        imageLabel="BACKGROUND REFERENCE"
+                        filename={storyboardImageFilename(
+                          draft.backgroundReference.imageUrl,
+                          "background-reference",
+                        )}
+                      />
+                    )}
+                  </SparkPanel>
+                </div>
+                <SparkPanel
+                  title="Arsip foto utama (opsional)"
+                  description="Foto dapat tetap digunakan di aplikasi tujuan. Unggah hanya jika ingin menyimpan salinan di Lab."
+                >
+                  {primaryImageUrl && (
+                    <ProductReferenceResult
+                      sheet={primaryImageUrl}
+                      imageLabel="foto utama"
+                      filename={storyboardImageFilename(
+                        primaryImageUrl!,
+                        "storyboard-foto-utama",
                       )}
+                    />
+                  )}
+                  {primaryImageUrl && (
+                    <Badge
+                      variant={
+                        primary.value.primaryReady ? "secondary" : "outline"
+                      }
+                    >
+                      {primary.value.primaryReady
+                        ? "Foto utama tersimpan"
+                        : "Pengaturan foto telah berubah"}
+                    </Badge>
+                  )}
+                  {primaryImageUrl && !primary.value.primaryReady && (
+                    <Alert>
+                      Arsip foto ini memakai pengaturan sebelumnya. Prompt tetap
+                      bisa dilanjutkan memakai hasil di aplikasi tujuan.
+                    </Alert>
+                  )}
+                  <StoryboardImageUpload
+                    label={
+                      primaryImageUrl
+                        ? "Ganti foto utama"
+                        : "Unggah hasil foto utama"
+                    }
+                    onError={setNotice}
+                    onImage={(primaryImageUrl) =>
+                      patch({
+                        primaryImageUrl,
+                        primaryImageSignature: primary.value!.primarySignature,
+                      })
+                    }
+                  />
+                </SparkPanel>
+                {modelReference.error && <Alert>{modelReference.error}</Alert>}
+                {modelReference.imageUrl && (
+                  <>
+                    <ProductReferenceResult
+                      sheet={modelReference.imageUrl}
+                      filename="storyboard-model.png"
+                    />
+                  </>
+                )}
+
+                {result.board && (
+                  <>
+                    <div className="spark-editor-columns">
+                      <SparkPanel
+                        title="Referensi model dan produk"
+                        description="Foto utama adegan disertakan terpisah dari lembar ini."
+                      >
+                        <ReferenceDocumentResult
+                          options={storyboardDocumentOptions(result.board)}
+                          filename="storyboard-referensi.png"
+                        />
+                        {draft.frames.some(
+                          (frame) => frame.backgroundReference?.imageUrl,
+                        ) && (
+                          <>
+                            <div className="flex flex-col gap-4 pt-3">
+                              {draft.frames.map(
+                                (frame, index) =>
+                                  frame.backgroundReference?.imageUrl && (
+                                    <ProductReferenceResult
+                                      key={frame.id}
+                                      sheet={frame.backgroundReference.imageUrl}
+                                      imageLabel={`FRAME ${index + 1} BACKGROUND`}
+                                      filename={storyboardImageFilename(
+                                        frame.backgroundReference.imageUrl,
+                                        `frame-${index + 1}-background`,
+                                      )}
+                                    />
+                                  ),
+                              )}
+                            </div>
+                          </>
+                        )}
+                      </SparkPanel>
+                    </div>
+                    <SparkPanel
+                      title="Arsip lembar storyboard (opsional)"
+                      description="Gunakan lembar yang sudah dibuat langsung di aplikasi tujuan. Unggahan ini hanya untuk menyimpan salinan di Lab."
+                    >
                       {draft.sheetImageUrl && (
                         <ProductReferenceResult
                           sheet={draft.sheetImageUrl}
                           imageLabel="lembar storyboard"
                           filename={storyboardImageFilename(
-                            draft.sheetImageUrl!,
+                            draft.sheetImageUrl,
                             "storyboard-lembar",
                           )}
                         />
                       )}
-                      <ReferenceDocumentResult
-                        options={storyboardDocumentOptions(result.board)}
-                        filename="storyboard-referensi.png"
+                      <StoryboardImageUpload
+                        label={
+                          draft.sheetImageUrl
+                            ? "Ganti lembar storyboard"
+                            : "Unggah lembar storyboard"
+                        }
+                        onError={setNotice}
+                        onImage={(sheetImageUrl) =>
+                          patch({
+                            sheetImageUrl,
+                            sheetApprovalSignature: undefined,
+                          })
+                        }
                       />
-                      {activeFrame.backgroundReference?.imageUrl && (
-                        <ProductReferenceResult
-                          sheet={activeFrame.backgroundReference.imageUrl}
-                          imageLabel={`FRAME ${activeIndex + 1} BACKGROUND`}
-                          filename={storyboardImageFilename(
-                            activeFrame.backgroundReference.imageUrl,
-                            `frame-${activeIndex + 1}-background`,
-                          )}
-                        />
-                      )}
-                    </div>
-                  </CollapsibleContent>
-                </Collapsible>
-              </div>
-              <StoryboardFrameImages
-                key={activeResult.id}
-                frame={activeResult}
-                index={activeIndex}
-                onChange={(change) => updateFrame(activeResult.id, change)}
-                onError={setNotice}
-              />
-            </div>
-          </section>
-        )}
-        {currentStep === 7 && result.board && activeResult && (
-          <section className="@container/spark-workspace flex min-w-0 flex-col gap-4">
-            <SparkPanel title="Video">
-              <StoryboardFrameRail
-                frames={draft.frames}
-                value={activeFrame.id}
-                onChange={setSelectedFrameId}
-              />
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  variant="outline"
-                  onClick={() =>
-                    void copy(storyboardText(result.board!), "all")
-                  }
-                >
-                  <Copy data-icon="inline-start" />
-                  {copied === "all" ? "Tersalin" : "Salin semua prompt"}
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() =>
-                    download(
-                      new Blob([storyboardText(result.board!)], {
-                        type: "text/plain",
-                      }),
-                      "storyboard.txt",
-                    )
-                  }
-                >
-                  <Download data-icon="inline-start" />
-                  Unduh TXT
-                </Button>
-                <Button
-                  variant="outline"
-                  disabled={exporting}
-                  onClick={() => void exportBoard()}
-                >
-                  <Download data-icon="inline-start" />
-                  {exporting ? "Menyiapkan…" : "Unduh JSON"}
-                </Button>
-              </div>
-            </SparkPanel>
-            <div className="spark-editor-columns">
-              <PromptResult
-                title={`Prompt video frame ${activeIndex + 1}`}
-                prompt={activeResult.videoPrompt}
-                onChange={(text) =>
-                  savePrompt(`video-${activeResult.id}`, text)
-                }
-                onCopy={() =>
-                  void copy(
-                    activeResult.videoPrompt,
-                    `video-${activeResult.id}`,
-                  )
-                }
-                copied={copied === `video-${activeResult.id}`}
-              />
-              <SparkPanel
-                title={`Gambar untuk video frame ${activeIndex + 1}`}
-                description="Di Flow, pilih Video → Frames. Masukkan gambar awal ke Add start frame; sertakan gambar akhir bila tersedia."
-              >
-                {activeResult.videoStartImageUrl ? (
-                  <ProductReferenceResult
-                    sheet={activeResult.videoStartImageUrl}
-                    imageLabel="gambar awal"
-                    filename={storyboardImageFilename(
-                      activeResult.videoStartImageUrl!,
-                      `frame-${activeIndex + 1}-awal`,
-                    )}
-                  />
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    Gunakan{" "}
-                    {activeResult.requiresStartImage
-                      ? `gambar frame ${activeIndex + 1}`
-                      : "foto utama"}{" "}
-                    yang sudah dibuat di aplikasi tujuan sebagai gambar awal.
-                  </p>
+                    </SparkPanel>
+
+                    <SparkPanel title="Ekspor storyboard">
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          variant="outline"
+                          onClick={() =>
+                            void copy(storyboardText(result.board!), "all")
+                          }
+                        >
+                          <Copy data-icon="inline-start" />
+                          {copied === "all" ? "Tersalin" : "Salin semua prompt"}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          onClick={() =>
+                            download(
+                              new Blob([storyboardText(result.board!)], {
+                                type: "text/plain",
+                              }),
+                              "storyboard.txt",
+                            )
+                          }
+                        >
+                          <Download data-icon="inline-start" />
+                          Unduh TXT
+                        </Button>
+                        <Button
+                          variant="outline"
+                          disabled={exporting}
+                          onClick={() => void exportBoard()}
+                        >
+                          <Download data-icon="inline-start" />
+                          {exporting ? "Menyiapkan…" : "Unduh JSON"}
+                        </Button>
+                      </div>
+                    </SparkPanel>
+                  </>
                 )}
-                {activeResult.endImagePrompt && activeResult.endImageUrl && (
-                  <ProductReferenceResult
-                    sheet={activeResult.endImageUrl}
-                    imageLabel="gambar akhir"
-                    filename={storyboardImageFilename(
-                      activeResult.endImageUrl,
-                      `frame-${activeIndex + 1}-akhir`,
-                    )}
-                  />
-                )}
-                {activeResult.endImagePrompt && !activeResult.endImageUrl && (
-                  <p className="text-sm text-muted-foreground">
-                    Pilih gambar akhir frame {activeIndex + 1} yang sudah dibuat
-                    di aplikasi tujuan sebagai Add end frame.
-                  </p>
-                )}
-              </SparkPanel>
-            </div>
+              </>
+            )}
           </section>
         )}
       </div>
       <WorkflowFooter
         status={
           currentStep === 0
-            ? sourcesReady
-              ? `${draft.productIds.length} produk dipilih`
-              : primary.error || "Pilih produk dengan foto."
-            : undefined
+            ? !sourcesReady
+              ? "Pilih produk dengan foto."
+              : !modelReady
+                ? "Unggah foto model atau pilih model lain."
+                : primary.error || undefined
+            : currentStep === 1
+              ? result.error || undefined
+              : undefined
         }
         onBack={currentStep > 0 ? () => setStep(currentStep - 1) : undefined}
-        onNext={currentStep < 7 ? () => setStep(currentStep + 1) : undefined}
+        onNext={currentStep < 2 ? () => setStep(currentStep + 1) : undefined}
         nextDisabled={currentStep >= maxStep}
-        nextLabel={
-          currentStep === 2
-            ? "Buat foto utama"
-            : currentStep === 3
-              ? "Susun adegan"
-              : currentStep === 4
-                ? "Buat lembar storyboard"
-                : currentStep === 5
-                  ? "Siapkan gambar frame"
-                  : currentStep === 6
-                    ? "Lanjut ke video"
-                    : "Berikutnya"
-        }
+        nextLabel={currentStep === 0 ? "Susun adegan" : "Buka hasil"}
       />
       <SparkSheet
         open={Boolean(pendingTemplate)}

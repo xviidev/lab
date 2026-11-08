@@ -4,6 +4,8 @@
     "apps/*/src",
     "apps/*/vite.config.ts",
     "packages/*/src",
+    "functions",
+    "tests/pages",
     "vitest.config.ts"
   ]
 }

@@ -495,6 +495,7 @@ function SparkWorkspace() {
       </div>
       {compact && (
         <WorkspaceOverlay
+          className="spark-sheet"
           mode="drawer"
           open={navigationOpen}
           onOpenChange={(open) => {

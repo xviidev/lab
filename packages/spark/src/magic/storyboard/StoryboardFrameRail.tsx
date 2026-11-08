@@ -6,7 +6,7 @@ import {
   ToggleGroup,
   ToggleGroupItem,
 } from "@evetry/ui/components/ui/toggle-group";
-import { ArrowRightLeft, Clock, Film, Plus, Video } from "lucide-react";
+import { ArrowRightLeft, Check, Clock, Film, Plus, Video } from "lucide-react";
 import { getMotionPreset } from "./motion-presets";
 
 export function StoryboardFrameRail({
@@ -14,11 +14,15 @@ export function StoryboardFrameRail({
   value,
   onChange,
   onAdd,
+  previewImages,
+  copiedFrameIds,
 }: {
   frames: StoryboardFrame[];
   value: string;
   onChange: (id: string) => void;
   onAdd?: () => void;
+  previewImages?: readonly (string | undefined)[];
+  copiedFrameIds?: ReadonlySet<string>;
 }) {
   const viewport = useRef<HTMLDivElement>(null);
   const addButton = useRef<HTMLButtonElement>(null);
@@ -48,21 +52,23 @@ export function StoryboardFrameRail({
   }, [value, order]);
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-medium">Urutan frame</span>
-          <Badge variant="secondary">{frames.length} frame</Badge>
+      {!previewImages && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-medium">Urutan frame</span>
+            <Badge variant="secondary">{frames.length} frame</Badge>
+          </div>
+          <span className="flex items-center gap-1 text-xs text-muted-foreground">
+            <Clock aria-hidden="true" className="size-3.5" />
+            {frames.reduce((total, frame) => total + frame.seconds, 0)} detik
+          </span>
         </div>
-        <span className="flex items-center gap-1 text-xs text-muted-foreground">
-          <Clock aria-hidden="true" className="size-3.5" />
-          {frames.reduce((total, frame) => total + frame.seconds, 0)} detik
-        </span>
-      </div>
+      )}
       <div
         ref={viewport}
         className="spark-frame-track"
         role="region"
-        aria-label="Rel frame storyboard"
+        aria-label={previewImages ? "Rel frame hasil" : "Rel frame storyboard"}
       >
         <div className="flex w-max items-stretch gap-3">
           <ToggleGroup
@@ -76,6 +82,51 @@ export function StoryboardFrameRail({
             className="items-stretch"
           >
             {frames.map((frame, index) => {
+              const allCopied = copiedFrameIds?.has(frame.id) ?? false;
+              if (previewImages)
+                return (
+                  <ToggleGroupItem
+                    key={frame.id}
+                    value={frame.id}
+                    aria-label={`Frame ${index + 1}: ${frame.title || "Tanpa judul"}, ${frame.seconds} detik${allCopied ? ", semua prompt tersalin" : ""}`}
+                    onFocus={(event) => reveal(event.currentTarget)}
+                    className="h-auto w-32 flex-col items-stretch justify-start gap-1 p-1.5 text-left"
+                  >
+                    <span className="grid h-14 place-items-center overflow-hidden rounded-md bg-muted">
+                      {previewImages[index] ? (
+                        <img
+                          src={previewImages[index]}
+                          alt=""
+                          className="size-full object-contain"
+                        />
+                      ) : (
+                        <Film
+                          aria-hidden="true"
+                          className="size-5 text-muted-foreground"
+                        />
+                      )}
+                    </span>
+                    <span className="truncate font-medium leading-tight">
+                      {frame.title || "Tanpa judul"}
+                    </span>
+                    <span className="flex items-center justify-between text-xs tabular-nums text-muted-foreground">
+                      <Badge
+                        variant={frame.id === value ? "default" : "outline"}
+                      >
+                        {String(index + 1).padStart(2, "0")}
+                      </Badge>
+                      <span className="flex items-center gap-1">
+                        {frame.seconds} dtk
+                        {allCopied && (
+                          <Check
+                            aria-hidden="true"
+                            className="size-4 text-primary"
+                          />
+                        )}
+                      </span>
+                    </span>
+                  </ToggleGroupItem>
+                );
               const image =
                 frame.startSource !== "primary"
                   ? frame.startImageUrl

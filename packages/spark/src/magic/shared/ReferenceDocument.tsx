@@ -11,11 +11,9 @@ import { ProductReferenceResult } from "./ProductReferences";
 export function ReferenceDocumentResult({
   options,
   filename,
-  noScroll = false,
 }: {
   options: ReferenceDocumentOptions;
   filename: string;
-  noScroll?: boolean;
 }) {
   const key = sourceSignature([LOOKBOOK_LAYOUT_VERSION, options]);
   const [result, setResult] = useState({ key: "", sheet: "", error: "" });
@@ -49,11 +47,5 @@ export function ReferenceDocumentResult({
       </p>
     );
   if (result.error) return <Alert>{result.error}</Alert>;
-  return (
-    <ProductReferenceResult
-      sheet={result.sheet}
-      filename={filename}
-      noScroll={noScroll}
-    />
-  );
+  return <ProductReferenceResult sheet={result.sheet} filename={filename} />;
 }

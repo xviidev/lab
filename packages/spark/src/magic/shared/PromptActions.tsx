@@ -1,9 +1,10 @@
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Check, Copy, Pencil } from "lucide-react";
 import { Button } from "@evetry/ui/components/ui/button";
 import { Field, FieldLabel } from "@evetry/ui/components/ui/field";
 import { Textarea } from "@evetry/ui/components/ui/textarea";
 import { WorkspaceOverlay } from "@evetry/ui/components/workspace-overlay";
+import { PromptEnhancement } from "./PromptEnhancement";
 
 /** Keep generated text out of the workflow until the user opens its editor. */
 export function PromptActions({
@@ -12,6 +13,8 @@ export function PromptActions({
   onChange,
   onCopy,
   copied,
+  iconOnlyEdit = false,
+  enhance = false,
   children,
 }: {
   title: string;
@@ -19,9 +22,12 @@ export function PromptActions({
   onChange: (text: string) => void;
   onCopy: () => void;
   copied: boolean;
+  iconOnlyEdit?: boolean;
+  enhance?: boolean;
   children?: React.ReactNode;
 }) {
   const id = useId();
+  const editor = useRef<HTMLTextAreaElement>(null);
   const [open, setOpen] = useState(false);
   const [text, setText] = useState(prompt);
   return (
@@ -37,6 +43,8 @@ export function PromptActions({
         </Button>
         <Button
           variant="outline"
+          size={iconOnlyEdit ? "icon" : "default"}
+          title={iconOnlyEdit ? "Edit prompt" : undefined}
           onClick={() => {
             setText(prompt);
             setOpen(true);
@@ -44,7 +52,7 @@ export function PromptActions({
           aria-label={`Edit ${title.toLowerCase()}`}
         >
           <Pencil data-icon="inline-start" />
-          Edit
+          {!iconOnlyEdit && "Edit"}
         </Button>
         {children}
       </div>
@@ -72,6 +80,7 @@ export function PromptActions({
         <Field>
           <FieldLabel htmlFor={id}>Teks lengkap</FieldLabel>
           <Textarea
+            ref={editor}
             id={id}
             value={text}
             maxLength={200000}
@@ -79,6 +88,16 @@ export function PromptActions({
             className="h-64 field-sizing-fixed"
           />
         </Field>
+        {open && enhance && (
+          <PromptEnhancement
+            key={text}
+            prompt={text}
+            onApply={(suggestion) => {
+              setText(suggestion);
+              editor.current?.focus();
+            }}
+          />
+        )}
       </WorkspaceOverlay>
     </>
   );

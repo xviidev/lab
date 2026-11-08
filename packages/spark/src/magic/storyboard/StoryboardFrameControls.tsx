@@ -6,12 +6,6 @@ import {
 import type { CuratedProduct } from "@evetry/core/types";
 import { Button } from "@evetry/ui/components/ui/button";
 import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@evetry/ui/components/ui/collapsible";
-import { FieldGroup } from "@evetry/ui/components/ui/field";
-import {
   SparkChoice,
   SparkCounter,
   SparkOptions,
@@ -174,74 +168,68 @@ export function StoryboardFrameControls({
             onChange={(endVisual) => onChange({ endVisual })}
           />
         )}
-        <Collapsible>
-          <CollapsibleTrigger>Pengaturan visual klip</CollapsibleTrigger>
-          <CollapsibleContent>
-            <FieldGroup className="pt-3">
-              <p className="text-sm text-muted-foreground">
-                Latar mengikuti foto utama. Isi perubahan latar hanya jika frame
-                ini memang membutuhkan latar berbeda.
-              </p>
-              <SparkTextField
-                label="Perubahan latar frame ini (opsional)"
-                value={frame.backgroundOverride ?? ""}
-                placeholder="Kosongkan untuk mengikuti foto utama"
-                maxLength={2000}
-                multiline
-                onChange={(backgroundOverride) =>
-                  onChange({ backgroundOverride })
-                }
-              />
-              <StoryboardBackgroundReference
-                photos={backgroundPhotos}
-                value={frame.backgroundReference}
-                frameNumber={frameNumber}
-                onChange={(backgroundReference) =>
-                  onChange({ backgroundReference })
-                }
-                onError={onError}
-              />
-              <StoryboardVisualControls
-                shot={frame}
-                products={products}
-                onChange={onChange}
-                lockEnvironment
-              />
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  variant="outline"
-                  onClick={() =>
-                    onApplyAll(frame.direction ?? createStoryboardDirection())
-                  }
-                >
-                  Terapkan visual ke semua klip
-                </Button>
-                {previousDirection && (
-                  <Button
-                    variant="ghost"
-                    onClick={() =>
-                      onChange({
-                        direction: structuredClone(previousDirection),
-                      })
-                    }
-                  >
-                    Salin visual klip sebelumnya
-                  </Button>
-                )}
-                {frame.direction && (
-                  <Button
-                    variant="ghost"
-                    onClick={() =>
-                      onChange({ direction: undefined, focusProductId: null })
-                    }
-                  >
-                    Ikuti visual foto utama
-                  </Button>
-                )}
-              </div>
-            </FieldGroup>
-          </CollapsibleContent>
-        </Collapsible>
+      </SparkSettingsSection>
+      <SparkSettingsSection
+        title="Pengaturan visual klip"
+        summary="Latar, kamera dan penataan produk"
+      >
+        <p className="text-sm text-muted-foreground">
+          Latar mengikuti foto utama. Isi perubahan latar hanya jika frame ini
+          memang membutuhkan latar berbeda.
+        </p>
+        <SparkTextField
+          label="Perubahan latar frame ini (opsional)"
+          value={frame.backgroundOverride ?? ""}
+          placeholder="Kosongkan untuk mengikuti foto utama"
+          maxLength={2000}
+          multiline
+          onChange={(backgroundOverride) => onChange({ backgroundOverride })}
+        />
+        <StoryboardBackgroundReference
+          photos={backgroundPhotos}
+          value={frame.backgroundReference}
+          frameNumber={frameNumber}
+          onChange={(backgroundReference) => onChange({ backgroundReference })}
+          onError={onError}
+        />
+        <StoryboardVisualControls
+          shot={frame}
+          products={products}
+          onChange={onChange}
+          lockEnvironment
+        />
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            onClick={() =>
+              onApplyAll(frame.direction ?? createStoryboardDirection())
+            }
+          >
+            Terapkan visual ke semua klip
+          </Button>
+          {previousDirection && (
+            <Button
+              variant="ghost"
+              onClick={() =>
+                onChange({
+                  direction: structuredClone(previousDirection),
+                })
+              }
+            >
+              Salin visual klip sebelumnya
+            </Button>
+          )}
+          {frame.direction && (
+            <Button
+              variant="ghost"
+              onClick={() =>
+                onChange({ direction: undefined, focusProductId: null })
+              }
+            >
+              Ikuti visual foto utama
+            </Button>
+          )}
+        </div>
       </SparkSettingsSection>
     </SparkPanel>
   );

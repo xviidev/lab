@@ -1,6 +1,14 @@
-import { useEffect, useRef, type ReactNode, type CSSProperties } from "react";
-import { ArrowLeft, ArrowRight, Check, LoaderCircle } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  ListOrdered,
+  LoaderCircle,
+  Lock,
+} from "lucide-react";
 import { Button } from "./ui/button";
+import { WorkspaceOverlay } from "./workspace-overlay";
 import { cn } from "../lib/utils";
 
 export interface WorkflowStep {
@@ -23,7 +31,7 @@ export function WorkflowSteps({
   status?: string;
 }) {
   const root = useRef<HTMLDivElement>(null);
-  const list = useRef<HTMLOListElement>(null);
+  const [open, setOpen] = useState(false);
   const previous = useRef(value);
   useEffect(() => {
     if (previous.current !== value) {
@@ -37,88 +45,74 @@ export function WorkflowSteps({
       });
     }
   }, [value]);
-  useEffect(() => {
-    const active = list.current?.querySelector<HTMLElement>(
-      '[aria-current="step"]',
-    );
-    const track = list.current;
-    if (!active || !track) return;
-    // Reveal the active step without moving the page or stealing keyboard focus.
-    track.scrollTo({
-      left:
-        active.offsetLeft -
-        track.offsetLeft -
-        (track.clientWidth - active.offsetWidth) / 2,
-      behavior: "instant",
-    });
-  }, [value, steps.length]);
+  const active = steps[value];
   return (
     <div
       ref={root}
       className="workflow-progress"
       tabIndex={-1}
-      aria-label={`${name}, langkah ${value + 1} dari ${steps.length}: ${steps[value]?.label}`}
+      aria-label={`${name}, tahap ${value + 1} dari ${steps.length}`}
     >
-      <div className="workflow-progress-caption">
-        <span>
-          Langkah {value + 1} dari {steps.length}
-          <span className="workflow-current-label">
-            {" "}
-            · {steps[value]?.label}
-          </span>
-        </span>
-        {status && (
-          <span role="status" className="workflow-save-status" title={status}>
-            <Check aria-hidden="true" />
-            <span className="sr-only">{status}</span>
-          </span>
-        )}
-      </div>
-      <nav aria-label={"Langkah " + name}>
-        <ol
-          ref={list}
-          className={cn(
-            "workflow-step-list",
-            steps.length > 4 && "workflow-step-list-many",
-            steps.length > 6 && "workflow-step-list-long",
-          )}
-          style={
-            {
-              "--workflow-step-count": steps.length,
-            } as CSSProperties
-          }
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs text-muted-foreground">
+            Tahap {value + 1} dari {steps.length}
+          </p>
+          <p className="font-heading text-lg font-medium">{active?.label}</p>
+        </div>
+        <Button
+          variant="outline"
+          onClick={() => setOpen(true)}
+          aria-haspopup="dialog"
+          aria-expanded={open}
         >
-          {steps.map((step, index) => (
-            <li
-              key={step.label}
-              data-state={
-                index === value
-                  ? "active"
-                  : index < value
-                    ? "complete"
-                    : "upcoming"
-              }
-            >
-              <Button
-                variant={index === value ? "default" : "ghost"}
-                className="workflow-step-button"
-                aria-current={index === value ? "step" : undefined}
-                disabled={index > maxStep}
-                onClick={() => onChange(index)}
-              >
-                <span className="workflow-step-dot">
-                  {index < value ? (
-                    <Check />
-                  ) : (
-                    String(index + 1).padStart(2, "0")
-                  )}
-                </span>
-                <span>{step.label}</span>
-              </Button>
-            </li>
-          ))}
-        </ol>
-      </nav>
+          <ListOrdered data-icon="inline-start" />
+          Pilih tahap
+        </Button>
+      </div>
+      <progress
+        className="workflow-stage-progress"
+        value={value + 1}
+        max={steps.length}
+        aria-label="Posisi tahap"
+      />
+      {status && (
+        <span role="status" className="sr-only">
+          {status}
+        </span>
+      )}
+      <WorkspaceOverlay
+        className="spark-sheet"
+        open={open}
+        onOpenChange={setOpen}
+        title={`Tahap ${name}`}
+      >
+        <nav aria-label={`Langkah ${name}`}>
+          <ol className="flex flex-col gap-1">
+            {steps.map((step, index) => (
+              <li key={step.label}>
+                <Button
+                  variant={index === value ? "secondary" : "ghost"}
+                  className="h-auto min-h-11 w-full justify-start whitespace-normal text-left"
+                  aria-current={index === value ? "step" : undefined}
+                  disabled={index > maxStep}
+                  onClick={() => {
+                    setOpen(false);
+                    onChange(index);
+                  }}
+                >
+                  <span className="w-6 shrink-0 tabular-nums text-muted-foreground">
+                    {index + 1}
+                  </span>
+                  <span className="flex-1">{step.label}</span>
+                  {index === value && <Check data-icon="inline-end" />}
+                  {index > maxStep && <Lock data-icon="inline-end" />}
+                </Button>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      </WorkspaceOverlay>
     </div>
   );
 }
@@ -158,15 +152,9 @@ export function WorkflowFooter({
             <span className="workflow-button-label">Sebelumnya</span>
           </Button>
         ) : null}
-        {(status || onNext) && (
-          <span
-            className={cn(
-              "workflow-footer-note",
-              (!status || status === nextLabel) && "workflow-mobile-note",
-            )}
-            role="status"
-          >
-            {status || (busy ? "Menyiapkan…" : nextLabel)}
+        {status && status !== nextLabel && (
+          <span className="workflow-footer-note" role="status">
+            {status}
           </span>
         )}
         {onNext && (

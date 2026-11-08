@@ -12,6 +12,7 @@ export default defineConfig({
     include: [
       "apps/*/src/**/*.test.{ts,tsx}",
       "packages/*/src/**/*.test.{ts,tsx}",
+      "tests/pages/**/*.test.ts",
     ],
   },
 });

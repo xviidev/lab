@@ -10,11 +10,6 @@ import {
   type ProductPresentation,
   type PresentationProduct,
 } from "@evetry/core/product-presentation";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@evetry/ui/components/ui/collapsible";
 import { FieldGroup } from "@evetry/ui/components/ui/field";
 import { ProductPhotoControls } from "./ProductPhotoControls";
 import type { SourcePhoto } from "./product-reference-photos";
@@ -23,6 +18,7 @@ import {
   SparkCounter,
   SparkOptions,
   SparkTextField,
+  SparkSettingsSection,
 } from "@evetry/ui/mobile";
 
 export function ProductPresentationControls({
@@ -30,14 +26,14 @@ export function ProductPresentationControls({
   value: savedValue,
   onChange: commit,
   standalone = false,
-  detailsCollapsible = false,
+  detailsInDialog = false,
   referencePhotos,
 }: {
   product: PresentationProduct;
   value: ProductPresentation;
   onChange: (patch: Partial<ProductPresentation>) => void;
   standalone?: boolean;
-  detailsCollapsible?: boolean;
+  detailsInDialog?: boolean;
   referencePhotos?: SourcePhoto[];
 }) {
   const mode = standalone ? "standalone" : "scene";
@@ -270,13 +266,13 @@ export function ProductPresentationControls({
               onChange={(wearing) => onChange({ wearing })}
             />
           )}
-          {detailsCollapsible ? (
-            <Collapsible>
-              <CollapsibleTrigger>Detail penataan</CollapsibleTrigger>
-              <CollapsibleContent>
-                <FieldGroup className="pt-3">{details}</FieldGroup>
-              </CollapsibleContent>
-            </Collapsible>
+          {detailsInDialog ? (
+            <SparkSettingsSection
+              title="Detail penataan"
+              summary="Sudut, jumlah dan detail produk"
+            >
+              <FieldGroup className="pt-3">{details}</FieldGroup>
+            </SparkSettingsSection>
           ) : (
             details
           )}

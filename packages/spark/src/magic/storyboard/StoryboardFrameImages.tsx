@@ -18,39 +18,43 @@ export function StoryboardFrameImages({
   onChange: (change: Partial<StoryboardFrame>) => void;
   onError: (message: string) => void;
 }) {
+  if (
+    !frame.videoStartImageUrl &&
+    !frame.requiresStartImage &&
+    !frame.endImagePrompt
+  )
+    return null;
   return (
-    <div className="flex min-w-0 flex-col gap-4">
-      <SparkPanel
-        title={`Arsip gambar awal frame ${index + 1}`}
-        description="Opsional. Hasil dapat tetap digunakan langsung di aplikasi tujuan."
-      >
-        {frame.videoStartImageUrl && (
-          <ProductReferenceResult
-            sheet={frame.videoStartImageUrl}
-            imageLabel="gambar awal"
-            filename={storyboardImageFilename(
-              frame.videoStartImageUrl,
-              `frame-${index + 1}-awal`,
-            )}
-          />
-        )}
-        {frame.requiresStartImage && (
-          <StoryboardImageUpload
-            label={
-              frame.startImageUrl ? "Ganti gambar awal" : "Unggah gambar awal"
-            }
-            onError={onError}
-            onImage={(startImageUrl) =>
-              onChange({ startImageUrl, imageApprovalSignature: undefined })
-            }
-          />
-        )}
-      </SparkPanel>
+    <SparkPanel title="Arsip frame" description="Opsional">
+      {(frame.videoStartImageUrl || frame.requiresStartImage) && (
+        <div className="flex min-w-0 flex-col gap-2">
+          <h4 className="text-sm font-medium">Gambar awal</h4>
+          {frame.videoStartImageUrl && (
+            <ProductReferenceResult
+              sheet={frame.videoStartImageUrl}
+              imageLabel="gambar awal"
+              filename={storyboardImageFilename(
+                frame.videoStartImageUrl,
+                `frame-${index + 1}-awal`,
+              )}
+            />
+          )}
+          {frame.requiresStartImage && (
+            <StoryboardImageUpload
+              label={
+                frame.startImageUrl ? "Ganti gambar awal" : "Unggah gambar awal"
+              }
+              onError={onError}
+              onImage={(startImageUrl) =>
+                onChange({ startImageUrl, imageApprovalSignature: undefined })
+              }
+            />
+          )}
+        </div>
+      )}
       {frame.endImagePrompt && (
-        <SparkPanel
-          title="Arsip gambar akhir"
-          description="Unggah hanya jika ingin menyimpan salinan di Lab."
-        >
+        <div className="flex min-w-0 flex-col gap-2">
+          <h4 className="text-sm font-medium">Gambar akhir</h4>
           {frame.endImageUrl && (
             <ProductReferenceResult
               sheet={frame.endImageUrl}
@@ -70,8 +74,8 @@ export function StoryboardFrameImages({
               onChange({ endImageUrl, imageApprovalSignature: undefined })
             }
           />
-        </SparkPanel>
+        </div>
       )}
-    </div>
+    </SparkPanel>
   );
 }

@@ -39,8 +39,8 @@ export const sparkTools = [
     name: "Storyboard",
     description: "Siapkan foto utama, lalu atur pergerakan dan prompt video.",
     icon: Film,
-    detail: "Foto utama · pergerakan · video",
-    steps: 6,
+    detail: "Siapkan · Susun · Hasil",
+    steps: 3,
   },
 ] as const;
 export type SparkTool = (typeof sparkTools)[number];

@@ -23,6 +23,7 @@ import { Badge } from "./components/ui/badge";
 import { Button } from "./components/ui/button";
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
@@ -68,11 +69,13 @@ export interface SparkOption {
 export function SparkPanel({
   title,
   description,
+  actions,
   children,
   rows = false,
 }: {
   title: string;
   description?: string;
+  actions?: ReactNode;
   children: ReactNode;
   rows?: boolean;
 }) {
@@ -84,6 +87,7 @@ export function SparkPanel({
           <h3 id={id}>{title}</h3>
         </CardTitle>
         {description && <CardDescription>{description}</CardDescription>}
+        {actions && <CardAction>{actions}</CardAction>}
       </CardHeader>
       <CardContent>
         <FieldGroup
@@ -121,6 +125,7 @@ export function SparkSheet({
       toolbar={toolbar}
       className="spark-sheet"
       mode={mode}
+      backToParent
     >
       {children}
     </WorkspaceOverlay>

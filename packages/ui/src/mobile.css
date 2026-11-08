@@ -3,12 +3,12 @@
 :is(.magic-page, .spark-sheet) [hidden] { display: none !important; }
 .spark-editor-stack, .workflow-stage { display: flex; min-width: 0; flex-direction: column; gap: 16px; }
 .spark-panel { min-width: 0; }
-.spark-panel .spark-panel-body { gap: 20px; }
+.spark-panel .spark-panel-body { gap: 14px; }
 .spark-panel .spark-panel-body.spark-panel-rows { gap: 0; }
 .spark-panel-heading h3 { font: inherit; }
 .spark-help { font-size: 12px; line-height: 1.6; color: var(--muted-foreground); }
 .spark-row-group { display: flex; flex-direction: column; width: 100%; }
-.spark-action-row[data-slot="button"] { width: 100%; min-height: 64px; height: auto; padding: 12px 8px; gap: 12px; white-space: normal; text-align: left; justify-content: flex-start; }
+.spark-action-row[data-slot="button"] { width: 100%; min-height: 52px; height: auto; padding: 8px; gap: 12px; white-space: normal; text-align: left; justify-content: flex-start; }
 .spark-action-row:not(:last-child) { border-bottom: 1px solid var(--border); }
 .spark-row-icon { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border-radius: var(--radius-md); background: var(--muted); color: var(--muted-foreground); overflow: hidden; }
 .spark-row-icon svg { width: 20px; height: 20px; }
@@ -27,7 +27,7 @@
 .spark-option-label { display: flex; flex-direction: column; align-items: center; gap: 4px; line-height: 1.4; }
 .spark-option-label small { font-size: 12px; font-weight: 400; color: var(--muted-foreground); }
 .spark-options-ratios { max-width: 28rem; display: grid !important; grid-template-columns: repeat(var(--spark-option-count), minmax(0, 1fr)); }
-.spark-options-ratios .spark-option { flex-direction: column; gap: 8px; padding: 12px 3px; min-height: 84px; font-size: 12px; }
+.spark-options-ratios .spark-option { flex-direction: column; gap: 4px; padding: 6px 3px; min-height: 64px; font-size: 12px; }
 .spark-ratio-wrap { display: grid; height: 32px; width: 100%; place-items: center; }
 .spark-ratio { display: block; max-height: 32px; border: 1.5px solid currentColor; border-radius: var(--radius-sm); opacity: .7; }
 .spark-options-swatches { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -95,7 +95,6 @@
 @media (max-width: 760px) {
   .spark-options .spark-option { min-height: 44px; }
   .spark-editor-stack, .workflow-stage { gap: 16px; }
-  .spark-panel .spark-panel-body { gap: 16px; }
   .spark-options-swatches { grid-template-columns: minmax(0, 1fr); }
   .spark-options-chips .spark-option { flex: 1 0 auto; max-width: 100%; overflow-wrap: anywhere; }
   .spark-row-copy { overflow-wrap: anywhere; }

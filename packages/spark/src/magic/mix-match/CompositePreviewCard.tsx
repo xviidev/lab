@@ -1,3 +1,4 @@
+import { ReferencePreview } from "../shared/ReferencePreview";
 import { useState } from "react";
 import {
   copyCanvasImageToClipboard,
@@ -51,34 +52,8 @@ export function CompositePreviewCard({
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        <div
-          className="max-h-96 overflow-y-auto rounded-lg border border-border"
-          tabIndex={0}
-          aria-label="Pratinjau lembar referensi, gulir untuk melihat seluruh gambar"
-        >
-          <img
-            src={imageUrl}
-            alt="Lembar referensi dengan panel MODEL dan produk bernomor"
-            className="h-auto w-full"
-          />
-        </div>
         <div className="grid gap-2 sm:grid-cols-2">
-          <Button
-            onClick={() =>
-              downloadReferenceImage(
-                imageUrl,
-                `evetry-lookbook-${Date.now()}.png`,
-              )
-            }
-          >
-            <DownloadIcon data-icon="inline-start" />
-            Unduh PNG
-          </Button>
-          <Button
-            variant="outline"
-            disabled={isCopying}
-            onClick={() => void handleCopy()}
-          >
+          <Button disabled={isCopying} onClick={() => void handleCopy()}>
             {copied ? (
               <CheckIcon data-icon="inline-start" />
             ) : (
@@ -90,7 +65,20 @@ export function CompositePreviewCard({
                 ? "Gambar Tersalin"
                 : "Salin Gambar"}
           </Button>
+          <Button
+            variant="outline"
+            onClick={() =>
+              downloadReferenceImage(
+                imageUrl,
+                `evetry-lookbook-${Date.now()}.png`,
+              )
+            }
+          >
+            <DownloadIcon data-icon="inline-start" />
+            Unduh PNG
+          </Button>
         </div>
+        <ReferencePreview src={imageUrl} label="lembar referensi" />
         {error && <Alert>{error}</Alert>}
         <p className="text-xs text-muted-foreground">
           Unggah lembar ini bersama teks prompt ke aplikasi AI yang menerima

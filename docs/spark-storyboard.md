@@ -1,20 +1,20 @@
 # Storyboard Spark
 
-Alur: **Produk → Model → Pengaturan foto → Foto utama → Susun adegan → Storyboard → Gambar frame → Video**. Spark menyiapkan referensi, prompt dan menyimpan hasil yang diunggah. Pembuatan gambar/video dilakukan di generator pilihan pengguna.
+Alur: **Siapkan → Susun → Hasil**. Spark menyiapkan referensi, prompt dan menyimpan hasil yang diunggah. Pembuatan gambar/video dilakukan di generator pilihan pengguna.
 
 ## Setup dan foto utama
 
 Templat produk tersedia untuk baju fokus atasan/seluruh badan, jaket/outerwear, dress/gamis, sepatu/sandal, tas dan aksesori, selain celana dan urutan umum. Masing-masing menyediakan tampilan produk, bentuk/pemakaian, detail yang terlihat dan penutup. Petunjuk memakai bahasa Inggris dan tidak meminta sisi atau konstruksi yang tidak didukung foto.
 
-Di **Susun adegan → Tambah adegan tampak belakang**, pilih foto yang benar-benar memperlihatkan belakang produk dari pustaka. Pemilihan ini menambah klip terpisah dengan referensi foto yang tersimpan menurut produk dan ID foto; jumlah foto tidak dianggap bukti adanya tampak belakang. Klip celana pinggang ke bawah tetap mengikuti batas crop tersebut. Video dimulai dalam pose belakang, tanpa memaksa putaran dari depan. Lembar referensi menyertakan foto utama tiap produk serta hanya foto belakang yang secara eksplisit dipilih, terdeduplikasi; foto utama adegan tetap terpisah. Jika sumber dihapus/diganti, pilih ulang referensi belakang yang valid sebelum membuat prompt.
+Di **Susun → Tambah adegan tampak belakang**, pilih foto yang benar-benar memperlihatkan belakang produk dari pustaka. Pemilihan ini menambah klip terpisah dengan referensi foto yang tersimpan menurut produk dan ID foto; jumlah foto tidak dianggap bukti adanya tampak belakang. Klip celana pinggang ke bawah tetap mengikuti batas crop tersebut. Video dimulai dalam pose belakang, tanpa memaksa putaran dari depan. Lembar referensi menyertakan foto utama tiap produk serta hanya foto belakang yang secara eksplisit dipilih, terdeduplikasi; foto utama adegan tetap terpisah. Jika sumber dihapus/diganti, pilih ulang referensi belakang yang valid sebelum membuat prompt.
 
 Pilih 1–12 produk aktif dengan foto dari pustaka proyek. Pengaturan pemakaian, penyajian dan rincian tiap produk memakai drawer dan kontrol bersama seperti Mix & Match. Ganti/lepas produk memperbarui fokus dan penataan terkait. Nama, fakta, JSON dan galeri dikelola di Produk.
 
 Pilih Eva, Tori, model kustom atau Tanpa model. Model bawaan memakai potret, badan tiga sudut dan deskripsi pada dokumen referensi. Tanpa model tidak menyertakan identitas baru. Atur rasio 9:16/16:9/1:1/4:5, latar, cahaya, komposisi, pose, gaya foto, crop dan kamera. Teks tambahan opsional diarahkan ke bahasa Inggris; tulisan asli produk tetap dipertahankan.
 
-Langkah Foto utama menyediakan prompt lengkap tersendiri dan dokumen sumber. Buat foto langsung di aplikasi tujuan; tidak perlu mengunduh lalu mengunggahnya ke Lab untuk melanjutkan. Arsip PNG/JPG/WebP bersifat opsional dan tampil selebar area di bawah produk bila diunggah. Perubahan sumber/pengaturan dapat ditandai pada arsip lama sebagai informasi, tanpa mengunci langkah berikutnya. Mengatur klip tidak mengubah foto utama.
+Bagian Hasil menyediakan prompt lengkap tersendiri dan dokumen sumber. Buat foto langsung di aplikasi tujuan; tidak perlu mengunduh lalu mengunggahnya ke Lab untuk melanjutkan. Arsip PNG/JPG/WebP bersifat opsional dan tampil selebar area di bawah produk bila diunggah. Perubahan sumber/pengaturan dapat ditandai pada arsip lama sebagai informasi, tanpa mengunci langkah berikutnya. Mengatur klip tidak mengubah foto utama.
 
-## Susun adegan
+## Susun
 
 Susun 1–12 frame melalui rel horizontal: tambah, pindah, hapus dan pilih templat urutan. Atur komposisi gambar awal, judul, gerakan dan durasi 1–20 detik. Bawaan draft dan templat baru menggunakan 6 detik; sesuaikan dengan model video tujuan. Nilai draft lama dipertahankan.
 
@@ -42,7 +42,11 @@ Dokumen referensi memuat model bila dipakai dan **satu foto utama tiap produk**.
 
 ## Gambar frame
 
-Rel yang sama dipakai untuk memilih frame, dengan thumbnail bila hasil diarsipkan. Prompt meminta satu gambar berkualitas penuh berdasarkan panel bernomor, foto utama dan sumber asli; bukan memperbesar potongan kecil lembar. Gunakan foto utama dan lembar storyboard langsung di aplikasi tujuan. Bagian referensi menyediakan arsip lembar jika ada serta dokumen sumber produk/model.
+Ceklis di rel menandai frame yang semua promptnya berhasil disalin. Status disimpan dalam draft proyek dan dihitung dari teks prompt saat ini. Jika sebuah prompt berubah, salin versi barunya untuk menampilkan kembali ceklis. **Salin semua prompt** menandai semua frame sekaligus.
+
+Hasil dibuka pada tampilan **Per frame**. Rel menampilkan nomor dan durasi tiap frame. Pilih nomor atau gunakan panah untuk mengganti frame. Salin, edit, dan unduh tersedia di setiap baris prompt. Arsip gambar awal dan akhir berada di bawahnya. Pilih **Dokumen & ekspor** untuk prompt foto utama, lembar storyboard, referensi dan ekspor.
+
+Pilih frame di Hasil atau gunakan Frame sebelumnya dan Frame berikutnya. Prompt gambar, prompt video dan arsip gambar mengikuti frame yang aktif. Prompt meminta satu gambar berkualitas penuh berdasarkan panel bernomor, foto utama dan sumber asli; bukan memperbesar potongan kecil lembar. Gunakan foto utama dan lembar storyboard langsung di aplikasi tujuan. Bagian referensi menyediakan arsip lembar jika ada serta dokumen sumber produk/model.
 
 Gambar awal dan akhir dapat tetap berada di aplikasi tujuan. Tidak ada tombol Setujui frame ini, penghitung persetujuan, atau syarat unggah sebelum Video. Panel arsip gambar awal/akhir hanya untuk menyimpan salinan opsional di Lab. Frame yang memakai foto utama langsung menggunakan aset tersebut di aplikasi tujuan.
 
@@ -50,11 +54,11 @@ Navigasi hanya memerlukan sumber produk/model dan pengaturan prompt yang valid. 
 
 ## Video dan penyimpanan
 
-Pilih frame pada rel Video. Kolom gambar menampilkan arsip awal/akhir bila ada, atau petunjuk memilih aset yang sudah dibuat di aplikasi tujuan. Kolom prompt berisi arahan gerakan ringkas. Di Google Flow, gunakan Video → Frames, pilih gambar awal ke Add start frame dan gambar akhir bila dipilih. Tidak perlu memindahkan gambar ke Lab. Klip dibuat terpisah dan dirakit di editor video pilihan pengguna.
+Prompt video dan arsip awal/akhir tampil bersama hasil gambar untuk frame aktif. Di Google Flow, gunakan Video → Frames, pilih gambar awal ke Add start frame dan gambar akhir bila dipilih. Tidak perlu memindahkan gambar ke Lab. Klip dibuat terpisah dan dirakit di editor video pilihan pengguna.
 
 Prompt video memprioritaskan bukti visual di atas preset dan arahan gerak manual: hanya bagian produk yang jelas terlihat pada gambar acuan boleh ditampilkan. Bagian tersembunyi, terpotong, tertutup atau buram tidak boleh dilengkapi dengan rekaan bentuk, tekstur, logo, jahitan, pengait, bagian dalam atau sisi belakang. Gerakan dikurangi atau ditahan bila akan membuka bagian yang tidak didukung; mode awal/akhir juga melarang rekaan geometri di antara dua gambar. Preset orbit tidak memaksa putaran 30°, tilt/pan dibatasi area terlihat, kamera mundur tidak melengkapi bagian terpotong, dan kamera mendekat berhenti sebelum detail tidak terbaca. Aturan ini berupa instruksi prompt; Lab tidak menganalisis atau memvalidasi gambar/video hasil generator.
 
-Layout mengikuti Mix & Match. Rel tetap selebar area. Pengaturan, prompt dan hasil disusun dua kolom pada ruang kerja lebar, satu kolom pada ruang sempit. Navigasi delapan langkah menyesuaikan menjadi beberapa baris. Keyboard dan reduced motion tetap didukung.
+Siapkan berisi produk, model dan pengaturan foto. Susun berisi rel adegan dan pengaturan klip. Hasil berisi prompt bersama, hasil tiap frame, referensi dan ekspor. Keyboard dan reduced motion tetap didukung.
 
 TXT memuat prompt foto utama, lembar storyboard, gambar frame dan video, serta petunjuk penggunaan langsung di aplikasi tujuan. JSON hasil memuat prompt, model, sumber produk, dokumen referensi dan gambar yang memang diarsipkan; ini paket hasil, bukan format impor draft. Draft versi 1 dan arsip lama tetap dibaca tanpa menghapus data. Draft serta unggahan opsional disimpan di IndexedDB sesuai proyek/workflow dan ikut cadangan Lab.
 

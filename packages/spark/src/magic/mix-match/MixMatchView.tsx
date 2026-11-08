@@ -193,7 +193,7 @@ export function MixMatchView({
               <WorkflowFooter
                 onBack={step > 0 ? () => setCurrentStep(step - 1) : undefined}
                 onNext={() => setCurrentStep(step + 1)}
-                nextLabel={step === 2 ? "Buat prompt" : "Berikutnya"}
+                nextLabel={["Pilih model", "Atur hasil", "Buat prompt"][step]}
                 nextDisabled={step >= maxStep}
                 status={
                   (step === 0 ? productErrors[0] : errors[0]) ||

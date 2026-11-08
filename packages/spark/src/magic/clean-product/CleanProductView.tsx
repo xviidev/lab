@@ -258,7 +258,7 @@ export function CleanProductView({
                     product={product}
                     value={presentation}
                     standalone
-                    detailsCollapsible
+                    detailsInDialog
                     onChange={updatePresentation}
                   />
                 </SparkSettingsSection>
@@ -300,6 +300,7 @@ export function CleanProductView({
                   onChange={setPrompt}
                   onCopy={() => void copyPrompt()}
                   copied={copied}
+                  enhance
                 />
 
                 <ProductReferenceResult
@@ -329,7 +330,7 @@ export function CleanProductView({
         }
         nextLabel={
           currentStep === 0
-            ? "Berikutnya"
+            ? "Atur hasil foto"
             : currentStep === 1
               ? "Buat prompt foto"
               : copied

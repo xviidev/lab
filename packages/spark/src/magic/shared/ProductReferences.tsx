@@ -1,6 +1,6 @@
 import { Alert } from "@evetry/ui/components/ui/alert";
 import { Button } from "@evetry/ui/components/ui/button";
-import { cn } from "@evetry/ui/lib/utils";
+import { ReferencePreview } from "./ReferencePreview";
 import { SparkMediaTray } from "@evetry/ui/mobile";
 import { CheckIcon, CopyIcon, DownloadIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -133,12 +133,10 @@ export function ProductReferencesInput({
 export function ProductReferenceResult({
   sheet,
   filename,
-  noScroll = false,
   imageLabel,
 }: {
   sheet: string;
   filename: string;
-  noScroll?: boolean;
   imageLabel?: string;
 }) {
   const [copied, setCopied] = useState(false);
@@ -162,35 +160,8 @@ export function ProductReferenceResult({
   if (!sheet) return null;
   return (
     <div className="flex flex-col gap-2">
-      <div
-        className={cn(
-          "rounded-lg border border-border overflow-hidden",
-          noScroll ? "" : "max-h-80 overflow-y-auto",
-        )}
-        tabIndex={0}
-        aria-label={`Pratinjau ${imageLabel ?? "referensi gabungan"}, gulir untuk melihat seluruh gambar`}
-      >
-        <img
-          src={sheet}
-          alt={imageLabel ?? "Lembar referensi produk gabungan bernomor"}
-          className="h-auto w-full object-contain"
-        />
-      </div>
       <div className="grid gap-2 sm:grid-cols-2">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => downloadReferenceImage(sheet, filename)}
-        >
-          <DownloadIcon data-icon="inline-start" />
-          {imageLabel ? `Unduh ${imageLabel}` : "Unduh Referensi Gabungan"}
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={isCopying}
-          onClick={() => void copy()}
-        >
+        <Button size="sm" disabled={isCopying} onClick={() => void copy()}>
           {copied ? (
             <CheckIcon data-icon="inline-start" />
           ) : (
@@ -200,9 +171,23 @@ export function ProductReferenceResult({
             ? "Menyalin…"
             : copied
               ? "Gambar Tersalin"
-              : "Salin Gambar"}
+              : imageLabel
+                ? `Salin ${imageLabel}`
+                : "Salin gambar"}
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => downloadReferenceImage(sheet, filename)}
+        >
+          <DownloadIcon data-icon="inline-start" />
+          {imageLabel ? `Unduh ${imageLabel}` : "Unduh Referensi Gabungan"}
         </Button>
       </div>
+      <ReferencePreview
+        src={sheet}
+        label={imageLabel ?? "referensi gabungan"}
+      />
       {copyError && <Alert>{copyError}</Alert>}
       <p className="text-xs text-muted-foreground">
         {imageLabel
