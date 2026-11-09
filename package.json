@@ -30,6 +30,7 @@
     "shadcn": "^4.22.0"
   },
   "dependencies": {
+    "@evetry/relay": "workspace:*",
     "jose": "^6.2.15"
   }
 }

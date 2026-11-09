@@ -4,6 +4,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import {
   ArrowDownToLine,
   ArrowRight,
+  ArrowLeftRight,
   Clapperboard,
   FolderOpen,
   Layers2,
@@ -165,7 +166,7 @@ export function Launcher() {
       <section aria-labelledby="apps-title">
         <div className="section-heading">
           <h2 id="apps-title">
-            Aplikasi <span>3</span>
+            Aplikasi <span>4</span>
           </h2>
         </div>
         <div className="app-grid">
@@ -236,6 +237,25 @@ export function Launcher() {
                 nativeButton={false}
               >
                 Buka Reel
+                <ArrowRight data-icon="inline-end" />
+              </Button>
+            </CardFooter>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                <div className="app-identity">
+                  <span className="app-symbol reel-symbol">
+                    <ArrowLeftRight />
+                  </span>
+                  <span>Relay</span>
+                </div>
+              </CardTitle>
+              <CardDescription>Kirim teks antarperangkat</CardDescription>
+            </CardHeader>
+            <CardFooter className="justify-end">
+              <Button size="sm" render={<Link to="/relay" />} nativeButton={false}>
+                Buka Relay
                 <ArrowRight data-icon="inline-end" />
               </Button>
             </CardFooter>

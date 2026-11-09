@@ -7,7 +7,7 @@ import {
   lazyRouteComponent,
   Link,
 } from "@tanstack/react-router";
-import { Grid2X2, Layers2, Clapperboard, Sparkles } from "lucide-react";
+import { ArrowLeftRight, Grid2X2, Layers2, Clapperboard, Sparkles } from "lucide-react";
 import { EvetryLogo } from "@evetry/ui/components/EvetryLogo";
 import { Badge } from "@evetry/ui/components/ui/badge";
 import { InstallApp } from "@evetry/ui/components/install-app";
@@ -45,6 +45,10 @@ function Shell() {
             <Clapperboard size={18} />
             <span>Reel</span>
           </Link>
+          <Link to="/relay">
+            <ArrowLeftRight size={18} />
+            <span>Relay</span>
+          </Link>
         </nav>
         <div className="rail-bottom">
           <span className="version">
@@ -75,7 +79,7 @@ function Shell() {
         <Outlet />
         <footer className="footer">
           <span>Evetry Lab</span>
-          <span>Data disimpan di browser ini.</span>
+          <span>Data proyek disimpan di browser ini.</span>
         </footer>
       </div>
     </div>
@@ -106,6 +110,11 @@ const home = createRoute({
   getParentRoute: () => root,
   path: "/",
   component: Launcher,
+});
+const relay = createRoute({
+  getParentRoute: () => root,
+  path: "/relay",
+  component: lazyRouteComponent(() => import("@evetry/relay"), "Relay"),
 });
 const vault = createRoute({
   getParentRoute: () => root,
@@ -165,6 +174,7 @@ export const router = createRouter({
   routeTree: root.addChildren([
     home,
     vault,
+    relay,
     forma,
     reel,
     spark.addChildren([

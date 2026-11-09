@@ -4,13 +4,14 @@ import path from "node:path";
 import ts from "typescript";
 const root = process.cwd();
 const failures = [];
-const packageNames = ["ui", "forma", "core", "spark", "reel"];
+const packageNames = ["ui", "forma", "core", "spark", "reel", "relay"];
 const allowed = {
   ui: [],
   forma: ["ui"],
   core: ["ui", "forma"],
   spark: ["ui", "core", "forma"],
   reel: ["ui", "core"],
+  relay: ["ui"],
 };
 const originals = JSON.parse(
   fs.readFileSync("apps/lab/src/template-integrity.json", "utf8"),
@@ -94,5 +95,4 @@ for (const name of packageNames) {
 if (failures.length) {
   console.error(failures.join("\n"));
   process.exitCode = 1;
-} else console.log("Package boundaries passed: UI → Forma/Core → Spark → Lab.");
-
+} else console.log("Package boundaries passed.");

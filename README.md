@@ -25,6 +25,7 @@ apps/lab/          Aplikasi utama, launcher, route, dan public assets
 packages/ui/       Primitif shadcn/Base UI, tema, logo, dan komponen mobile
 packages/forma/    Studio: template, dokumen/history, canvas, layer, PNG/PDF
 packages/spark/    Mix & Match, Foto Produk Clean, Atribut JSON, Storyboard
+packages/relay/    Antarmuka, API, dan skema D1 Relay
 packages/core/     IndexedDB, proyek/cadangan, katalog Evetry, dan engine bersama
 scripts/           Pemeriksaan batas package
 ```
@@ -54,6 +55,22 @@ bunx wrangler pages deploy dist --project-name evetry-lab --branch main --commit
 ```
 
 Perintah mengunggah hasil build lokal; perubahan sumber tidak otomatis dikirim ke GitHub.
+
+### Database D1 Lab
+
+Database D1 `lab` dipakai bersama oleh fitur Lab. Di proyek Cloudflare Pages `evetry-lab`, tambahkan binding D1 `DB` yang mengarah ke database `lab` sebelum deploy. [Pengaturan binding Cloudflare Pages](https://developers.cloudflare.com/pages/functions/bindings/#d1-databases)
+
+### Aktifkan Relay
+
+Untuk mencoba Relay secara lokal, jalankan `bun run dev` dengan Node.js 22.13 atau lebih baru. Vite memakai API Relay dengan SQLite sementara di memori. Kode dan pesan lokal hilang saat server pengembangan direstart.
+
+Terapkan skema Relay ke database `lab` yang sudah ada. Skema ini membuat tabel `text_share` dan `text_share_limits` jika belum ada.
+
+```powershell
+bunx wrangler d1 execute lab --remote --file=packages/relay/schema.sql
+```
+
+Di perangkat pengirim, buka **Relay → Kirim**, tempel teks, pilih durasi, lalu buat kode tiga karakter. Di perangkat penerima, buka **Relay → Terima** dan masukkan kode. Kedua perangkat perlu membuka domain Lab yang sama. Durasi kode dapat dipilih antara 1, 3, 5, atau 10 menit dengan bawaan 3 menit. Satu kode memuat satu teks hingga 16 KB. Siapa pun yang mengetahui kode dapat membukanya satu kali. Setelah dibuka, teks dihapus dari penyimpanan aktif. Data yang kedaluwarsa berhenti bisa diakses dan dibersihkan saat kode berikutnya dibuat. Pembuatan dan pembukaan kode masing-masing dibatasi sepuluh percobaan per menit per alamat IP.
 
 ### Aktifkan Enhance prompt
 

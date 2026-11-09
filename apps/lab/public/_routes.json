@@ -1,5 +1,5 @@
 {
   "version": 1,
-  "include": ["/api/enhance-prompt", "/vault"],
+  "include": ["/api/enhance-prompt", "/api/text-share", "/vault"],
   "exclude": []
 }

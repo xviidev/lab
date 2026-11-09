@@ -12,6 +12,7 @@
     "@evetry/core": "workspace:*",
     "@evetry/forma": "workspace:*",
     "@evetry/reel": "workspace:*",
+    "@evetry/relay": "workspace:*",
     "@evetry/spark": "workspace:*",
     "@evetry/ui": "workspace:*",
     "@fontsource-variable/inter": "^5.2.0",
