@@ -3,12 +3,12 @@ import {
   ArrowLeftRight,
   ArrowUpRight,
   Clipboard,
-  Copy,
   Hash,
   KeyRound,
   ShieldCheck,
   Timer,
 } from "lucide-react";
+import { CopyFeedback } from "@evetry/ui/components/copy-feedback";
 import { Badge } from "@evetry/ui/components/ui/badge";
 import { Button } from "@evetry/ui/components/ui/button";
 import { Card, CardContent } from "@evetry/ui/components/ui/card";
@@ -254,6 +254,13 @@ function Receive() {
   const [text, setText] = useState<string | null>(null);
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
+  const [copiedAt, setCopiedAt] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (copiedAt === null) return;
+    const timer = setTimeout(() => setCopiedAt(null), 2000);
+    return () => clearTimeout(timer);
+  }, [copiedAt]);
 
   async function receive() {
     setBusy(true);
@@ -286,8 +293,10 @@ function Receive() {
     if (text === null) return;
     try {
       await navigator.clipboard.writeText(text);
-      setStatus("Teks disalin.");
+      setStatus("");
+      setCopiedAt(Date.now());
     } catch {
+      setCopiedAt(null);
       field.current?.focus();
       field.current?.select();
       setStatus("Teks dipilih. Salin dari kolom teks.");
@@ -374,15 +383,20 @@ function Receive() {
             />
           </Field>
           <div className="flex flex-wrap gap-2">
-            <Button size="lg" className="min-h-11" onClick={() => void copy()}>
-              <Copy data-icon="inline-start" />
-              Salin teks
+            <Button
+              size="lg"
+              className="min-h-11 min-w-30"
+              aria-label="Salin teks"
+              onClick={() => void copy()}
+            >
+              <CopyFeedback copied={copiedAt !== null} label="Salin teks" />
             </Button>
             <Button
               size="lg"
               className="min-h-11"
               variant="outline"
               onClick={() => {
+                setCopiedAt(null);
                 setText(null);
                 setCode("");
                 setStatus("");

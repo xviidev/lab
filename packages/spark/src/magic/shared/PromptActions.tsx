@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from "react";
-import { Check, Copy, Pencil } from "lucide-react";
+import { Pencil } from "lucide-react";
+import { CopyFeedback } from "@evetry/ui/components/copy-feedback";
 import { Button } from "@evetry/ui/components/ui/button";
 import { Field, FieldLabel } from "@evetry/ui/components/ui/field";
 import { Textarea } from "@evetry/ui/components/ui/textarea";
@@ -34,12 +35,7 @@ export function PromptActions({
     <>
       <div className="flex flex-wrap items-center gap-2">
         <Button onClick={onCopy} aria-label={`Salin ${title.toLowerCase()}`}>
-          {copied ? (
-            <Check data-icon="inline-start" />
-          ) : (
-            <Copy data-icon="inline-start" />
-          )}
-          <span role="status">{copied ? "Tersalin" : "Salin prompt"}</span>
+          <CopyFeedback copied={copied} label="Salin prompt" />
         </Button>
         <Button
           variant="outline"
