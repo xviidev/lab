@@ -345,9 +345,14 @@ h1 {
   .rail nav {
     flex-direction: row;
     gap: 5px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding-block: 2px;
+    scrollbar-width: thin;
   }
   .rail nav a {
-    flex: 1;
+    flex: 1 0 64px;
+    white-space: nowrap;
     flex-direction: column;
     justify-content: center;
     gap: 5px;
