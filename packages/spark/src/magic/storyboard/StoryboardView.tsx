@@ -80,6 +80,7 @@ import { selectLibraryProduct } from "../../product-data";
 import { productReferencePhotos } from "../shared/product-reference-photos";
 import { changeStoryboardProduct } from "./storyboard-products";
 import { STORYBOARD_TEMPLATES } from "./storyboard-templates";
+import { StoryboardMusicPreview } from "./StoryboardMusicPreview";
 import {
   createStoryboardRearFrame,
   storyboardRearPhotos,
@@ -592,6 +593,7 @@ export function StoryboardView({
                 >
                   <SparkTextField
                     label="Catatan latar"
+                    aiKind="notes"
                     value={draft.setting}
                     maxLength={2000}
                     multiline
@@ -599,6 +601,7 @@ export function StoryboardView({
                   />
                   <SparkTextField
                     label="Batasan konsistensi"
+                    aiKind="notes"
                     value={draft.continuity}
                     maxLength={2000}
                     multiline
@@ -1125,6 +1128,7 @@ export function StoryboardView({
                 </li>
               ))}
             </ol>
+            <StoryboardMusicPreview key={pendingTemplate.id} templateId={pendingTemplate.id} />
             <Button
               onClick={() => {
                 const frames = pendingTemplate.frames.map((frame) => ({

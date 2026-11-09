@@ -20,6 +20,7 @@ import {
   type CSSProperties,
 } from "react";
 import { Badge } from "./components/ui/badge";
+import { AiTextSuggestion } from "./components/ai-text-suggestion";
 import { Button } from "./components/ui/button";
 import {
   Card,
@@ -447,6 +448,7 @@ export function SparkTextField({
   multiline = false,
   maxLength,
   rows = 3,
+  aiKind,
 }: {
   label: string;
   value: string;
@@ -456,6 +458,7 @@ export function SparkTextField({
   multiline?: boolean;
   maxLength?: number;
   rows?: number;
+  aiKind?: "description" | "notes";
 }) {
   const id = useId();
   return (
@@ -487,6 +490,7 @@ export function SparkTextField({
         />
       )}
       {description && <FieldDescription>{description}</FieldDescription>}
+      {aiKind && <AiTextSuggestion kind={aiKind} text={value} maxLength={maxLength} onApply={onChange} />}
     </Field>
   );
 }

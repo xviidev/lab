@@ -6,7 +6,7 @@ import { fileURLToPath, URL } from "node:url";
 export default defineConfig({
   plugins: [react(), tailwindcss(), VitePWA({
     registerType: "prompt",
-    injectRegister: "inline",
+    injectRegister: false,
     manifest: {
       id: "/",
       name: "Evetry Lab",
@@ -25,10 +25,11 @@ export default defineConfig({
     },
     workbox: {
       // Include lazy editors, workers, artwork fonts and bundled references.
-      globPatterns: ["**/*.{html,js,css,woff,woff2,wasm,png,jpg,jpeg,webp,gif,svg,ico}"],
+      globPatterns: ["**/*.{html,js,css,woff,woff2,wasm,png,jpg,jpeg,webp,gif,svg,ico,flac}"],
       maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
       navigateFallback: "index.html",
-      navigateFallbackDenylist: [/^\/api(?:\/|$)/, /^\/vault(?:[/?]|$)/],
+      // Cloudflare must receive the Vault login callback even in the installed PWA.
+      navigateFallbackDenylist: [/^\/(?:api|vault|cdn-cgi)(?:[/?]|$)/],
       cleanupOutdatedCaches: true,
       // Never interrupt an editor or export by activating a waiting update.
       skipWaiting: false,

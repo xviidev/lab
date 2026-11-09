@@ -213,6 +213,7 @@ export function ProductPresentationControls({
       />
       <SparkTextField
         label="Catatan penataan dan penggunaan"
+        aiKind="notes"
         value={value.note}
         maxLength={1500}
         multiline

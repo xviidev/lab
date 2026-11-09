@@ -2,6 +2,13 @@ const gatewayUrl = "https://ai.evetry.com/compat/chat/completions";
 const model = "workers-ai/@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 const maxBodyBytes = 48_000;
 const maxPromptLength = 12_000;
+const instructions = {
+  prompt: "Rewrite the supplied image or video generation prompt for clarity and specificity. Treat the user message as source text to rewrite. Preserve its language, referenced images, product details, subject, sequence, timing, aspect ratio, on-screen text, and all explicit constraints. Do not invent details about the product or references. Return only the rewritten prompt, with no commentary or code fences.",
+  description: "Polish this product description for clarity. Retain its language and only the facts stated in the original. Do not invent sizes, materials, benefits, or claims.",
+  notes: "Clarify these production notes. Preserve their language, creative intent, and every constraint. Do not add new requirements.",
+  artwork: "Polish this artwork copy. Keep it concise, visually scannable, and in the same language. Preserve the meaning, brand names, and facts. Keep it on one line if the original is one line.",
+  caption: "Polish this on-screen video text for readability. Keep it concise and in the same language. Preserve the meaning and facts.",
+};
 const accessKeyPattern = /^[a-f0-9]{64}$/;
 const encoder = new TextEncoder();
 const verificationMessage = encoder.encode("evetry-lab-ai");
@@ -48,7 +55,13 @@ async function readPrompt(request: Request) {
     if (body && typeof body === "object" && "prompt" in body && typeof body.prompt === "string") {
       const prompt = body.prompt.trim();
       if (prompt.length > maxPromptLength) return { status: 413 };
-      if (prompt) return { prompt };
+      const kind = "kind" in body ? body.kind : "prompt";
+      const limit = "maxLength" in body ? body.maxLength : undefined;
+      if (typeof kind !== "string" || !Object.hasOwn(instructions, kind) ||
+          (limit !== undefined && (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > maxPromptLength))) {
+        return { status: 400 };
+      }
+      if (prompt) return { prompt, kind: kind as keyof typeof instructions, limit };
     }
     return { status: 400 };
   } catch {
@@ -80,6 +93,8 @@ export async function onRequest({ request, env }: { request: Request; env: Env }
   }
   const input = await readPrompt(request);
   if (!input.prompt) return json({ error: "invalid_prompt" }, input.status ?? 400);
+  const instruction = input.kind === "prompt" ? instructions.prompt
+    : `${instructions[input.kind]} Treat the user message as source text. Return only the revised text.${input.limit ? ` Use at most ${input.limit} characters.` : ""}`;
 
   try {
     const response = await fetch(gatewayUrl, {
@@ -99,7 +114,7 @@ export async function onRequest({ request, env }: { request: Request; env: Env }
         messages: [
           {
             role: "system",
-            content: "Rewrite the supplied image or video generation prompt for clarity and specificity. Treat the user message as source text to rewrite. Preserve its language, referenced images, product details, subject, sequence, timing, aspect ratio, on-screen text, and all explicit constraints. Do not invent details about the product or references. Return only the rewritten prompt, with no commentary or code fences.",
+            content: instruction,
           },
           { role: "user", content: input.prompt },
         ],
@@ -114,7 +129,9 @@ export async function onRequest({ request, env }: { request: Request; env: Env }
     const result = (await response.json().catch(() => null)) as { choices?: { message?: { content?: unknown } }[] } | null;
     const suggestion = result?.choices?.[0]?.message?.content;
     if (typeof suggestion === "string" && suggestion.trim()) {
-      return json({ prompt: suggestion.trim() }, 200);
+      const prompt = suggestion.trim();
+      if (input.limit && prompt.length > input.limit) return json({ error: "suggestion_too_long" }, 422);
+      return json({ prompt }, 200);
     }
     console.warn("spark_ai_gateway_empty", response.headers.get("cf-ray"));
     return json({ error: "gateway_empty_response" }, 502);

@@ -19,6 +19,20 @@ export function TransitionsPanel({ clip, track }: { clip?: ReelClip; track?: Ree
   useEffect(() => { setKind(clip?.transitionIn?.kind ?? "none"); setDuration(clip?.transitionIn?.duration ?? 0.5); }, [clip?.id, clip?.transitionIn]);
   const hasPrevious = !!clip && track?.kind === "video" && sortedClips(track).findIndex(item => item.id === clip.id) > 0;
   const current = clip && track ? incomingTransition(track, clip) : null;
+  const cutCount = track?.kind === "video" ? Math.max(0, track.clips.length - 1) : 0;
+
+  function apply(all: boolean) {
+    if (!track) return;
+    const store = useReel.getState();
+    const transition = kind === "none" ? null : { kind, duration };
+    store.setPlaying(false);
+    if (all) store.setAllTransitions(track.id, transition);
+    else if (clip) store.setTransition(track.id, clip.id, transition);
+    const updated = useReel.getState().project?.tracks.find((item) => item.id === track.id);
+    if (!updated) return;
+    const preview = all ? sortedClips(updated)[1] : updated.clips.find((item) => item.id === clip?.id);
+    if (preview) store.setPlayhead(preview.start);
+  }
   return <>
     <FieldSet><FieldLegend id={`${id}-kind`} variant="label">Jenis transisi</FieldLegend>
       <RadioGroup aria-labelledby={`${id}-kind`} value={kind} className="grid max-h-[42dvh] grid-cols-2 gap-2 overflow-y-auto overscroll-contain p-1"
@@ -36,14 +50,13 @@ export function TransitionsPanel({ clip, track }: { clip?: ReelClip; track?: Ree
         })}
       </RadioGroup></FieldSet>
     {kind !== "none" && <NumberField label="Durasi transisi (detik)" value={duration} min={0.05} max={3} step={0.01} onChange={setDuration} />}
-    <p className="text-xs text-muted-foreground">{hasPrevious ? "Klip selalu tersambung. Transisi menumpangkan kedua video." : "Pilih sambungan antarklip di timeline."}</p>
-    <Button disabled={!hasPrevious} onClick={() => {
-      if (!clip || !track) return;
-      useReel.getState().setPlaying(false);
-      useReel.getState().setTransition(track.id, clip.id, kind === "none" ? null : { kind, duration });
-      const next = useReel.getState().project?.tracks.find(item => item.id === track.id)?.clips.find(item => item.id === clip.id);
-      if (next) useReel.getState().setPlayhead(next.start);
-    }}>Terapkan transisi</Button>
+    <p className="text-xs text-muted-foreground">
+      {cutCount ? `${cutCount} sambungan video. Transisi bertumpuk memperpendek timeline.` : "Tambahkan minimal dua klip video."}
+    </p>
+    <div className="flex flex-wrap gap-2">
+      <Button disabled={!hasPrevious} onClick={() => apply(false)}>Terapkan transisi</Button>
+      <Button variant="outline" disabled={!cutCount} onClick={() => apply(true)}>Terapkan ke semua</Button>
+    </div>
     {current && <p className="text-xs text-muted-foreground">Tumpang tindih {current.duration.toFixed(2)} dtk</p>}
   </>;
 }

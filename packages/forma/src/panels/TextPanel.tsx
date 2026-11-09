@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { AiTextSuggestion } from "@evetry/ui/components/ai-text-suggestion";
 import {
   Field,
   FieldGroup,
@@ -111,6 +112,12 @@ export function TextPanel() {
                       text: event.target.value,
                     })
                   }
+                />
+                <AiTextSuggestion
+                  key={selectedDesignObject.id}
+                  kind="artwork"
+                  text={selectedDesignObject.text ?? ""}
+                  onApply={(text) => updateDesignObject(selectedDesignObject.id, { text })}
                 />
               </Field>
               <FieldSet>

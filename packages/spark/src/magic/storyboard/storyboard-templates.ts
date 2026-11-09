@@ -1,4 +1,5 @@
 import type { StoryboardFrame } from "@evetry/core/storyboard";
+import { storyboardCatalog, type StoryboardTemplateId } from "@evetry/core/storyboard-catalog";
 import {
   LEGACY_STORYBOARD_TEMPLATES,
   neutralTemplateText,
@@ -35,8 +36,7 @@ function shot(
 }
 
 function productTemplate(
-  id: string,
-  label: string,
+  id: StoryboardTemplateId,
   description: string,
   hero: string,
   fit: string,
@@ -46,7 +46,7 @@ function productTemplate(
 ): StoryboardTemplate {
   return {
     id,
-    label,
+    label: storyboardCatalog[id].templateTitle,
     description,
     frames: [
       shot(
@@ -83,7 +83,6 @@ function productTemplate(
 const PRODUCT_TEMPLATES: StoryboardTemplate[] = [
   productTemplate(
     "tops-detail",
-    "Baju · Fokus Atasan",
     "Atasan → Potongan → Detail → Penutup",
     "Front-facing upper-body view of the approved top, from the shoulders through its hem. Keep the entire garment visible; do not widen into a full-body outfit shot.",
     "Show the same upper-body crop with arms relaxed and clear of the top. Reveal only source-established sleeve, collar and hem construction.",
@@ -92,8 +91,7 @@ const PRODUCT_TEMPLATES: StoryboardTemplate[] = [
   ),
   productTemplate(
     "tops-full-body",
-    "Baju · Seluruh Badan",
-    "Outfit → Fit atasan → Detail → Penutup",
+    "Paduan busana → Potongan atasan → Detail → Penutup",
     "Head-to-toe front-facing view of the approved person and outfit, making the top easy to read.",
     "Head-to-toe relaxed stance showing the top's actual fit and drape without turning to an unsupported side.",
     "Close-up of an existing visible top fabric or stitching detail; keep the selected outfit unchanged.",
@@ -102,7 +100,6 @@ const PRODUCT_TEMPLATES: StoryboardTemplate[] = [
   ),
   productTemplate(
     "outerwear",
-    "Jaket / Outerwear",
     "Tampilan → Lapisan → Detail → Penutup",
     "Front view of the approved jacket or outerwear from shoulders to hem, with the source-established fastening state.",
     "Hold a relaxed front pose with sleeves and outerwear silhouette readable. Keep the original layering; do not open, remove or unzip the garment to reveal unseen lining.",
@@ -111,7 +108,6 @@ const PRODUCT_TEMPLATES: StoryboardTemplate[] = [
   ),
   productTemplate(
     "dress-full-body",
-    "Dress / Gamis",
     "Seluruh badan → Siluet → Detail → Penutup",
     "Head-to-toe front view of the approved dress or gamis, with its entire hem and source-established silhouette visible.",
     "Hold a natural full-body stance showing the dress's actual drape. Keep feet grounded; do not lift the hem or expose unseen layers.",
@@ -121,7 +117,6 @@ const PRODUCT_TEMPLATES: StoryboardTemplate[] = [
   ),
   productTemplate(
     "footwear",
-    "Sepatu / Sandal",
     "Sepasang → Bentuk → Detail → Penutup",
     "Show the approved footwear pair at realistic scale in the source-established presentation, worn only if supported by the approved master photo.",
     "Hold the same supported shoe angle and show its actual silhouette. Do not lift or rotate to reveal an unreferenced sole, heel or inner side.",
@@ -130,7 +125,6 @@ const PRODUCT_TEMPLATES: StoryboardTemplate[] = [
   ),
   productTemplate(
     "bag",
-    "Tas",
     "Tampilan → Cara pakai → Detail → Penutup",
     "Show the entire approved bag, preserving its actual shape, strap arrangement and source-established carrying pose.",
     "Hold the approved bag pose with its visible side unobstructed. Keep the source-established opening state; do not unzip or reveal unseen compartments.",
@@ -139,7 +133,6 @@ const PRODUCT_TEMPLATES: StoryboardTemplate[] = [
   ),
   productTemplate(
     "accessories",
-    "Aksesori",
     "Tampilan → Pemakaian → Detail → Penutup",
     "Show the complete approved accessory at realistic scale, retaining the source-established wearing or product-only presentation.",
     "Hold the supported accessory pose with its identifying details visible. Do not invent a wearer or unseen attachment mechanism.",
@@ -151,7 +144,7 @@ const PRODUCT_TEMPLATES: StoryboardTemplate[] = [
 export const STORYBOARD_TEMPLATES: StoryboardTemplate[] = [
   {
     id: "fashion-walk",
-    label: "OOTD / Fashion Walk",
+    label: storyboardCatalog["fashion-walk"].templateTitle,
     description: "Seluruh badan → Pose → Detail bahan → Penutup",
     frames: [
       shot(
@@ -185,7 +178,7 @@ export const STORYBOARD_TEMPLATES: StoryboardTemplate[] = [
   },
   {
     id: "product-feature",
-    label: "Product Feature",
+    label: storyboardCatalog["product-feature"].templateTitle,
     description: "Produk utuh → Detail fungsi → Penutup",
     frames: [
       shot(
@@ -210,7 +203,7 @@ export const STORYBOARD_TEMPLATES: StoryboardTemplate[] = [
   },
   {
     id: "pants-studio",
-    label: "Celana · Pinggang ke Bawah",
+    label: storyboardCatalog["pants-studio"].templateTitle,
     description: "Semua frame dibatasi di bawah pinggang",
     frames: [
       shot(
@@ -252,8 +245,8 @@ export const STORYBOARD_TEMPLATES: StoryboardTemplate[] = [
   },
   {
     id: "pants-full-body",
-    label: "Celana · Seluruh Badan",
-    description: "Outfit seluruh badan → Fit celana → Bahan → Penutup",
+    label: storyboardCatalog["pants-full-body"].templateTitle,
+    description: "Paduan busana → Potongan celana → Bahan → Penutup",
     frames: [
       shot(
         "Full-Body Trouser Look",
@@ -286,9 +279,9 @@ export const STORYBOARD_TEMPLATES: StoryboardTemplate[] = [
   },
   {
     id: "glow-up",
-    label: "Ugly to Glow Up",
+    label: storyboardCatalog["glow-up"].templateTitle,
     description:
-      "Pakaian tidak serasi → Tutup lensa → Outfit pilihan → Penutup",
+      "Pakaian tidak serasi → Tutup lensa → Busana pilihan → Penutup",
     frames: [
       {
         ...shot(
@@ -325,9 +318,9 @@ export const STORYBOARD_TEMPLATES: StoryboardTemplate[] = [
   },
   {
     id: "transform-multi-style",
-    label: "Transformasi · 1 Produk Multi-Gaya",
+    label: storyboardCatalog["transform-multi-style"].templateTitle,
     description:
-      "Joget before (8s) → Gaya 1 (4s) → Gaya 2 (4s) → Gaya 3 (4s) → Gaya 4 (4s)",
+      "Joget pembuka (8 dtk) → Empat gaya (masing-masing 4 dtk)",
     frames: [
       shot(
         "Ugly Mode Before",
@@ -378,8 +371,8 @@ export const STORYBOARD_TEMPLATES: StoryboardTemplate[] = [
   },
   {
     id: "hold-cover-multi-style",
-    label: "Pegang Pakaian · 4 Gaya",
-    description: "Pegang pakaian (4s) → Tutup lensa (4s) → 4 gaya (masing-masing 4s)",
+    label: storyboardCatalog["hold-cover-multi-style"].templateTitle,
+    description: "Pegang pakaian (4 dtk) → Tutup lensa (4 dtk) → Empat gaya (masing-masing 4 dtk)",
     frames: [
       shot(
         "Hold the Hero Garment",
@@ -411,8 +404,8 @@ export const STORYBOARD_TEMPLATES: StoryboardTemplate[] = [
   },
   {
     id: "flat-lay-zoom",
-    label: "Flat Lay · Zoom Dramatis",
-    description: "Flat lay outfit (4s) → Zoom dramatis saat dipakai (4s)",
+    label: storyboardCatalog["flat-lay-zoom"].templateTitle,
+    description: "Busana ditata datar (4 dtk) → Sorot dekat saat dipakai (4 dtk)",
     frames: [
       shot(
         "Flat Lay Outfit",
@@ -436,7 +429,7 @@ export const STORYBOARD_TEMPLATES: StoryboardTemplate[] = [
   },
   {
     id: "reveal",
-    label: "Unboxing / Reveal",
+    label: storyboardCatalog["reveal"].templateTitle,
     description: "Potongan detail → Produk utuh → Pemakaian",
     frames: [
       shot(

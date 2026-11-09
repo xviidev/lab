@@ -447,6 +447,7 @@ function ProductEditor({
               />
               <SparkTextField
                 label="Deskripsi detail"
+                aiKind="description"
                 multiline
                 rows={5}
                 maxLength={12000}
@@ -496,6 +497,7 @@ function ProductEditor({
               />
               <SparkTextField
                 label="Catatan produk"
+                aiKind="notes"
                 multiline
                 maxLength={4000}
                 value={draft.notes ?? ""}

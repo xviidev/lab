@@ -118,6 +118,7 @@ export function SettingsPanel({ settings, onChange }: SettingsPanelProps) {
         >
           <SparkTextField
             label="Catatan styling"
+            aiKind="notes"
             multiline
             value={settings.customNote}
             maxLength={1500}

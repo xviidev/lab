@@ -1,9 +1,31 @@
 import { beforeEach, expect, test } from "vitest";
 import { createReelProject } from "@evetry/core/reel-storage";
-import { defaultReelTransform, reelProjectSchema, type ReelClip } from "@evetry/core/reel-document";
+import { defaultReelTransform, reelProjectSchema, timelineDuration, type ReelClip } from "@evetry/core/reel-document";
 import { useReel } from "./use-reel";
 
 beforeEach(() => useReel.getState().load(createReelProject()));
+test("all five Storyboard cuts overlap once and can be undone together", () => {
+  const project = createReelProject();
+  const video = project.tracks.find((track) => track.kind === "video")!;
+  video.clips = Array.from({ length: 6 }, (_, index): ReelClip => ({
+    id: `clip-${index}`, assetId: "video", start: index * 4, duration: 4, in: 0,
+    volume: 1, transform: { ...defaultReelTransform },
+  }));
+  useReel.getState().load(project);
+  useReel.getState().setAllTransitions(video.id, { kind: "jump", duration: 0.28 });
+  const next = useReel.getState().project!;
+  const clips = next.tracks.find((track) => track.id === video.id)!.clips;
+  expect(clips.map((clip) => Number(clip.start.toFixed(2)))).toEqual([0, 3.72, 7.44, 11.16, 14.88, 18.6]);
+  expect(clips[0].transitionIn).toBeUndefined();
+  expect(clips.slice(1).every((clip) => clip.transitionIn?.kind === "jump" && clip.duration === 4)).toBe(true);
+  expect(timelineDuration(next)).toBeCloseTo(22.6);
+  expect(useReel.getState().past).toHaveLength(1);
+  useReel.getState().undo();
+  expect(timelineDuration(useReel.getState().project!)).toBe(24);
+  useReel.getState().redo();
+  useReel.getState().setAllTransitions(video.id, null);
+  expect(timelineDuration(useReel.getState().project!)).toBe(24);
+});
 test("loop playback is a session control and never edits project history or portable data", () => {
   const state = useReel.getState(), project = state.project;
   state.setLooping(true);

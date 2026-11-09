@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { builtInMusic } from "@evetry/core/storyboard-music";
 import {
   STORYBOARD_TEMPLATES,
   resolveStoryboardFrameBriefs,
@@ -7,6 +8,22 @@ import {
   LEGACY_STORYBOARD_TEMPLATES,
   neutralTemplateText,
 } from "./storyboard-legacy-templates";
+
+test("every Storyboard template has a matching Reel track with its intended duration", () => {
+  expect(builtInMusic.map((track) => track.id)).toEqual(STORYBOARD_TEMPLATES.map((template) => template.id));
+  for (const template of STORYBOARD_TEMPLATES) {
+    const track = builtInMusic.find((item) => item.id === template.id)!;
+    const duration = template.frames.reduce((sum, frame, index) => sum + frame.seconds -
+      (index ? Math.min(0.28, frame.seconds / 2, template.frames[index - 1]!.seconds / 2) : 0), 0);
+    expect(track.templateTitle).toBe(template.label);
+    if ("source" in track) {
+      expect(track.duration).toBe(track.id === "hold-cover-multi-style" ? 22.4 : 22);
+    } else {
+      expect(track.duration).toBeCloseTo(duration);
+    }
+    expect(track.url).toMatch(/\.flac$/);
+  }
+});
 
 test("old stock instructions and the previous neutralized variants resolve to English", () => {
   for (const legacy of LEGACY_STORYBOARD_TEMPLATES) {

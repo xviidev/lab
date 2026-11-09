@@ -1,5 +1,30 @@
 @import "@evetry/ui/styles.css";
 
+.app-update-progress [data-slot="progress-track"] {
+  height: 2px;
+}
+
+.app-update-progress [data-slot="progress-track"]::after {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 38%;
+  border-radius: inherit;
+  background: color-mix(in oklab, var(--primary) 60%, var(--muted));
+  content: "";
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .app-update-progress [data-slot="progress-track"]::after {
+    animation: app-update-sweep 1.8s ease-in-out infinite;
+  }
+}
+
+@keyframes app-update-sweep {
+  from { transform: translateX(-105%); }
+  to { transform: translateX(265%); }
+}
+
 .shell {
   display: flex;
   min-height: 100dvh;

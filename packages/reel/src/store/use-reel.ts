@@ -2,6 +2,7 @@
 import { create } from "zustand";
 import {
   clampClip,
+  sortedClips,
   timelineDuration,
   type ReelClip,
   type ReelProject,
@@ -43,6 +44,7 @@ type ReelState = {
   splitClip: (trackId: string, clipId: string, at: number) => void;
   addElement: (clip: ReelClip, asset?: ReelProject["assets"][number]) => void;
   setTransition: (trackId: string, clipId: string, transition: ReelTransition | null) => void;
+  setAllTransitions: (trackId: string, transition: ReelTransition | null) => void;
   duplicateClip: (trackId: string, clipId: string) => void;
   moveLayer: (trackId: string, clipId: string, direction: -1 | 1) => void;
   reorderVideo: (trackId: string, clipId: string, index: number) => void;
@@ -215,6 +217,18 @@ export const useReel = create<ReelState>((set, get) => ({
     if (!project) return;
     const next = applyTransition(project, trackId, clipId, transition);
     if (next !== project) get().commit(next);
+  },
+  setAllTransitions: (trackId, transition) => {
+    const project = get().project;
+    const track = project?.tracks.find((item) => item.id === trackId);
+    if (!project || track?.kind !== "video" || track.clips.length < 2) return;
+    get().commit(mapTrack(project, trackId, (current) => ({
+      ...current,
+      clips: sortedClips(current).map((clip, index) => ({
+        ...clip,
+        transitionIn: index > 0 ? transition ?? undefined : undefined,
+      })),
+    })));
   },
   duplicateClip: (trackId, clipId) => {
     const project = get().project, track = project?.tracks.find(item => item.id === trackId);

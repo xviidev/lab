@@ -1,5 +1,6 @@
 import { Upload, Plus, AlignLeft, AlignCenter, AlignRight, RotateCcw } from "lucide-react";
 import { NumberField } from "@evetry/ui/components/number-field";
+import { AiTextSuggestion } from "@evetry/ui/components/ai-text-suggestion";
 import { defaultImageElement, placeElement, defaultText, resetOverlayPosition } from "../engine/element-placement";
 import { TransitionsPanel } from "./TransitionsPanel";
 import { useShallow } from "zustand/react/shallow";
@@ -21,6 +22,8 @@ import {
 import { ColorPicker } from "@evetry/ui/components/color-picker";
 import { SearchField } from "@evetry/ui/components/search-field";
 import { MediaLibrary } from "./MediaLibrary";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@evetry/ui/components/ui/tabs";
+import { BuiltInMusic } from "./BuiltInMusic";
 import {
   defaultReelTransform,
   REEL_ASPECT_PRESETS,
@@ -102,27 +105,53 @@ export function Tools({ section, proxies, documentActions }: { section: string; 
   function update(patch: Partial<ReelClip>) {
     if (track && selected) state.updateClip(track.id, selected.id, patch);
   }
-  async function importFiles(files: File[]) {
-    if (!project || !files.length || importing.current) return;
+  async function importFiles(source: File[] | (() => Promise<File[]>)) {
+    if (!project || importing.current || (Array.isArray(source) && !source.length)) return;
     importing.current = true;
     setBusy(true);
     setError("");
     try {
+      const files = typeof source === "function" ? await source() : source;
       const failures = await importMediaFiles(project.id, files, (current, total) => {
         setProgress(`Mengimpor ${current}/${total}…`);
       });
       setError(failures.join("; "));
+    } catch {
+      setError(typeof source === "function" ? "Musik bawaan tidak dapat dimuat. Coba lagi." : "Impor media gagal. Coba lagi.");
     } finally {
       importing.current = false;
       setBusy(false);
       setProgress("");
     }
   }
+
+  const projectMedia = (
+    <MediaLibrary projectId={project.id} assets={library} disabled={busy} query={query} onAdd={asset => {
+      if (asset.kind === "image") {
+        const icon = asset.name.startsWith("Ikon ");
+        const element = defaultImageElement(project, asset.width ?? 300, asset.height ?? 300, icon);
+        useReel.getState().addElement({ id: crypto.randomUUID(), assetId: asset.id, name: asset.name,
+          start: useReel.getState().playhead, duration: 5, in: 0, volume: 1,
+          transform: placeElement(project, element, icon ? "icon" : "image"), element });
+        return;
+      }
+      const target = project.tracks.find((item) => item.kind === asset.kind);
+      if (target) state.addClip(target.id, {
+        id: crypto.randomUUID(), assetId: asset.id, start: trackEnd(target),
+        duration: asset.duration, in: 0, volume: 1, transform: { ...defaultReelTransform },
+      });
+    }} />
+  );
   return (
     <div className="min-w-0">
       <FieldGroup>
         {section === "element" && <Suspense fallback={<p role="status" className="text-sm text-muted-foreground">Membuka elemen…</p>}><ElementsPanel selected={selected} trackId={track?.id} /></Suspense>}
-        {section === "transition" && <TransitionsPanel clip={selected} track={track} />}
+        {section === "transition" && (
+          <TransitionsPanel
+            clip={track?.kind === "video" ? selected : undefined}
+            track={track?.kind === "video" ? track : project.tracks.find((item) => item.kind === "video")}
+          />
+        )}
         {section === "document" && (
           <>
             <Field>
@@ -221,29 +250,26 @@ export function Tools({ section, proxies, documentActions }: { section: string; 
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
-            <MediaLibrary projectId={project.id} assets={library} disabled={busy} query={query} onAdd={asset => {
-                    if (asset.kind === "image") {
-                      const icon = asset.name.startsWith("Ikon ");
-                      const element = defaultImageElement(project, asset.width ?? 300, asset.height ?? 300, icon);
-                      useReel.getState().addElement({ id: crypto.randomUUID(), assetId: asset.id, name: asset.name,
-                        start: useReel.getState().playhead, duration: 5, in: 0, volume: 1,
-                        transform: placeElement(project, element, icon ? "icon" : "image"), element });
-                      return;
-                    }
-                    const target = project.tracks.find(
-                      (t) => t.kind === asset.kind,
-                    );
-                    if (target)
-                      state.addClip(target.id, {
-                        id: crypto.randomUUID(),
-                        assetId: asset.id,
-                        start: trackEnd(target),
-                        duration: asset.duration,
-                        in: 0,
-                        volume: 1,
-                        transform: { ...defaultReelTransform },
-                      });
-            }} />
+            {section === "audio" ? (
+              <Tabs defaultValue="project">
+                <TabsList aria-label="Sumber audio">
+                  <TabsTrigger value="project">Proyek</TabsTrigger>
+                  <TabsTrigger value="builtin">Musik bawaan</TabsTrigger>
+                </TabsList>
+                <TabsContent value="project">{projectMedia}</TabsContent>
+                <TabsContent value="builtin">
+                  <BuiltInMusic
+                    busy={busy}
+                    query={query}
+                    onAdd={(track) => void importFiles(async () => {
+                      const response = await fetch(track.url);
+                      if (!response.ok) throw new Error("Built-in track unavailable");
+                      return [new File([await response.blob()], track.musicTitle, { type: "audio/flac" })];
+                    })}
+                  />
+                </TabsContent>
+              </Tabs>
+            ) : projectMedia}
             {section === "media" && proxies.assets.length > 0 && (
               <Collapsible>
                 <CollapsibleTrigger>Cache preview ringan</CollapsibleTrigger>
@@ -352,6 +378,13 @@ export function Tools({ section, proxies, documentActions }: { section: string; 
                         text: { ...selected.text!, value: e.target.value },
                       })
                     }
+                  />
+                  <AiTextSuggestion
+                    key={selected.id}
+                    kind="caption"
+                    text={selected.text.value}
+                    maxLength={2000}
+                    onApply={(value) => update({ text: { ...selected.text!, value } })}
                   />
                 </Field>
                 <NumberField

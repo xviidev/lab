@@ -4,7 +4,7 @@ import { Button } from "@evetry/ui/components/ui/button";
 import { Field, FieldLabel } from "@evetry/ui/components/ui/field";
 import { Textarea } from "@evetry/ui/components/ui/textarea";
 import { WorkspaceOverlay } from "@evetry/ui/components/workspace-overlay";
-import { PromptEnhancement } from "./PromptEnhancement";
+import { AiTextSuggestion } from "@evetry/ui/components/ai-text-suggestion";
 
 /** Keep generated text out of the workflow until the user opens its editor. */
 export function PromptActions({
@@ -89,9 +89,9 @@ export function PromptActions({
           />
         </Field>
         {open && enhance && (
-          <PromptEnhancement
-            key={text}
-            prompt={text}
+          <AiTextSuggestion
+            text={text}
+            kind="prompt"
             onApply={(suggestion) => {
               setText(suggestion);
               editor.current?.focus();

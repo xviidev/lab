@@ -100,4 +100,21 @@ describe("enhance prompt access", () => {
     expect(await response.json()).toEqual({ error: "gateway_http_failed" });
     expect(gateway).toHaveBeenCalledOnce();
   });
+
+  it("uses field-specific instructions and enforces the field length", async () => {
+    const body = JSON.stringify({ prompt: "Kemeja katun biru", kind: "description", maxLength: 80 });
+    const response = await onRequest({ request: request(key, body), env });
+    expect(response.status).toBe(200);
+    const [system, source] = JSON.parse(String(gateway.mock.calls[0][1].body)).messages;
+    expect(system.content).toContain("product description");
+    expect(system.content).toContain("at most 80 characters");
+    expect(source.content).toBe("Kemeja katun biru");
+
+    const invalidKind = JSON.stringify({ prompt: "Teks", kind: "__proto__" });
+    expect((await onRequest({ request: request(key, invalidKind), env })).status).toBe(400);
+    expect(gateway).toHaveBeenCalledOnce();
+
+    const shortField = JSON.stringify({ prompt: "Teks", kind: "caption", maxLength: 5 });
+    expect((await onRequest({ request: request(key, shortField), env })).status).toBe(422);
+  });
 });

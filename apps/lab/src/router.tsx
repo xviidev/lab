@@ -13,6 +13,7 @@ import { Badge } from "@evetry/ui/components/ui/badge";
 import { InstallApp } from "@evetry/ui/components/install-app";
 import { sparkTools } from "./features/spark/tool-catalog";
 import { Launcher } from "./features/launcher";
+import { AppUpdate } from "./features/app-update";
 
 function Shell() {
   return (
@@ -66,7 +67,10 @@ function Shell() {
             <Badge variant="outline">Lab</Badge>
           </Link>
           <span className="breadcrumb">Evetry Lab</span>
-          <InstallApp name="Evetry Lab" />
+          <div className="ml-auto flex items-center gap-1">
+            <AppUpdate />
+            <InstallApp name="Evetry Lab" />
+          </div>
         </header>
         <Outlet />
         <footer className="footer">
