@@ -39,10 +39,10 @@ export function BuiltInMusic({ query, busy, onAdd }: {
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium">{track.musicTitle}</p>
                 <p className="text-xs text-muted-foreground">
-                  {track.templateTitle} · {track.duration.toLocaleString("id-ID", { minimumFractionDigits: 2 })} dtk
+                  {track.templateTitle} · {track.duration.toLocaleString("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} dtk
                 </p>
               </div>
-              <Button variant="ghost" size="icon" disabled={busy} aria-label={`Tambahkan ${track.musicTitle}`} onClick={() => {
+              <Button variant="ghost" size="icon" disabled={busy} aria-label={`Impor ${track.musicTitle} ke pustaka`} onClick={() => {
                 stop();
                 onAdd(track);
               }}>

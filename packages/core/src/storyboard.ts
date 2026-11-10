@@ -44,7 +44,14 @@ export const storyboardFrameSchema = z.object({
   seconds: z.number().int().min(1).max(20),
   motionPreset: z.string().max(200).default(""),
   focusProductId: z.string().nullable().default(null),
-  keyframeMode: z.enum(["start_only", "start_end"]).default("start_only"),
+  keyframeMode: z.enum(["start_only", "start_end", "image_only"]).default("start_only"),
+  openingImage: z.object({
+    title: z.string().min(1).max(120),
+    visual: z.string().trim().min(1).max(2000),
+    seconds: z.number().int().min(1).max(20),
+    referenceInstruction: z.string().max(2000).optional(),
+    imageUrl: z.string().optional(),
+  }).optional(),
   startSource: z.enum(["primary", "derived"]).optional(),
   endVisual: z.string().max(2000).default(""),
   backgroundOverride: z.string().max(2000).optional(),
@@ -130,6 +137,10 @@ export const storyboardSchema = z.object({
 });
 export type Storyboard = z.infer<typeof storyboardSchema>;
 export type StoryboardFrame = z.infer<typeof storyboardFrameSchema>;
+
+export function storyboardFrameSeconds(frame: Pick<StoryboardFrame, "seconds" | "openingImage">): number {
+  return frame.seconds + (frame.openingImage?.seconds ?? 0);
+}
 
 export function resolveStoryboardPrimaryImage(
   draft: Storyboard,

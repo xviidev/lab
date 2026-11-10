@@ -13,21 +13,23 @@ vi.mock("@evetry/core/reel-storage", async importOriginal => ({
 
 const video = { kind: "video" as const, duration: 3, width: 640, height: 360 };
 const audio = { kind: "audio" as const, duration: 2 };
-const files = [new File(["one"], "one.mp4"), new File(["two"], "two.wav"), new File(["three"], "three.mp4")];
+const image = { kind: "image" as const, duration: 1, width: 640, height: 360 };
+const files = [new File(["one"], "one.mp4"), new File(["two"], "two.wav"), new File(["three"], "three.png", { type: "image/png" })];
 beforeEach(() => {
   vi.resetAllMocks();
   useReel.getState().load(createReelProject());
 });
 
 describe("multiple media import", () => {
-  it("preserves picker order per track, stores every file, and retains undo/redo", async () => {
-    vi.mocked(inspectMedia).mockResolvedValueOnce(video).mockResolvedValueOnce(audio).mockResolvedValueOnce(video);
+  it("preserves picker order in the library without modifying the timeline and retains undo/redo", async () => {
+    vi.mocked(inspectMedia).mockResolvedValueOnce(video).mockResolvedValueOnce(audio).mockResolvedValueOnce(image);
     const progress = vi.fn(), id = useReel.getState().project!.id;
     expect(await importMediaFiles(id, files, progress)).toEqual([]);
     const project = useReel.getState().project!;
     expect(project.assets.map(asset => asset.name)).toEqual(files.map(file => file.name));
-    expect(project.tracks.find(track => track.kind === "video")!.clips.map(clip => clip.start)).toEqual([0, 3]);
-    expect(project.tracks.find(track => track.kind === "audio")!.clips[0]!.start).toBe(0);
+    expect(project.assets[2]).toMatchObject(image);
+    expect(project.tracks.flatMap(track => track.clips)).toEqual([]);
+    expect(useReel.getState().selectedClipId).toBeNull();
     expect(vi.mocked(saveReelAsset).mock.calls.map(call => call[2])).toEqual(files);
     expect(progress.mock.calls).toEqual([[1, 3], [2, 3], [3, 3]]);
     useReel.getState().undo();
@@ -37,12 +39,12 @@ describe("multiple media import", () => {
   });
 
   it("continues after unreadable files and storage failures without adding broken clips", async () => {
-    vi.mocked(inspectMedia).mockRejectedValueOnce(new Error("Codec tidak didukung")).mockResolvedValueOnce(audio).mockResolvedValueOnce(video);
+    vi.mocked(inspectMedia).mockRejectedValueOnce(new Error("Codec tidak didukung")).mockResolvedValueOnce(audio).mockResolvedValueOnce(image);
     vi.mocked(saveReelAsset).mockRejectedValueOnce(new Error("Penyimpanan penuh")).mockResolvedValueOnce();
     const failures = await importMediaFiles(useReel.getState().project!.id, files, () => {});
     expect(failures).toEqual(["one.mp4: Codec tidak didukung", "two.wav: Penyimpanan penuh"]);
-    expect(useReel.getState().project!.assets.map(asset => asset.name)).toEqual(["three.mp4"]);
-    expect(useReel.getState().project!.tracks.flatMap(track => track.clips)).toHaveLength(1);
+    expect(useReel.getState().project!.assets.map(asset => asset.name)).toEqual(["three.png"]);
+    expect(useReel.getState().project!.tracks.flatMap(track => track.clips)).toHaveLength(0);
   });
 
   it("preserves document changes made while another file is being inspected", async () => {

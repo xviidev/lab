@@ -58,3 +58,22 @@ test("closing the preview while a cached source is opening cannot start fallback
   expect(factory).toHaveBeenCalledOnce();
   expect(await pool.getVideoFrame("clip", "asset", 1)).toBeNull();
 });
+
+test("image media on the video track uses the image decoder, including during overlap", async () => {
+  const pool = new PreviewMediaPool();
+  const video = vi.spyOn(pool, "getVideoFrame").mockResolvedValue(null);
+  const image = vi.spyOn(pool, "getImageFrame").mockResolvedValue({
+    displayWidth: 640, displayHeight: 360, draw: vi.fn(), close: vi.fn(),
+  });
+  const project = {
+    assets: [{ id: "photo", name: "Photo", kind: "image", duration: 1 }],
+    tracks: [{ kind: "video", clips: [
+      { id: "video", assetId: "source", start: 0, duration: 2, in: 0 },
+      { id: "image", assetId: "photo", start: 1.75, duration: 1, in: 0 },
+    ] }],
+  } as unknown as ReelProject;
+  await pool.prepare(project, 1.8);
+  expect(image).toHaveBeenCalledExactlyOnceWith("photo");
+  expect(video).toHaveBeenCalledExactlyOnceWith("video", "source", 1.8);
+  pool.dispose();
+});

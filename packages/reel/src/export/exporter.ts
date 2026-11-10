@@ -62,7 +62,10 @@ export async function exportReel(
       if (track.hidden || track.kind !== "video") continue;
       for (const clip of track.clips) {
         signal.throwIfAborted();
-        if (clip.assetId) {
+        if (!clip.assetId) continue;
+        if (project.assets.find(asset => asset.id === clip.assetId)?.kind === "image") {
+          await pool.getImageFrame(clip.assetId);
+        } else {
           const entry = await pool.get(clip.assetId);
           const video = await entry.input.getPrimaryVideoTrack();
           if (!video || !(await video.canDecode()))

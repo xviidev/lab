@@ -65,6 +65,7 @@ export class AudioPreview {
             (clip) =>
               clip.assetId &&
               clip.volume > 0 &&
+              project.assets.find(asset => asset.id === clip.assetId)?.kind !== "image" &&
               clip.start <= time &&
               time < clip.start + clip.duration,
           ),
@@ -117,6 +118,7 @@ export class AudioPreview {
         !clip.assetId ||
         this.silent.has(clip.assetId) ||
         clip.volume === 0 ||
+        project.assets.find(asset => asset.id === clip.assetId)?.kind === "image" ||
         clip.start + clip.duration <= time ||
         clip.start > time + 1 ||
         this.jobs.has(clip.id) ||

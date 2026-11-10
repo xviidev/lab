@@ -1,5 +1,6 @@
 import {
   storyboardSchema,
+  storyboardFrameSeconds,
   resolveStoryboardPrimaryShot,
   resolveStoryboardPrimaryImage,
   createStoryboardDirection,
@@ -21,6 +22,7 @@ import { frameDirectionPrompt } from "./frame-direction";
 import { sourceSignature } from "../../source-signature";
 import { BACKGROUND_FRAMING_RULE } from "../engine/background-framing";
 import {
+  isFlatLayPairFrame,
   resolveStoryboardFrameBriefs,
   storyboardTemplateWardrobePrompt,
   storyboardTemplateSheetPrompt,
@@ -221,7 +223,7 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
     draft.frames.some(
       (frame) =>
         !frame.title.trim() ||
-        (!frame.motion.trim() && !frame.motionPreset.trim()),
+        (frame.keyframeMode !== "image_only" && !frame.motion.trim() && !frame.motionPreset.trim()),
     )
   )
     throw new Error("Lengkapi judul dan gerakan setiap klip.");
@@ -249,7 +251,8 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
     const preset = frame.motionPreset
       ? getMotionPreset(frame.motionPreset)
       : undefined;
-    if (!preset && !frame.motion.trim())
+    const imageOnly = frame.keyframeMode === "image_only";
+    if (!imageOnly && !preset && !frame.motion.trim())
       throw new Error(
         `Adegan ${frame.title}: pilih gerakan yang valid atau isi arahan gerak.`,
       );
@@ -338,6 +341,7 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
     ].join("\n\n");
 
     const startSource =
+      frame.openingImage ||
       frame.backgroundOverride?.trim() ||
       frame.backgroundReference ||
       Boolean(templateWardrobePrompt) ||
@@ -354,6 +358,7 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
       rearViewPrompt,
       bodyFramingPrompt(frame.bodyFraming),
       templateWardrobePrompt,
+      frame.openingImage?.referenceInstruction ? `OPENING IMAGE REFERENCE: ${frame.openingImage.referenceInstruction}` : "",
       `CHANGE FROM MASTER PHOTO — ${frame.title}: ${frame.visual}`,
       ...(hasExplicitDirection ? [visualDirection] : []),
       ...(focusDirective ? [focusDirective] : []),
@@ -375,7 +380,7 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
         ].join("\n\n")
       : undefined;
 
-    const videoPrompt = [
+    const videoPrompt = imageOnly ? undefined : [
       isDual
         ? `Animate the shot between the supplied START FRAME and END FRAME as a single ${frame.seconds}-second transition, aspect ratio ${draft.ratio}. Interpolate smoothly between the two images.`
         : `Animate the supplied START FRAME as a single ${frame.seconds}-second shot, aspect ratio ${draft.ratio}. Begin exactly from this image.`,
@@ -390,8 +395,19 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
       "Keep the environment of the approved START FRAME within the selected shot framing throughout the clip. Reduce or omit motion that would widen the crop or reveal unsupported scenery. Camera motion does not authorize replacing the scene, adding scenery, changing background focus or relighting it.",
     ].join("\n\n");
 
+    const openingImagePrompt = frame.openingImage && editedStoryboardPrompt(
+      draft.promptEdits,
+      `opening-${frame.id}`,
+      [
+        `Create ONE standalone photorealistic photograph. Aspect ratio ${draft.ratio}. No labels, layout borders or watermark.`,
+        `COMPOSITION — ${frame.openingImage.title}: ${frame.openingImage.visual}`,
+        "Use the supplied numbered PRODUCT references as the authority for product details. Preserve the hero product's real construction, color, texture and visible identifying details. Use only generic unbranded secondary pieces.",
+      ].join("\n\n"),
+    );
+
     return {
       ...resolvedFrame,
+      openingImagePrompt,
       rearViewPrompt,
       startSource,
       requiresStartImage: startSource === "derived",
@@ -411,7 +427,7 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
       imagePrompt: editedStoryboardPrompt(
         draft.promptEdits,
         `start-${frame.id}`,
-        `${imagePrompt}\n\nUse panel FRAME ${index + 1} in the supplied STORYBOARD SHEET for subject framing and pose only. Recreate only that panel as a full-resolution image, without its number or borders. If its environment differs from the MASTER PHOTO, restore only the corresponding in-frame background region unless this frame has an EXPLICIT BACKGROUND OVERRIDE; do not restore the master's wider field of view. Product/model references establish subject details only, never the background. Do not enlarge a low-resolution panel.`,
+        `${imagePrompt}\n\nUse panel FRAME ${index + 1} in the supplied STORYBOARD SHEET for ${isFlatLayPairFrame(frame) ? "subject framing, pose and outfit styling" : "subject framing and pose only"}. Recreate only that panel as a full-resolution image, without its number or borders. If its environment differs from the MASTER PHOTO, restore only the corresponding in-frame background region unless this frame has an EXPLICIT BACKGROUND OVERRIDE; do not restore the master's wider field of view. Product/model references establish subject details only, never the background. Do not enlarge a low-resolution panel.`,
       ),
       endImagePrompt: endImagePrompt
         ? editedStoryboardPrompt(
@@ -420,7 +436,7 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
             endImagePrompt,
           )
         : undefined,
-      videoPrompt: editedStoryboardPrompt(
+      videoPrompt: videoPrompt && editedStoryboardPrompt(
         draft.promptEdits,
         `video-${frame.id}`,
         videoPrompt,
@@ -434,7 +450,7 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
     ...primary,
     promptEdits: draft.promptEdits,
     sheetImageUrl: draft.sheetImageUrl,
-    totalSeconds: frames.reduce((sum, frame) => sum + frame.seconds, 0),
+    totalSeconds: frames.reduce((sum, frame) => sum + storyboardFrameSeconds(frame), 0),
     model,
     products: contexts,
     frames,
@@ -449,14 +465,19 @@ export function storyboardText(board: ReturnType<typeof buildStoryboard>) {
     board.frames
       .map((frame, index) =>
         [
-          `KLIP ${index + 1} — ${frame.title}`,
+          `${frame.openingImage ? "FRAME" : "KLIP"} ${index + 1} — ${frame.title}`,
+          frame.openingImage && frame.openingImagePrompt
+            ? `PROMPT ${frame.openingImage.title.toUpperCase()} (GAMBAR DIAM ${frame.openingImage.seconds} DETIK)\n${frame.openingImagePrompt}`
+            : "",
           frame.requiresStartImage
             ? `PROMPT GAMBAR FRAME\n${frame.imagePrompt}`
             : "GAMBAR AWAL: gunakan FOTO UTAMA yang sama, tanpa membuat ulang gambar.",
           frame.endImagePrompt
             ? `PROMPT GAMBAR AKHIR (END FRAME)\n${frame.endImagePrompt}`
             : "",
-          `PROMPT VIDEO${frame.keyframeMode === "start_end" ? " INTERPOLASI" : ""} (${frame.seconds} DETIK)\n${frame.videoPrompt}`,
+          frame.videoPrompt
+            ? `PROMPT VIDEO${frame.keyframeMode === "start_end" ? " INTERPOLASI" : ""} (${frame.seconds} DETIK)\n${frame.videoPrompt}`
+            : `GAMBAR DIAM (${frame.seconds} DETIK)`,
         ]
           .filter(Boolean)
           .join("\n\n"),

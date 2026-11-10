@@ -31,7 +31,8 @@ export class ExportAudioMixer {
       if ((track.kind !== "video" && track.kind !== "audio") || track.muted || track.hidden) continue;
       for (const clip of track.clips) {
         signal.throwIfAborted();
-        if (!clip.assetId || clip.volume === 0) continue;
+        if (!clip.assetId || clip.volume === 0 ||
+          project.assets.find(asset => asset.id === clip.assetId)?.kind === "image") continue;
         if (!this.sinks.has(clip.assetId)) {
           const entry = await pool.get(clip.assetId);
           const audio = await entry.input.getPrimaryAudioTrack();

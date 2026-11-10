@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { reelElementSchema } from "@evetry/core/reel-document";
-import { elementTemplates, arrangePalette, nodeMotion, createElementNode } from "./element-templates";
+import { elementTemplates, arrangePalette, nodeMotion, createElementNode, logoReveal } from "./element-templates";
 
 test("all element templates are portable independent scenes, with strict versioned nodes", () => {
   for (const template of elementTemplates) {
@@ -21,7 +21,9 @@ test("fashion palette can change arrangement and size while retaining colors and
   expect(original.width).toBe(600);
 });
 test("element motion depends only on media time and reaches its final pose", () => {
-  const node = elementTemplates[3]!.create().nodes[0]!;
+  const node = createElementNode("logo", {
+    animation: { enter: "pop", duration: 0.6, delay: 0, loop: "float", period: 3 },
+  });
   expect(nodeMotion(node, 0)).toMatchObject({ opacity: 0, scale: 0.6 });
   expect(nodeMotion(node, 0.6)).toMatchObject({ opacity: 1, scale: 1, y: 0 });
   expect(nodeMotion(node, 1.35).y).toBeCloseTo(node.height * 0.06);
@@ -29,6 +31,39 @@ test("element motion depends only on media time and reaches its final pose", () 
   node.animation.delay = 2;
   expect(nodeMotion(node, 1).opacity).toBe(0);
 });
+test("logo reveals its wordmark after the icon and returns to the same pose at the loop seam", () => {
+  const node = elementTemplates.find(template => template.id === "evetry-logo")!.create().nodes[0]!;
+  const { animation } = node;
+  expect(animation).toMatchObject({ enter: "soft-pop", loop: "logo-reveal", period: 3.35 });
+  expect(logoReveal(0, animation)).toEqual({ iconShift: 1, lean: 0, wordmark: 0 });
+  expect(logoReveal(0.55, animation)).toEqual(logoReveal(0, animation));
+  expect(logoReveal(0.7, animation)).toMatchObject({ wordmark: 0 });
+  expect(logoReveal(0.7, animation).lean).toBeLessThan(0);
+  expect(logoReveal(0.89, animation).wordmark).toBeGreaterThan(0);
+  expect(logoReveal(1.05, animation)).toEqual({ iconShift: 0, lean: 0, wordmark: 1 });
+  expect(logoReveal(2.98, animation)).toEqual(logoReveal(1.05, animation));
+  expect(logoReveal(3.05, animation).wordmark).toBeLessThan(1);
+  expect(logoReveal(3.25, animation).lean).toBeGreaterThan(0);
+  expect(logoReveal(3.349, animation).iconShift).toBeCloseTo(1, 2);
+  expect(logoReveal(3.35, animation)).toEqual(logoReveal(0, animation));
+  expect(logoReveal(3.89, animation)).toEqual(logoReveal(0, animation));
+  expect(logoReveal(4.4, animation)).toEqual(logoReveal(1.05, animation));
+});
+
+test("trimmed logo clips complete the reveal and finish with the icon during the exit", () => {
+  const node = elementTemplates.find(template => template.id === "evetry-logo")!.create().nodes[0]!;
+  const { animation } = node;
+  for (const clipDuration of [1.4, 3.25, 5, 7.9]) {
+    const exitStart = clipDuration - animation.exitDuration!;
+    const samples = Array.from({ length: 100 }, (_, i) => logoReveal(exitStart * i / 100, animation, clipDuration));
+    expect(samples.some(({ wordmark }) => wordmark === 1)).toBe(true);
+    expect(samples.at(-1)!.wordmark).toBe(0);
+    expect(logoReveal(clipDuration - .05, animation, clipDuration)).toEqual(logoReveal(0, animation));
+    expect(nodeMotion(node, clipDuration - .05, clipDuration).opacity).toBeLessThan(1);
+  }
+  expect(logoReveal(.4, animation, .8)).toEqual(logoReveal(0, animation));
+});
+
 test("number template is a plain white digit with no outline and a brief entrance", () => {
   const scene = elementTemplates.find(template => template.id === "number")!.create();
   expect(scene.nodes).toHaveLength(1);

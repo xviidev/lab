@@ -16,7 +16,7 @@ export function StoryboardMusicPreview({ templateId }: { templateId: string }) {
         <div className="min-w-0">
           <p className="text-sm font-medium">{track.musicTitle}</p>
           <p className="text-xs text-muted-foreground">
-            {track.duration.toLocaleString("id-ID", { minimumFractionDigits: 2 })} dtk · {"source" in track ? "Durasi asli" : "Lompat 0,28 dtk di Reel"}
+            {track.duration.toLocaleString("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} dtk · {"source" in track ? "Durasi asli" : "Lompat 0,28 dtk di Reel"}
           </p>
         </div>
       </div>

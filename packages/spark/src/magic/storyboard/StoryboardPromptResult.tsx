@@ -11,6 +11,7 @@ export function PromptResult({
   onChange,
   copied,
   compact = false,
+  downloadable = true,
   kind,
 }: {
   title: string;
@@ -19,6 +20,7 @@ export function PromptResult({
   onChange: (text: string) => void;
   copied: boolean;
   compact?: boolean;
+  downloadable?: boolean;
   kind?: "image" | "video";
 }) {
   const Icon = kind === "video" ? Video : Image;
@@ -32,7 +34,7 @@ export function PromptResult({
       iconOnlyEdit={compact}
       enhance
     >
-      <Button
+      {downloadable && <Button
         variant="ghost"
         size={compact ? "icon" : "default"}
         title={compact ? "Unduh TXT" : undefined}
@@ -46,7 +48,7 @@ export function PromptResult({
       >
         <Download data-icon="inline-start" />
         {!compact && "Unduh TXT"}
-      </Button>
+      </Button>}
     </PromptActions>
   );
   if (compact) {

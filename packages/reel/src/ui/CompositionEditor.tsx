@@ -131,7 +131,7 @@ function CompositionPartsEditor({ element, onChange }: EditorProps) {
         <NumberField label="Jeda animasi (detik)" value={node.animation.delay} min={0} max={30} step={0.05} onChange={delay => patch({ animation: { ...node.animation, delay } })} />
         <Choice label="Animasi keluar" value={node.animation.exit ?? "none"} options={[["none", "Tanpa"], ["fade", "Memudar"], ["slide", "Turun"], ["soft-pop", "Mengecil halus"]]} onChange={exit => patch({ animation: { ...node.animation, exit: exit as ReelElementNode["animation"]["exit"] } })} />
         {node.animation.exit && node.animation.exit !== "none" && <NumberField label="Durasi keluar (detik)" value={node.animation.exitDuration ?? 0.2} min={0.05} max={5} step={0.05} onChange={exitDuration => patch({ animation: { ...node.animation, exitDuration } })} />}
-        <Choice label="Animasi berulang" value={node.animation.loop} options={[["none", "Tanpa"], ["pulse", "Denyut"], ["float", "Mengambang"]]} onChange={loop => patch({ animation: { ...node.animation, loop: loop as ReelElementNode["animation"]["loop"] } })} />
+        <Choice label="Animasi berulang" value={node.animation.loop} options={[["none", "Tanpa"], ["pulse", "Denyut"], ["float", "Mengambang"], ...(node.kind === "logo" ? [["logo-reveal", "Ikon lalu tulisan"]] as const : [])]} onChange={loop => patch({ animation: { ...node.animation, loop: loop as ReelElementNode["animation"]["loop"] } })} />
         {node.animation.loop !== "none" && <NumberField label="Periode animasi (detik)" value={node.animation.period} min={0.2} max={30} step={0.1} onChange={period => patch({ animation: { ...node.animation, period } })} />}
       </FieldGroup></TabsContent>
     </Tabs>

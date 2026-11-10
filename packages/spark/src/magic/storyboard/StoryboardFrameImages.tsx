@@ -18,7 +18,9 @@ export function StoryboardFrameImages({
   onChange: (change: Partial<StoryboardFrame>) => void;
   onError: (message: string) => void;
 }) {
+  const openingImage = frame.openingImage;
   if (
+    !openingImage &&
     !frame.videoStartImageUrl &&
     !frame.requiresStartImage &&
     !frame.endImagePrompt
@@ -26,6 +28,23 @@ export function StoryboardFrameImages({
     return null;
   return (
     <SparkPanel title="Arsip frame" description="Opsional">
+      {openingImage && (
+        <div className="flex min-w-0 flex-col gap-2">
+          <h4 className="text-sm font-medium">{openingImage.title}</h4>
+          {openingImage.imageUrl && (
+            <ProductReferenceResult
+              sheet={openingImage.imageUrl}
+              imageLabel={openingImage.title}
+              filename={storyboardImageFilename(openingImage.imageUrl, `frame-${index + 1}-pembuka`)}
+            />
+          )}
+          <StoryboardImageUpload
+            label={openingImage.imageUrl ? "Ganti gambar pembuka" : "Unggah gambar pembuka"}
+            onError={onError}
+            onImage={(imageUrl) => onChange({ openingImage: { ...openingImage, imageUrl } })}
+          />
+        </div>
+      )}
       {(frame.videoStartImageUrl || frame.requiresStartImage) && (
         <div className="flex min-w-0 flex-col gap-2">
           <h4 className="text-sm font-medium">Gambar awal</h4>

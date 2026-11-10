@@ -1,6 +1,7 @@
 import type { ReelTransition } from "@evetry/core/reel-document";
 
 export const transitionPresets: readonly { id: ReelTransition["kind"] | "none"; label: string; duration?: number }[] = [
+  { id: "jump", label: "Lompat", duration: 0.28 },
   { id: "none", label: "Langsung" }, { id: "fade", label: "Larut" },
   { id: "wipe", label: "Usap kanan" }, { id: "wipe-left", label: "Usap kiri" },
   { id: "wipe-up", label: "Usap atas" }, { id: "wipe-down", label: "Usap bawah" },
@@ -8,7 +9,6 @@ export const transitionPresets: readonly { id: ReelTransition["kind"] | "none"; 
   { id: "slide-up", label: "Geser atas" }, { id: "slide-down", label: "Geser bawah" },
   { id: "circle", label: "Lingkaran" }, { id: "diamond", label: "Berlian" },
   { id: "blinds", label: "Tirai" }, { id: "zoom", label: "Perbesar" },
-  { id: "jump", label: "Lompat", duration: 0.28 },
   { id: "snap-zoom", label: "Zoom sentak", duration: 0.14 },
   { id: "whip", label: "Sentak samping", duration: 0.16 },
 ];

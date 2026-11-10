@@ -50,10 +50,10 @@ function validateReferences(project: ReelProject) {
         const asset = clip.assetId ? assets.get(clip.assetId) : undefined;
         if (
           !asset ||
-          asset.kind !== track.kind ||
+          (asset.kind !== track.kind && !(track.kind === "video" && asset.kind === "image")) ||
           clip.text ||
           clip.element ||
-          clip.in + clip.duration > asset.duration + 1e-6
+          (asset.kind !== "image" && clip.in + clip.duration > asset.duration + 1e-6)
         )
           throw new Error("Referensi atau durasi media cadangan tidak valid.");
       }

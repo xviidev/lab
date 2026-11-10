@@ -1,6 +1,7 @@
 import type { StoryboardFrame } from "@evetry/core/storyboard";
 import { storyboardCatalog, type StoryboardTemplateId } from "@evetry/core/storyboard-catalog";
 import {
+  LEGACY_MULTI_STYLE_LOOKS,
   LEGACY_STORYBOARD_TEMPLATES,
   neutralTemplateText,
 } from "./storyboard-legacy-templates";
@@ -141,7 +142,119 @@ const PRODUCT_TEMPLATES: StoryboardTemplate[] = [
   ),
 ];
 
+const ADAPTIVE_STYLING =
+  "Choose complementary secondary clothes and footwear that suit the hero product's cut, color, material and intended use. Make this outfit visibly different from every other styled look by changing the secondary pieces and their color combination, silhouette or layering as appropriate. Preserve the hero product unchanged.";
+
+const HERO_GARMENT_SUPPORT =
+  "Choose one support suited to the actual garment: hold a shoulder hanger by its hook for a top, jacket or dress, use a clip hanger at the waistband for trousers or a skirt, or grip a sturdy shoulder seam or waistband directly with one hand. Keep the hand and the garment's point of support visible. Let the fabric hang under gravity with natural folds, weight and volume appropriate to its material. Do not stretch it flat, pose it like a flat lay, or leave any part visibly floating without support.";
+
 export const STORYBOARD_TEMPLATES: StoryboardTemplate[] = [
+  {
+    id: "transform-multi-style",
+    label: storyboardCatalog["transform-multi-style"].templateTitle,
+    description:
+      "Joget pembuka (6 dtk) → Empat gaya (masing-masing 4 dtk)",
+    frames: [
+      shot(
+        "Ugly Mode Before",
+        "BEFORE LOOK (NATURAL COMEDY HOOK): Standing centered on mark, facing camera, full-body view. The same referenced person has an authentic unstyled at-home look: wearing oversized thick-rimmed reading glasses slightly crooked down the nose, messy uncombed just-woke-up bedhead hair with unruly natural morning strands sticking out (no hair clips, no feminine styling), and a bare face without makeup with pale uncolored lips. Hilariously expressive comedic face toward camera (comical wide-eyed grin or funny playful smirk), already caught mid-dance with elbows bent, hands visible, knees slightly bent and feet ready for small rhythmic steps. Wearing genuine at-home loungewear: an unironed plain oversized neutral cotton T-shirt with a relaxed collar, simple plain solid-color sweat shorts (strictly plain solid dark grey or navy, no batik, no ethnic or tribal patterns), and simple rubber flip-flops with clashing colors. Authentic candid phone-camera quality without exaggerated dirt, mud, or distorted anatomy. These generic before clothes are not the selected catalogue products.",
+        "Energetic playful TikTok dance from the very first moment and throughout the clip: repeat a lively left-right step-touch around the centered mark with punchy rhythmic energy and a hilariously funny expressive face. If the model is male, keep the dance completely grounded, masculine, and punchy: firm knee bounces, solid shoulder pops, and strong hand gestures; strictly no hip swaying, no feminine hip rolls, no limp wrists, no body waves, and no effeminate movements. Keep facing the fixed camera, stay on the same mark, and keep all movement inside the full-body crop; no spins, backward travel or large jumps. Preserve natural anatomy, identity and the same before clothes throughout; no outfit transformation within this clip.",
+        "The model finishes an energetic dance beat in the same candid unstyled before look, centered on mark facing the camera.",
+        "full_body",
+        6,
+        "start_only",
+      ),
+      shot(
+        "Transformation Look 1",
+        `AFTER LOOK — FIRST STYLING & GLOW UP: Head-to-toe transformation view standing on the EXACT SAME centered mark. The glasses are off, hair is neatly styled and groomed, and the model stands in a fresh, radiant look with a confident posture. Wearing the approved hero product from the MASTER PHOTO. ${ADAPTIVE_STYLING} Keep the camera fixed and the model centered on the exact same standing mark. Preserve the person's identity, face, body proportions and exact product details from the reference photos.`,
+        "Subtle in-place posing: stay grounded on mark, a confident posture shift and warm smile facing camera; do not step away from mark.",
+        "The model settles into a poised full-body stance on mark, presenting the hero product cleanly coordinated with the first styling.",
+        "full_body",
+        4,
+        "start_only",
+      ),
+      shot(
+        "Style Switch Look 2",
+        `AFTER LOOK — SECOND STYLING: Head-to-toe view standing on the EXACT SAME centered mark as before. The same person wears the EXACT SAME approved hero product as in the previous shot. ${ADAPTIVE_STYLING} Hair remains neat. Confident stance on mark presenting how the same hero product adapts to this second look. Keep the hero product's construction, fit and color identical, on the same standing mark.`,
+        "Subtle in-place posing: stay grounded on the same mark, a small weight shift and slight turn of torso presenting the second outfit combination while keeping feet planted.",
+        "Hold a stable, stylish pose on mark highlighting the same hero product in this second coordinated look.",
+        "full_body",
+        4,
+        "start_only",
+      ),
+      shot(
+        "Style Switch Look 3",
+        `AFTER LOOK — THIRD STYLING: Head-to-toe view standing on the EXACT SAME centered mark. The same person wears the EXACT SAME approved hero product. ${ADAPTIVE_STYLING} Hair remains neat and styled. Relaxed, fashionable stance emphasizing how naturally the hero product fits a third aesthetic. Keep all details, fit, and color of the hero product intact on the same standing mark.`,
+        "Subtle in-place posing: stay grounded on the same mark, a gentle lateral weight shift and graceful pose adjustment presenting the third outfit styling with feet planted.",
+        "The model pauses in an elegant full-body stance on mark with the hero product clearly presented in this third styling.",
+        "full_body",
+        4,
+        "start_only",
+      ),
+      shot(
+        "Style Switch Look 4",
+        `AFTER LOOK — FOURTH STYLING & CLOSING: Head-to-toe view standing on the EXACT SAME centered mark. The same person wears the EXACT SAME approved hero product. ${ADAPTIVE_STYLING} The model poses confidently with a welcoming smile on mark, highlighting the product's ultimate styling range. Preserve the hero product's authentic details, proportions, and color exactly on the same standing mark.`,
+        "Subtle in-place closing pose: stay grounded on the same mark, gentle pose adjustment and confident smile toward the camera; retain the complete full-body outfit on mark.",
+        "A polished, stable closing pose on mark with the approved hero product and fourth complete styling fully readable and grounded.",
+        "full_body",
+        4,
+        "start_only",
+      ),
+    ],
+  },
+  {
+    id: "hold-cover-multi-style",
+    label: storyboardCatalog["hold-cover-multi-style"].templateTitle,
+    description: "Tutup lensa sambil memegang pakaian (4 dtk) → Empat gaya (masing-masing 4 dtk)",
+    frames: [
+      shot(
+        "Cover the Lens",
+        `HOLD AND COVER: The referenced person stands centered in plain neutral base clothes, presenting the first selected hero garment with one hand. ${HERO_GARMENT_SUPPORT} The free hand is already raised, open palm facing the lens. Preserve identity, grooming, background and lighting from the MASTER PHOTO. Keep the camera fixed. The garment is held, not worn or duplicated.`,
+        "Maintain the garment's visible one-handed support and natural drape while moving the open palm toward the fixed camera until it fully covers the lens. Keep anatomy and base clothes unchanged; no clothing morph. Join the separately generated first styled look after full lens coverage in the video editor.",
+        "The palm fully covers the lens; person, garment and scenery are hidden. This is the cut point to the separately generated worn look.",
+        "full_body", 4, "start_end",
+      ),
+      ...[1, 2, 3, 4].map((look) => shot(
+        `Mix & Match ${look}`,
+        `WORN HERO LOOK ${look}: Head-to-toe view of the same person wearing the exact same first selected hero garment from the hold intro. ${ADAPTIVE_STYLING} Preserve the hero garment's exact SKU, color, pattern, construction, fit and coverage; never replace, duplicate or hide it. Only generic unbranded secondary clothes and footwear may change, respecting the person's established coverage. Keep identity, grooming, standing mark, fixed camera, environment and lighting identical to the MASTER PHOTO. This is a separately generated outfit shot, not an on-camera transformation.`,
+        "A small grounded weight shift and confident natural pose facing camera, hero garment unobstructed. Feet remain on the same mark. No spin, camera move or clothing morph. Join separate looks with edits between clips.",
+        "Hold the complete styled outfit on the same centered mark with the hero garment unchanged.",
+        "full_body", 4, "start_only",
+      )),
+    ],
+  },
+  {
+    id: "flat-lay-zoom",
+    label: storyboardCatalog["flat-lay-zoom"].templateTitle,
+    description: "Lima pasangan · Foto tata datar (1 dtk) → Video mix & match (3 dtk)",
+    frames: [
+      "relaxed everyday styling with light neutral accents",
+      "polished smart-casual styling with clean lines and muted tones",
+      "sporty streetwear styling with practical shapes and a bold accent",
+      "understated tonal styling with a coordinated color palette",
+      "statement styling with strong color contrast and one distinctive accent",
+    ].map((style, index) => {
+      const look = index + 1;
+      const outfit = `LOOK ${look} STYLING: ${style}. Choose secondary pieces that suit the hero product and retain the same pieces, colors and footwear in both shots of this look.`;
+      return {
+        ...shot(
+          `Mix & Match ${look}`,
+          `FLAT LAY REVEAL — LOOK ${look}: Show the referenced person head to toe, already wearing the exact outfit from Tata Datar ${look}. ${outfit} If supplied, use that flat-lay photo as the authority for the coordinated outfit. Keep the hero's color, construction, fit and coverage unchanged. Keep identity, grooming, centered standing mark, camera, lighting and setting consistent with the MASTER PHOTO across all five worn looks.`,
+          "Begin in a confident pose and make one quick, grounded weight shift on the same mark. Keep the hero product visible and the camera fixed. Use a separate edit between looks.",
+          "Hold the complete styled outfit on the same mark with the hero product clearly visible.",
+          "full_body",
+          3,
+          "start_only",
+        ),
+        openingImage: {
+          title: `Tata Datar ${look}`,
+          visual: `FLAT LAY PRESENTATION — LOOK ${look}: Top-down 90-degree overhead photograph of the first selected hero product laid flat alongside the complete outfit for Mix & Match ${look}. ${outfit} Keep the hero product's full silhouette, fabric, construction and identifying details clearly visible. Use a clean neutral tabletop or plain linen surface with soft overhead lighting. No person, hands, body parts or mannequin.`,
+          seconds: 1,
+          referenceInstruction: `If the separately supplied Tata Datar ${look} image is available, match its garments, footwear and colors. Follow the MASTER PHOTO for person identity and environment.`,
+        },
+      };
+    }),
+  },
   {
     id: "fashion-walk",
     label: storyboardCatalog["fashion-walk"].templateTitle,
@@ -317,117 +430,6 @@ export const STORYBOARD_TEMPLATES: StoryboardTemplate[] = [
     ],
   },
   {
-    id: "transform-multi-style",
-    label: storyboardCatalog["transform-multi-style"].templateTitle,
-    description:
-      "Joget pembuka (8 dtk) → Empat gaya (masing-masing 4 dtk)",
-    frames: [
-      shot(
-        "Ugly Mode Before",
-        "BEFORE LOOK (NATURAL COMEDY HOOK): Standing centered on mark, facing camera, full-body view. The same referenced person has an authentic unstyled at-home look: wearing oversized thick-rimmed reading glasses slightly crooked down the nose, messy uncombed just-woke-up bedhead hair with unruly natural morning strands sticking out (no hair clips, no feminine styling), and a bare face without makeup with pale uncolored lips. Hilariously expressive comedic face toward camera (comical wide-eyed grin or funny playful smirk), already caught mid-dance with elbows bent, hands visible, knees slightly bent and feet ready for small rhythmic steps. Wearing genuine at-home loungewear: an unironed plain oversized neutral cotton T-shirt with a relaxed collar, simple plain solid-color sweat shorts (strictly plain solid dark grey or navy, no batik, no ethnic or tribal patterns), and simple rubber flip-flops with clashing colors. Authentic candid phone-camera quality without exaggerated dirt, mud, or distorted anatomy. These generic before clothes are not the selected catalogue products.",
-        "Energetic playful TikTok dance from the very first moment and throughout the full 8 seconds: repeat a lively left-right step-touch around the centered mark with punchy rhythmic energy and a hilariously funny expressive face. If the model is male, keep the dance completely grounded, masculine, and punchy: firm knee bounces, solid shoulder pops, and strong hand gestures; strictly no hip swaying, no feminine hip rolls, no limp wrists, no body waves, and no effeminate movements. Keep facing the fixed camera, stay on the same mark, and keep all movement inside the full-body crop; no spins, backward travel or large jumps. Preserve natural anatomy, identity and the same before clothes throughout; no outfit transformation within this clip.",
-        "The model finishes an energetic dance beat in the same candid unstyled before look, centered on mark facing the camera.",
-        "full_body",
-        8,
-        "start_only",
-      ),
-      shot(
-        "Transformation Look 1",
-        "AFTER LOOK — FIRST STYLING & GLOW UP: Head-to-toe transformation view standing on the EXACT SAME centered mark. The glasses are off, hair is neatly styled and groomed, and the model stands in a fresh, radiant look with a confident posture. Wearing the approved hero product from the MASTER PHOTO seamlessly coordinated with a stylish matching outfit pairing that complements the product. Keep the camera fixed and the model centered on the exact same standing mark. Preserve the person's identity, face, body proportions and exact product details from the reference photos.",
-        "Subtle in-place posing: stay grounded on mark, a confident posture shift and warm smile facing camera; do not step away from mark.",
-        "The model settles into a poised full-body stance on mark, presenting the hero product cleanly coordinated with the first styling.",
-        "full_body",
-        4,
-        "start_only",
-      ),
-      shot(
-        "Style Switch Look 2",
-        "AFTER LOOK — SECOND STYLING: Head-to-toe view standing on the EXACT SAME centered mark as before. The same person wears the EXACT SAME approved hero product as in the previous shot, but switched into a second distinct complementary outfit pairing (swapping the secondary garments to an alternative casual style, color, or vibe) to showcase the product's versatility. Hair remains neat. Confident stance on mark presenting how the same hero product adapts to this second look. Keep the hero product's construction, fit and color identical, on the same standing mark.",
-        "Subtle in-place posing: stay grounded on the same mark, a small weight shift and slight turn of torso presenting the second outfit combination while keeping feet planted.",
-        "Hold a stable, stylish pose on mark highlighting the same hero product in this second coordinated look.",
-        "full_body",
-        4,
-        "start_only",
-      ),
-      shot(
-        "Style Switch Look 3",
-        "AFTER LOOK — THIRD STYLING: Head-to-toe view standing on the EXACT SAME centered mark. The same person wears the EXACT SAME approved hero product, now switched into a third distinct outfit combination (an elevated, layered, or smart-casual pairing with different secondary garments and color tones). Hair remains neat and styled. Relaxed, fashionable stance emphasizing how naturally the hero product fits a third aesthetic. Keep all details, fit, and color of the hero product intact on the same standing mark.",
-        "Subtle in-place posing: stay grounded on the same mark, a gentle lateral weight shift and graceful pose adjustment presenting the third outfit styling with feet planted.",
-        "The model pauses in an elegant full-body stance on mark with the hero product clearly presented in this third styling.",
-        "full_body",
-        4,
-        "start_only",
-      ),
-      shot(
-        "Style Switch Look 4",
-        "AFTER LOOK — FOURTH STYLING & CLOSING: Head-to-toe view standing on the EXACT SAME centered mark. The same person wears the EXACT SAME approved hero product, styled in a fourth versatile combination (a modern statement pairing with complementary footwear and secondary pieces). The model poses confidently with a welcoming smile on mark, highlighting the product's ultimate styling range. Preserve the hero product's authentic details, proportions, and color exactly on the same standing mark.",
-        "Subtle in-place closing pose: stay grounded on the same mark, gentle pose adjustment and confident smile toward the camera; retain the complete full-body outfit on mark.",
-        "A polished, stable closing pose on mark with the approved hero product and fourth complete styling fully readable and grounded.",
-        "full_body",
-        4,
-        "start_only",
-      ),
-    ],
-  },
-  {
-    id: "hold-cover-multi-style",
-    label: storyboardCatalog["hold-cover-multi-style"].templateTitle,
-    description: "Pegang pakaian (4 dtk) → Tutup lensa (4 dtk) → Empat gaya (masing-masing 4 dtk)",
-    frames: [
-      shot(
-        "Hold the Hero Garment",
-        "HOLD INTRO: The same referenced person stands centered facing the fixed camera, holding the first selected hero garment by its shoulders in front of their torso. Show its referenced front, collar and hem clearly. Hands stay away from identifying details. The hero garment is held, not worn or duplicated. Wear plain neutral unbranded base clothes. Preserve identity, grooming, background and lighting from the MASTER PHOTO.",
-        "Present the garment steadily with a tiny natural hand adjustment. Keep its referenced front visible; no turning, stretching or clothing transformation.",
-        "Hold the same garment clearly in front of the torso on the same mark.",
-        "full_body", 4, "start_only",
-      ),
-      shot(
-        "Cover the Lens",
-        "HOLD INTRO TRANSITION: The same person in the same neutral base clothes holds the same first selected hero garment in one hand by its shoulder, referenced front visible. The other hand is already raised, open palm facing the lens. Match the previous shot's centered mark, fixed camera, background and light. The garment is held, not worn or duplicated.",
-        "Keep the garment supported while moving the visible open palm toward the fixed camera until it fully covers the lens. Keep anatomy and base clothes unchanged; no clothing morph. Join the separately generated first styled look after full lens coverage in the video editor.",
-        "The palm fully covers the lens; person, garment and scenery are hidden. This is the cut point to the separately generated worn look.",
-        undefined, 4, "start_end",
-      ),
-      ...[
-        ["Casual", "relaxed casual neutral secondary pieces"],
-        ["Smart Casual", "polished tailored secondary pieces"],
-        ["Streetwear", "clean relaxed streetwear secondary pieces"],
-        ["Minimal", "minimal tonal secondary pieces"],
-      ].map(([name, pairing], index) => shot(
-        `Mix & Match ${index + 1} · ${name}`,
-        `WORN HERO LOOK ${index + 1}: Head-to-toe view of the same person wearing the exact same first selected hero garment from the hold intro, paired with ${pairing}. Preserve the hero garment's exact SKU, color, pattern, construction, fit and coverage; never replace, duplicate or hide it. Only generic unbranded secondary clothes and footwear may change, respecting the person's established coverage. Keep identity, grooming, standing mark, fixed camera, environment and lighting identical to the MASTER PHOTO. This is a separately generated outfit shot, not an on-camera transformation.`,
-        "A small grounded weight shift and confident natural pose facing camera, hero garment unobstructed. Feet remain on the same mark. No spin, camera move or clothing morph. Join separate looks with edits between clips.",
-        "Hold the complete styled outfit on the same centered mark with the hero garment unchanged.",
-        "full_body", 4, "start_only",
-      )),
-    ],
-  },
-  {
-    id: "flat-lay-zoom",
-    label: storyboardCatalog["flat-lay-zoom"].templateTitle,
-    description: "Busana ditata datar (4 dtk) → Sorot dekat saat dipakai (4 dtk)",
-    frames: [
-      shot(
-        "Flat Lay Outfit",
-        "FLAT LAY PRESENTATION: Top-down 90-degree overhead flat lay photograph of the approved product and coordinating outfit items neatly styled and arranged flat on a clean, neutral surface (such as natural linen, light wooden floor, or plain aesthetic tabletop). The garments are arranged flat and wrinkle-free, clearly displaying their full silhouette, cuts, collars, hems, and details. Top-down view with balanced, soft overhead lighting. No person or body parts in this shot.",
-        "Slow, smooth top-down camera push-in or gentle overhead float looking down at the flat lay arrangement; retain all visible product boundaries and surface details without distortion.",
-        "Hold the same clean top-down overhead flat lay view of the neatly arranged outfit.",
-        undefined,
-        4,
-        "start_only",
-      ),
-      shot(
-        "Dramatic Zoom Worn Look",
-        "WORN OUTFIT — DRAMATIC ZOOM: Head-to-toe full-body fashion lookbook view of the referenced person wearing the exact same approved outfit from the flat lay. Standing confidently in the center of the frame, grounded and poised. The model is stylish and well-groomed, perfectly presenting the fit, drape, and proportions of the garments as worn. Preserve all authentic product details, colors, textures, and person identity exactly.",
-        "Dramatic dynamic zoom: swift, impactful camera push-in zooming from the initial full-body framing into a powerful, confident medium lookbook crop, keeping the subject centered and garment details razor-sharp without optical distortion.",
-        "The camera lands steadily on a confident, stylish medium-crop pose showing the outfit fit and drape with polished clarity.",
-        "full_body",
-        4,
-        "start_only",
-      ),
-    ],
-  },
-  {
     id: "reveal",
     label: storyboardCatalog["reveal"].templateTitle,
     description: "Potongan detail → Produk utuh → Pemakaian",
@@ -455,36 +457,60 @@ export const STORYBOARD_TEMPLATES: StoryboardTemplate[] = [
   ...PRODUCT_TEMPLATES,
 ];
 
+// Saved storyboards can still contain the retired opening shot.
+const legacyHoldOpening = shot(
+  "Hold the Hero Garment",
+  `HOLD INTRO: The same referenced person stands centered facing the fixed camera and presents the first selected hero garment. ${HERO_GARMENT_SUPPORT} Keep the referenced front and identifying details readable through natural folds. The hero garment is held, not worn or duplicated. Wear plain neutral unbranded base clothes. Preserve identity, grooming, background and lighting from the MASTER PHOTO.`,
+  "Maintain visible support at the hanger hook or the hand grip throughout. Allow a tiny hand adjustment and let the fabric settle naturally under gravity. Keep the referenced front readable without stretching or turning the garment.",
+  "Keep the garment visibly supported in the same presentation, with its natural drape and the person on the same mark.",
+  "full_body", 4, "start_only",
+);
+const holdTemplate = STORYBOARD_TEMPLATES.find((template) => template.id === "hold-cover-multi-style")!;
+const holdFrames = [legacyHoldOpening, ...holdTemplate.frames];
+const flatLayFrames = STORYBOARD_TEMPLATES.find((template) => template.id === "flat-lay-zoom")!.frames;
+
+export function isFlatLayPairFrame(frame: Pick<StoryboardFrame, "visual">): boolean {
+  return flatLayFrames.some((stock) => stock.visual === frame.visual);
+}
+const legacyCoverVisual = `HOLD INTRO TRANSITION: The same person in the same neutral base clothes presents the same first selected hero garment with one hand. Match the support shown in the opening when that image is supplied. ${HERO_GARMENT_SUPPORT} The free hand is already raised, open palm facing the lens. Match the previous shot's centered mark, fixed camera, background and light. The garment is held, not worn or duplicated.`;
+
 /** Presentation exceptions match exact stock briefs only: held/worn hero styling or mismatched Before clothing.
  * There is no saved clothing mode, and unrelated/custom frames never inherit them.
  */
 export function storyboardTemplateWardrobePrompt(
   frame: Pick<StoryboardFrame, "visual">,
 ): string {
-  const holdTemplate = STORYBOARD_TEMPLATES.find(
-    (template) => template.id === "hold-cover-multi-style",
-  );
-  if (holdTemplate?.frames.some((stock) => stock.visual === frame.visual))
-    return "HERO PRESENTATION PRIORITY: The first selected PRODUCT is the hero garment; its references remain authoritative in every shot. Follow this shot's explicit held-versus-worn presentation. Only generic unbranded secondary garments may vary as described. Never redesign, recolor or replace the hero product. Preserve person identity and shared scene. The MASTER PHOTO outfit does not override these explicit presentation and secondary styling directions.";
+  const holdFrameIndex = holdFrames.findIndex((stock) => stock.visual === frame.visual);
+  if (holdFrameIndex >= 0) {
+    const priority = "HERO PRESENTATION PRIORITY: The first selected PRODUCT is the hero garment; its references remain authoritative in every shot. Follow this shot's explicit held-versus-worn presentation. Only generic unbranded secondary garments may vary as described. Never redesign, recolor or replace the hero product. Preserve person identity and shared scene. The MASTER PHOTO outfit does not override these explicit presentation and secondary styling directions.";
+    return holdFrameIndex < 2
+      ? `${priority} While presenting the held garment, the person wears simple, everyday at-home clothes in neutral colors, such as a plain relaxed T-shirt with comfortable lounge pants or shorts that respect their established coverage. Keep the same home outfit through the lens-cover transition. Keep the styling casual and unstyled.`
+      : priority;
+  }
+  const multiStyleFrames =
+    STORYBOARD_TEMPLATES.find((template) => template.id === "transform-multi-style")?.frames ?? [];
+  if (multiStyleFrames.slice(1).some((stock) => stock.visual === frame.visual) ||
+      flatLayFrames.some((stock) => stock.keyframeMode === "start_only" && stock.visual === frame.visual))
+    return "HERO STYLING PRIORITY: Use the first selected PRODUCT as the hero and preserve it exactly. Vary only generic unbranded secondary pieces as directed for this look. Keep the MASTER PHOTO's identity and scene while following this shot's secondary styling.";
   const glowUpOpenings =
     STORYBOARD_TEMPLATES.find((template) => template.id === "glow-up")?.frames.slice(0, 2) ?? [];
-  const multiStyleOpenings =
-    STORYBOARD_TEMPLATES.find((template) => template.id === "transform-multi-style")?.frames.slice(0, 1) ?? [];
+  const multiStyleOpenings = multiStyleFrames.slice(0, 1);
   const openings = [...glowUpOpenings, ...multiStyleOpenings];
   if (!openings.some((opening) => opening.visual === frame.visual)) return "";
   return "WARDROBE EXCEPTION — BEFORE LOOK ONLY: Follow this frame's explicit mismatched casual clothing, reading glasses, messy hair, and candid at-home grooming brief instead of the MASTER PHOTO outfit. The before clothes are generic, unbranded non-catalogue clothing, not altered versions of the selected products. Keep the same person, face, body proportions, haircut, hair length and color. Only clothing choice, glasses, color coordination, hair arrangement, and natural unstyled before grooming may differ. The selected PRODUCT references remain authoritative for AFTER frames only.";
 }
 
 export function storyboardTemplateSheetPrompt(
-  frames: ReadonlyArray<Pick<StoryboardFrame, "visual">>,
+  frames: ReadonlyArray<Pick<StoryboardFrame, "visual" | "openingImage">>,
 ): string {
-  const holdTemplate = STORYBOARD_TEMPLATES.find(
-    (template) => template.id === "hold-cover-multi-style",
-  );
-  if (frames.some((frame) => holdTemplate?.frames.some((stock) => stock.visual === frame.visual)))
+  if (frames.some((frame) => holdFrames.some((stock) => stock.visual === frame.visual)))
     return "HERO PRESENTATION PRIORITY: Follow each shot's explicit held-versus-worn presentation and secondary styling. The first selected hero garment remains identical; only generic secondary pieces may vary. Keep person identity, scene, camera and lighting consistent. Generate looks separately and join the reveal after full lens coverage in the video editor.";
-  return frames.some((frame) => storyboardTemplateWardrobePrompt(frame))
-    ? "BEFORE / AFTER EXCEPTION — BEFORE TO AFTER TRANSFORMATION: Opening Before shots use their explicitly described mismatched casual clothes and natural unstyled look. Keep the person's identity and shared scene. All other frames use the approved selected-product outfit from the MASTER PHOTO; never redesign the catalogue products."
+  if (frames.some((frame) => frame.openingImage && isFlatLayPairFrame(frame)))
+    return "FLAT LAY REVEALS: Show the worn look in each panel. Match that look's separate flat-lay reference when supplied. Keep the same hero product across the looks and vary the secondary styling as described.";
+  if (frames.some(isFlatLayPairFrame))
+    return "FLAT LAY PAIRS: For each look number, show the exact same outfit in its overhead flat lay and its worn reveal. Match the hero product, secondary pieces, colors and footwear within each pair. Vary the styling between different look numbers only. Flat-lay panels contain clothing and footwear only, with no model or body parts.";
+  return frames.some((frame) => storyboardTemplateWardrobePrompt(frame).startsWith("WARDROBE EXCEPTION"))
+    ? "BEFORE / AFTER EXCEPTION — BEFORE TO AFTER TRANSFORMATION: Opening Before shots use their explicitly described mismatched casual clothes and natural unstyled look. Keep the person's identity and shared scene. After shots preserve the approved catalogue products and follow any explicit secondary styling in the shot brief."
     : "";
 }
 
@@ -494,13 +520,29 @@ export function resolveStoryboardFrameBriefs<
     Partial<Pick<StoryboardFrame, "motion">>,
 >(frame: T): T {
   const result = { ...frame };
+  if (frame.visual === legacyCoverVisual) {
+    result.visual = holdTemplate.frames[0].visual;
+    return result;
+  }
+  const legacyLook = LEGACY_MULTI_STYLE_LOOKS.find((look) => look.visual === frame.visual);
+  if (legacyLook) {
+    const replacementFrames = STORYBOARD_TEMPLATES.find(
+      (template) => template.id === legacyLook.id,
+    )?.frames;
+    const replacement = (legacyLook.id === holdTemplate.id ? holdFrames : replacementFrames)?.[legacyLook.index];
+    if (replacement) {
+      result.visual = replacement.visual;
+      if (frame.title === legacyLook.title) result.title = replacement.title;
+      return result;
+    }
+  }
   for (const oldTemplate of LEGACY_STORYBOARD_TEMPLATES) {
     const current = STORYBOARD_TEMPLATES.find(
       (template) => template.id === oldTemplate.id,
     );
     if (!current) continue;
     for (const [index, oldFrame] of oldTemplate.frames.entries()) {
-      const replacement = current.frames[index];
+      const replacement = (current.id === holdTemplate.id ? holdFrames : current.frames)[index];
       if (!replacement) continue;
       const isStock = ["visual", "endVisual"].some((field) => {
         const key = field as "visual" | "endVisual";

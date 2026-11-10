@@ -1,12 +1,12 @@
 import { useEffect, useRef } from "react";
-import type { StoryboardFrame } from "@evetry/core/storyboard";
+import { storyboardFrameSeconds, type StoryboardFrame } from "@evetry/core/storyboard";
 import { Badge } from "@evetry/ui/components/ui/badge";
 import { Button } from "@evetry/ui/components/ui/button";
 import {
   ToggleGroup,
   ToggleGroupItem,
 } from "@evetry/ui/components/ui/toggle-group";
-import { ArrowRightLeft, Check, Clock, Film, Plus, Video } from "lucide-react";
+import { ArrowRightLeft, Check, Clock, Film, Image, Plus, Video } from "lucide-react";
 import { getMotionPreset } from "./motion-presets";
 
 export function StoryboardFrameRail({
@@ -60,7 +60,7 @@ export function StoryboardFrameRail({
           </div>
           <span className="flex items-center gap-1 text-xs text-muted-foreground">
             <Clock aria-hidden="true" className="size-3.5" />
-            {frames.reduce((total, frame) => total + frame.seconds, 0)} detik
+            {frames.reduce((total, frame) => total + storyboardFrameSeconds(frame), 0)} detik
           </span>
         </div>
       )}
@@ -83,12 +83,13 @@ export function StoryboardFrameRail({
           >
             {frames.map((frame, index) => {
               const allCopied = copiedFrameIds?.has(frame.id) ?? false;
+              const seconds = storyboardFrameSeconds(frame);
               if (previewImages)
                 return (
                   <ToggleGroupItem
                     key={frame.id}
                     value={frame.id}
-                    aria-label={`Frame ${index + 1}: ${frame.title || "Tanpa judul"}, ${frame.seconds} detik${allCopied ? ", semua prompt tersalin" : ""}`}
+                    aria-label={`Frame ${index + 1}: ${frame.title || "Tanpa judul"}, ${seconds} detik${allCopied ? ", semua prompt tersalin" : ""}`}
                     onFocus={(event) => reveal(event.currentTarget)}
                     className="h-auto w-32 flex-col items-stretch justify-start gap-1 p-1.5 text-left"
                   >
@@ -116,7 +117,7 @@ export function StoryboardFrameRail({
                         {String(index + 1).padStart(2, "0")}
                       </Badge>
                       <span className="flex items-center gap-1">
-                        {frame.seconds} dtk
+                        {seconds} dtk
                         {allCopied && (
                           <Check
                             aria-hidden="true"
@@ -137,7 +138,7 @@ export function StoryboardFrameRail({
                 <ToggleGroupItem
                   key={frame.id}
                   value={frame.id}
-                  aria-label={`Frame ${index + 1}: ${frame.title || "Tanpa judul"}, ${frame.seconds} detik`}
+                  aria-label={`Frame ${index + 1}: ${frame.title || "Tanpa judul"}, ${seconds} detik`}
                   onFocus={(event) => reveal(event.currentTarget)}
                   className="spark-frame-tile h-auto min-h-36 w-48 flex-col items-stretch justify-between gap-3 p-3 whitespace-normal"
                 >
@@ -147,7 +148,7 @@ export function StoryboardFrameRail({
                     </Badge>
                     <span className="flex items-center gap-1 text-xs text-muted-foreground">
                       <Clock aria-hidden="true" />
-                      {frame.seconds} dtk
+                      {seconds} dtk
                     </span>
                   </span>
                   <span className="flex items-start gap-2 text-left">
@@ -171,12 +172,14 @@ export function StoryboardFrameRail({
                   </span>
                   <span className="flex flex-wrap gap-1">
                     <Badge variant={selected ? "secondary" : "outline"}>
-                      {motion ? (
+                      {frame.keyframeMode === "image_only" ? (
+                        <Image data-icon="inline-start" />
+                      ) : motion ? (
                         <Video data-icon="inline-start" />
                       ) : (
                         <Film data-icon="inline-start" />
                       )}
-                      {motion?.label ?? "Manual"}
+                      {frame.keyframeMode === "image_only" ? "Gambar diam" : motion?.label ?? "Manual"}
                     </Badge>
                     {frame.keyframeMode === "start_end" && (
                       <Badge variant="outline">

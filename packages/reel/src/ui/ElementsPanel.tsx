@@ -7,7 +7,8 @@ import { Field, FieldGroup, FieldLabel, FieldSet, FieldLegend } from "@evetry/ui
 import { SelectionCard } from "@evetry/ui/components/workspace-panel";
 import { IconPicker } from "@evetry/ui/components/icon-picker";
 import { ColorPicker } from "@evetry/ui/components/color-picker";
-import { isEmbeddedReelSvg, type ReelClip, type ReelElement } from "@evetry/core/reel-document";
+import { type ReelClip, type ReelElement } from "@evetry/core/reel-document";
+import { inspectImage } from "../engine/media-pool";
 import { saveReelAsset } from "@evetry/core/reel-storage";
 import { useReel } from "../store/use-reel";
 import { NumberField } from "@evetry/ui/components/number-field";
@@ -47,14 +48,8 @@ export function ElementsPanel({ selected, trackId }: { selected?: ReelClip; trac
     if (!project || busy) return;
     const projectId = project.id;
     setBusy(true); setError("");
-    let url = "";
     try {
-      if (blob.size > 20 * 1024 * 1024) throw new Error("Gambar maksimal 20 MB.");
-      if (blob.type === "image/svg+xml" && !isEmbeddedReelSvg(await blob.text()))
-        throw new Error("SVG harus mandiri tanpa referensi luar.");
-      url = URL.createObjectURL(blob); const image = new Image(); image.src = url; await image.decode();
-      const width = image.naturalWidth, height = image.naturalHeight;
-      if (!width || !height || width * height > 40000000) throw new Error("Dimensi gambar terlalu besar.");
+      const { width, height } = await inspectImage(blob);
       const asset = { id: crypto.randomUUID(), kind: "image" as const, duration: 0, name: name.slice(0, 300), width, height };
       await saveReelAsset(projectId, asset.id, blob);
       if (useReel.getState().project?.id !== projectId) return;
@@ -62,7 +57,7 @@ export function ElementsPanel({ selected, trackId }: { selected?: ReelClip; trac
       useReel.getState().addElement({ ...add(element, name, asset.id), transform: placeElement(project, element, isIcon ? "icon" : "image") }, asset);
       useReel.getState().setSelectedClip(null);
     } catch (error) { setError(error instanceof DOMException && error.name === "EncodingError" ? "Gambar tidak dapat dibaca. Gunakan PNG, JPEG, atau WebP." : error instanceof Error ? error.message : "Gambar tidak dapat dibaca."); }
-    finally { if (url) URL.revokeObjectURL(url); setBusy(false); }
+    finally { setBusy(false); }
   }
   const sizingAndLayers = element && selected && trackId ? <><div className="flex gap-2"><Button size="sm" variant="outline" disabled={layerIndex < 0 || layerIndex === (layerTrack?.clips.length ?? 0) - 1} onClick={() => useReel.getState().moveLayer(trackId, selected.id, 1)}><ArrowUp data-icon="inline-start" />Ke depan</Button>
         <Button size="sm" variant="outline" disabled={layerIndex <= 0} onClick={() => useReel.getState().moveLayer(trackId, selected.id, -1)}><ArrowDown data-icon="inline-start" />Ke belakang</Button></div>

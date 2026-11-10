@@ -127,7 +127,8 @@ export function Tools({ section, proxies, documentActions }: { section: string; 
 
   const projectMedia = (
     <MediaLibrary projectId={project.id} assets={library} disabled={busy} query={query} onAdd={asset => {
-      if (asset.kind === "image") {
+      // Element images have no default media clip duration.
+      if (asset.kind === "image" && asset.duration === 0) {
         const icon = asset.name.startsWith("Ikon ");
         const element = defaultImageElement(project, asset.width ?? 300, asset.height ?? 300, icon);
         useReel.getState().addElement({ id: crypto.randomUUID(), assetId: asset.id, name: asset.name,
@@ -135,10 +136,11 @@ export function Tools({ section, proxies, documentActions }: { section: string; 
           transform: placeElement(project, element, icon ? "icon" : "image"), element });
         return;
       }
-      const target = project.tracks.find((item) => item.kind === asset.kind);
+      const kind = asset.kind === "audio" ? "audio" : "video";
+      const target = project.tracks.find((item) => item.kind === kind);
       if (target) state.addClip(target.id, {
         id: crypto.randomUUID(), assetId: asset.id, start: trackEnd(target),
-        duration: asset.duration, in: 0, volume: 1, transform: { ...defaultReelTransform },
+        duration: asset.duration, in: 0, volume: asset.kind === "image" ? 0 : 1, transform: { ...defaultReelTransform },
       });
     }} />
   );
@@ -229,7 +231,7 @@ export function Tools({ section, proxies, documentActions }: { section: string; 
               multiple
               disabled={busy}
               aria-label={section === "audio" ? "Pilih berkas audio" : "Pilih berkas media"}
-              accept={section === "audio" ? "audio/*" : "video/*,audio/*"}
+              accept={section === "audio" ? "audio/*" : "video/*,audio/*,image/*"}
               hidden
               onChange={(e) => {
                 const files = Array.from(e.target.files ?? []);

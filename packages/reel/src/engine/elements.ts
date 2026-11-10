@@ -1,9 +1,39 @@
 import type { ReelElement, ReelComposition } from "@evetry/core/reel-document";
 import { EVETRY_LOGO_PATH } from "@evetry/ui/lib/evetry-logo";
-import { nodeMotion } from "./element-templates";
+import { logoReveal, nodeMotion } from "./element-templates";
 import { canvasFont } from "./fonts";
 
 let logo: Path2D | undefined;
+// Coordinates in the original 110 × 24 logo viewBox.
+const ICON_WIDTH = 24;
+const WORDMARK_LEFT = 32.7;
+const CENTER_ICON_OFFSET = 43.45;
+
+function drawLogoReveal(ctx: CanvasRenderingContext2D, time: number, duration: number, animation: ReelComposition["nodes"][number]["animation"]) {
+  const path = logo ??= new Path2D(EVETRY_LOGO_PATH);
+  const { iconShift, lean, wordmark } = logoReveal(time, animation, duration);
+  if (wordmark === 1) {
+    ctx.fill(path);
+    return;
+  }
+  ctx.save();
+  const effort = Math.abs(lean);
+  ctx.translate(CENTER_ICON_OFFSET * iconShift + 12, 12 + 1.15 * effort);
+  ctx.rotate(lean * Math.PI * 7 / 180);
+  ctx.scale(1 - 0.05 * effort, 1 - 0.05 * effort);
+  ctx.translate(-12, -12);
+  ctx.beginPath();
+  ctx.rect(0, 0, ICON_WIDTH, 24);
+  ctx.clip();
+  ctx.fill(path);
+  ctx.restore();
+  if (wordmark > 0) {
+    ctx.beginPath();
+    ctx.rect(ICON_WIDTH, 0, WORDMARK_LEFT - ICON_WIDTH + (110 - WORDMARK_LEFT) * wordmark, 24);
+    ctx.clip();
+    ctx.fill(path);
+  }
+}
 export function drawComposition(ctx: CanvasRenderingContext2D, element: ReelComposition, time: number, duration = Infinity) {
   for (const node of element.nodes) {
     const motion = nodeMotion(node, time, duration);
@@ -15,7 +45,9 @@ export function drawComposition(ctx: CanvasRenderingContext2D, element: ReelComp
     else if (node.kind === "logo") {
       const scale = Math.min(node.width / 110, node.height / 24);
       ctx.translate(-110 * scale / 2, -24 * scale / 2); ctx.scale(scale, scale);
-      ctx.fillStyle = node.fill; ctx.fill(logo ??= new Path2D(EVETRY_LOGO_PATH));
+      ctx.fillStyle = node.fill;
+      if (node.animation.loop === "logo-reveal") drawLogoReveal(ctx, time, duration, node.animation);
+      else ctx.fill(logo ??= new Path2D(EVETRY_LOGO_PATH));
     } else {
       ctx.font = canvasFont(node.fontFamily, node.fontWeight, node.fontSize);
       ctx.fillStyle = node.fill; ctx.textAlign = node.align; ctx.textBaseline = "middle";

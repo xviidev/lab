@@ -11,7 +11,7 @@ export class PreviewMediaPool extends MediaPool {
   private closed = false;
   private videoPool = new MediaPool(loadReelPreviewAsset);
   private fallback = new Set<string>();
-  private dimensions = new Map<string, { width?: number; height?: number }>();
+  private assets = new Map<string, ReelProject["assets"][number]>();
   private project: ReelProject | null = null;
   private streams = new Map<string, string>();
   private retained = new Set<string>();
@@ -51,8 +51,8 @@ export class PreviewMediaPool extends MediaPool {
     }
     return frame
       ? {
-          displayWidth: this.dimensions.get(assetId)?.width ?? frame.canvas.width,
-          displayHeight: this.dimensions.get(assetId)?.height ?? frame.canvas.height,
+          displayWidth: this.assets.get(assetId)?.width ?? frame.canvas.width,
+          displayHeight: this.assets.get(assetId)?.height ?? frame.canvas.height,
           draw: (ctx, x, y, w, h) => ctx.drawImage(frame.canvas, x, y, w, h),
           close: () => {},
         }
@@ -83,7 +83,7 @@ export class PreviewMediaPool extends MediaPool {
     if (project !== this.project) {
       this.project = project;
       this.streams = previewStreams(project);
-      this.dimensions = new Map(project.assets?.map(asset => [asset.id, asset]) ?? []);
+      this.assets = new Map(project.assets?.map(asset => [asset.id, asset]) ?? []);
     }
     const keep = new Set<string>();
     this.retained = new Set(project.tracks.flatMap((track) =>
@@ -93,9 +93,9 @@ export class PreviewMediaPool extends MediaPool {
     ));
     const current: Promise<void>[] = [];
     for (const track of project.tracks) {
-      if (track.hidden || track.kind !== "element") continue;
+      if (track.hidden || (track.kind !== "element" && track.kind !== "video")) continue;
       for (const clip of track.clips) {
-        if (!clip.assetId || clip.element?.kind !== "image" || clip.start + clip.duration <= time || clip.start > time + 0.5) continue;
+        if (!clip.assetId || (clip.element?.kind !== "image" && this.assets.get(clip.assetId)?.kind !== "image") || clip.start + clip.duration <= time || clip.start > time + 0.5) continue;
         const ready = this.getImageFrame(clip.assetId).then(() => {});
         if (clip.start <= time) current.push(ready); else void ready.catch(() => {});
       }
@@ -111,6 +111,7 @@ export class PreviewMediaPool extends MediaPool {
       for (const clip of [...track.clips].sort((a, b) => a.start - b.start)) {
         if (
           !clip.assetId ||
+          this.assets.get(clip.assetId)?.kind === "image" ||
           clip.start + clip.duration <= time ||
           clip.start > time + 0.5
         )

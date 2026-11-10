@@ -33,9 +33,50 @@ export const elementTemplates: readonly ElementTemplate[] = [
   ]) },
   { id: "evetry-logo", name: "Logo Evetry", create: () => composition("evetry-logo", 440, 96, [
     createElementNode("logo", { width: 440, height: 96,
-      animation: { enter: "pop", duration: 0.6, delay: 0, loop: "float", period: 3 } }),
+      animation: { enter: "soft-pop", duration: 0.22, delay: 0, loop: "logo-reveal", period: 3.35 } }),
   ]) },
 ];
+
+type NodeAnimation = ReelElementNode["animation"];
+
+function exitWindow(animation: NodeAnimation, clipDuration: number) {
+  return animation.exit && animation.exit !== "none"
+    ? Math.min(animation.exitDuration ?? 0.2, clipDuration / 2) : 0;
+}
+
+/** Fit complete cycles before the clip's exit. Very short clips hold the icon. */
+export function logoReveal(time: number, animation: NodeAnimation, clipDuration = Infinity) {
+  const { delay } = animation;
+  const minimumLoopPeriod = 3.35;
+  const period = Math.max(minimumLoopPeriod, animation.period);
+  const elapsed = Math.max(0, time - delay);
+  const available = Math.max(0, clipDuration - exitWindow(animation, clipDuration) - delay);
+  const cycles = available < 1.15 ? 0 : Math.max(1,
+    Math.min(Math.round(available / period), Math.floor(available / minimumLoopPeriod)));
+  const fittedPeriod = Number.isFinite(cycles) && cycles > 0
+    ? Math.min(period * 1.2, available / cycles) : period;
+  const lastCycle = elapsed >= fittedPeriod * (cycles - 1);
+  // The final cycle may borrow time from the hold so the logo can close fully.
+  const iconHold = lastCycle ? Math.min(0.55, fittedPeriod * 0.42) : 0.55;
+  const fullLogoHold = lastCycle ? Math.min(2, (fittedPeriod - iconHold) * 0.74) : 2;
+  const motionDuration = fittedPeriod - iconHold - fullLogoHold;
+  const openingDuration = motionDuration * (0.23 / 0.42);
+  const motionTime = Math.max(0, elapsed % fittedPeriod - iconHold);
+  let phase = 0;
+  if (elapsed < fittedPeriod * cycles && elapsed < available) {
+    phase = motionTime < openingDuration
+      ? 0.26 + motionTime / motionDuration * 0.42
+      : 0.81 + Math.max(0, motionTime - openingDuration - fullLogoHold) / motionDuration * 0.42;
+  }
+  const ease = (start: number, end: number) => {
+    const progress = Math.max(0, Math.min(1, (phase - start) / (end - start)));
+    return progress * progress * (3 - 2 * progress);
+  };
+  const open = ease(0.26, 0.39), close = ease(0.9, 1);
+  const lean = 4 * (close * (1 - close) - open * (1 - open));
+  return { iconShift: 1 - open + close, lean,
+    wordmark: ease(0.39, 0.49) * (1 - ease(0.81, 0.9)) };
+}
 
 /** Same deterministic clock for preview and exported frames; never wall-clock animation. */
 export function nodeMotion(node: ReelElementNode, time: number, clipDuration = Infinity) {
@@ -45,8 +86,8 @@ export function nodeMotion(node: ReelElementNode, time: number, clipDuration = I
   const phase = Math.max(0, time - delay - duration) / period * Math.PI * 2;
   const smooth = progress * progress * (3 - 2 * progress);
   const exit = node.animation.exit ?? "none";
-  const exitDuration = Math.min(node.animation.exitDuration ?? 0.2, clipDuration / 2);
-  const out = exit !== "none" && Number.isFinite(clipDuration) && exitDuration > 0
+  const exitDuration = exitWindow(node.animation, clipDuration);
+  const out = Number.isFinite(clipDuration) && exitDuration > 0
     ? Math.max(0, Math.min(1, (time - clipDuration + exitDuration) / exitDuration)) : 0;
   const outSmooth = out * out * (3 - 2 * out);
   return { opacity: (time < delay ? 0 : enter === "none" ? 1 : enter === "soft-pop" ? smooth : progress) * (1 - outSmooth),

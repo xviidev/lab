@@ -9,12 +9,12 @@ export function elementClipDuration(project: ReelProject, element: ReelElement, 
 export function placeElement(frame: Frame, element: ReelElement, role: "image" | "icon" = "image", currentScale?: number): ReelTransform {
   const { width: w, height: h } = frame, short = Math.min(w, h), margin = short * 0.06;
   let width = w * 0.5, height = h * 0.4;
-  let anchor: "center" | "bottom" | "title" | "right-top" | "right" = "center";
+  let anchor: "center" | "bottom" | "title" | "top" | "right" = "center";
   if (element.kind === "composition") {
     if (element.templateId === "fashion-palette") { width = w * 0.42; height = h * 0.065; anchor = "bottom"; }
     if (element.templateId === "title") { width = w * 0.82; height = h * 0.18; anchor = "title"; }
     if (element.templateId === "number") { width = height = short * 0.32; anchor = "center"; }
-    if (element.templateId === "evetry-logo") { width = w * 0.22; height = h * 0.065; anchor = "right-top"; }
+    if (element.templateId === "evetry-logo") { width = w * 0.19; height = h * 0.055; anchor = "top"; }
   } else if (element.kind === "image" && role === "icon") {
     width = height = short * 0.14; anchor = "right";
   } else if (element.kind === "shape") {
@@ -22,9 +22,9 @@ export function placeElement(frame: Frame, element: ReelElement, role: "image" |
   }
   const scale = currentScale ?? Math.min(width / element.width, height / element.height);
   const ew = element.width * scale, eh = element.height * scale;
-  const x = anchor === "right-top" || anchor === "right" ? w / 2 - margin - ew / 2 : 0;
+  const x = anchor === "right" ? w / 2 - margin - ew / 2 : 0;
   const y = anchor === "bottom" ? h * 0.22 - eh / 2 : anchor === "title" ? h * 0.22 :
-    anchor === "right-top" ? -h / 2 + margin + eh / 2 : 0;
+    anchor === "top" ? -h / 2 + (h > w ? h * 0.15 : margin) + eh / 2 : 0;
   return { ...defaultReelTransform, x, y, scale };
 }
 

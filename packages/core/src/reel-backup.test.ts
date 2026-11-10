@@ -237,3 +237,20 @@ test("version 5 registers legacy Reel documents without dropping unrelated store
   expect(await db.videoAssets.get("old-asset")).toBeTruthy();
   await db.videoAssets.clear();
 });
+
+test("backup round-trip preserves an extended image clip with a video transition", async () => {
+  const project = await fixture();
+  const assetId = crypto.randomUUID();
+  project.assets.push({ id: assetId, name: "Foto.png", kind: "image", duration: 1 });
+  project.tracks[0].clips.push({
+    id: crypto.randomUUID(), assetId, start: 3.25, in: 0, duration: 2, volume: 0,
+    transform: defaultReelTransform, transitionIn: { kind: "fade", duration: 0.25 },
+  });
+  await saveReelAsset(project.id, assetId, new Blob(["photo"], { type: "image/png" }));
+  const backup = await buildReelBackup(project);
+  const imported = await importProject(new File([backup], "reel.json"), "reel");
+  const saved = (await db.reelProjects.get(imported.id))!;
+  expect(saved.tracks[0].clips[1]).toMatchObject({
+    assetId: saved.assets[2].id, duration: 2, transitionIn: { kind: "fade", duration: 0.25 },
+  });
+});

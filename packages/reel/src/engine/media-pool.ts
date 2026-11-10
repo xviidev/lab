@@ -16,7 +16,28 @@ export type ReelVideoFrame = {
   close: () => void;
 };
 
+export async function inspectImage(blob: Blob) {
+  if (blob.size > 20 * 1024 * 1024) throw new Error("Gambar maksimal 20 MB.");
+  if (blob.type === "image/svg+xml" && !isEmbeddedReelSvg(await blob.text()))
+    throw new Error("SVG harus mandiri tanpa referensi luar.");
+  const url = URL.createObjectURL(blob);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const width = image.naturalWidth, height = image.naturalHeight;
+    if (!width || !height || width * height > 40_000_000)
+      throw new Error("Dimensi gambar terlalu besar.");
+    return { width, height };
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 export async function inspectMedia(blob: Blob) {
+  if (blob.type.startsWith("image/")) {
+    return { kind: "image" as const, duration: 1, ...await inspectImage(blob) };
+  }
   const input = new Input({
     formats: ALL_FORMATS,
     source: new BlobSource(blob),

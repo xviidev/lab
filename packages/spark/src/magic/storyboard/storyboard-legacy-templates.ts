@@ -275,6 +275,33 @@ export const LEGACY_STORYBOARD_TEMPLATES: StoryboardTemplate[] = [
       },
     ],
   },
+  {
+    id: "hold-cover-multi-style",
+    label: "Pegang Pakaian · 4 Gaya",
+    description: "Pegang pakaian → Tutup lensa",
+    frames: [
+      {
+        title: "Hold the Hero Garment",
+        visual: "HOLD INTRO: The same referenced person stands centered facing the fixed camera, holding the first selected hero garment by its shoulders in front of their torso. Show its referenced front, collar and hem clearly. Hands stay away from identifying details. The hero garment is held, not worn or duplicated. Wear plain neutral unbranded base clothes. Preserve identity, grooming, background and lighting from the MASTER PHOTO.",
+        motion: "Present the garment steadily with a tiny natural hand adjustment. Keep its referenced front visible; no turning, stretching or clothing transformation.",
+        endVisual: "Hold the same garment clearly in front of the torso on the same mark.",
+        seconds: 4,
+        motionPreset: "",
+        focusProductId: null,
+        keyframeMode: "start_only",
+      },
+      {
+        title: "Cover the Lens",
+        visual: "HOLD INTRO TRANSITION: The same person in the same neutral base clothes holds the same first selected hero garment in one hand by its shoulder, referenced front visible. The other hand is already raised, open palm facing the lens. Match the previous shot's centered mark, fixed camera, background and light. The garment is held, not worn or duplicated.",
+        motion: "Keep the garment supported while moving the visible open palm toward the fixed camera until it fully covers the lens. Keep anatomy and base clothes unchanged; no clothing morph. Join the separately generated first styled look after full lens coverage in the video editor.",
+        endVisual: "The palm fully covers the lens; person, garment and scenery are hidden. This is the cut point to the separately generated worn look.",
+        seconds: 4,
+        motionPreset: "",
+        focusProductId: null,
+        keyframeMode: "start_end",
+      },
+    ],
+  },
 ];
 
 // Migrate only exact stock text. Keep user-authored composition text intact.
@@ -307,3 +334,50 @@ export function neutralTemplateText(text: string): string {
     text,
   );
 }
+
+export const LEGACY_MULTI_STYLE_LOOKS = [
+  {
+    id: "transform-multi-style",
+    index: 1,
+    visual: "AFTER LOOK — FIRST STYLING & GLOW UP: Head-to-toe transformation view standing on the EXACT SAME centered mark. The glasses are off, hair is neatly styled and groomed, and the model stands in a fresh, radiant look with a confident posture. Wearing the approved hero product from the MASTER PHOTO seamlessly coordinated with a stylish matching outfit pairing that complements the product. Keep the camera fixed and the model centered on the exact same standing mark. Preserve the person's identity, face, body proportions and exact product details from the reference photos.",
+  },
+  {
+    id: "transform-multi-style",
+    index: 2,
+    visual: "AFTER LOOK — SECOND STYLING: Head-to-toe view standing on the EXACT SAME centered mark as before. The same person wears the EXACT SAME approved hero product as in the previous shot, but switched into a second distinct complementary outfit pairing (swapping the secondary garments to an alternative casual style, color, or vibe) to showcase the product's versatility. Hair remains neat. Confident stance on mark presenting how the same hero product adapts to this second look. Keep the hero product's construction, fit and color identical, on the same standing mark.",
+  },
+  {
+    id: "transform-multi-style",
+    index: 3,
+    visual: "AFTER LOOK — THIRD STYLING: Head-to-toe view standing on the EXACT SAME centered mark. The same person wears the EXACT SAME approved hero product, now switched into a third distinct outfit combination (an elevated, layered, or smart-casual pairing with different secondary garments and color tones). Hair remains neat and styled. Relaxed, fashionable stance emphasizing how naturally the hero product fits a third aesthetic. Keep all details, fit, and color of the hero product intact on the same standing mark.",
+  },
+  {
+    id: "transform-multi-style",
+    index: 4,
+    visual: "AFTER LOOK — FOURTH STYLING & CLOSING: Head-to-toe view standing on the EXACT SAME centered mark. The same person wears the EXACT SAME approved hero product, styled in a fourth versatile combination (a modern statement pairing with complementary footwear and secondary pieces). The model poses confidently with a welcoming smile on mark, highlighting the product's ultimate styling range. Preserve the hero product's authentic details, proportions, and color exactly on the same standing mark.",
+  },
+  {
+    id: "hold-cover-multi-style",
+    index: 2,
+    title: "Mix & Match 1 · Casual",
+    visual: "WORN HERO LOOK 1: Head-to-toe view of the same person wearing the exact same first selected hero garment from the hold intro, paired with relaxed casual neutral secondary pieces. Preserve the hero garment's exact SKU, color, pattern, construction, fit and coverage; never replace, duplicate or hide it. Only generic unbranded secondary clothes and footwear may change, respecting the person's established coverage. Keep identity, grooming, standing mark, fixed camera, environment and lighting identical to the MASTER PHOTO. This is a separately generated outfit shot, not an on-camera transformation.",
+  },
+  {
+    id: "hold-cover-multi-style",
+    index: 3,
+    title: "Mix & Match 2 · Smart Casual",
+    visual: "WORN HERO LOOK 2: Head-to-toe view of the same person wearing the exact same first selected hero garment from the hold intro, paired with polished tailored secondary pieces. Preserve the hero garment's exact SKU, color, pattern, construction, fit and coverage; never replace, duplicate or hide it. Only generic unbranded secondary clothes and footwear may change, respecting the person's established coverage. Keep identity, grooming, standing mark, fixed camera, environment and lighting identical to the MASTER PHOTO. This is a separately generated outfit shot, not an on-camera transformation.",
+  },
+  {
+    id: "hold-cover-multi-style",
+    index: 4,
+    title: "Mix & Match 3 · Streetwear",
+    visual: "WORN HERO LOOK 3: Head-to-toe view of the same person wearing the exact same first selected hero garment from the hold intro, paired with clean relaxed streetwear secondary pieces. Preserve the hero garment's exact SKU, color, pattern, construction, fit and coverage; never replace, duplicate or hide it. Only generic unbranded secondary clothes and footwear may change, respecting the person's established coverage. Keep identity, grooming, standing mark, fixed camera, environment and lighting identical to the MASTER PHOTO. This is a separately generated outfit shot, not an on-camera transformation.",
+  },
+  {
+    id: "hold-cover-multi-style",
+    index: 5,
+    title: "Mix & Match 4 · Minimal",
+    visual: "WORN HERO LOOK 4: Head-to-toe view of the same person wearing the exact same first selected hero garment from the hold intro, paired with minimal tonal secondary pieces. Preserve the hero garment's exact SKU, color, pattern, construction, fit and coverage; never replace, duplicate or hide it. Only generic unbranded secondary clothes and footwear may change, respecting the person's established coverage. Keep identity, grooming, standing mark, fixed camera, environment and lighting identical to the MASTER PHOTO. This is a separately generated outfit shot, not an on-camera transformation.",
+  },
+];

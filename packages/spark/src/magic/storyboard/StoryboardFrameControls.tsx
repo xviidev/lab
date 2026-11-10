@@ -44,7 +44,10 @@ export function StoryboardFrameControls({
   backgroundPhotos?: readonly StoryboardBackgroundPhoto[];
 }) {
   const frame = resolveStoryboardFrameBriefs(savedFrame);
+  const openingImage = frame.openingImage;
+  const imageOnly = frame.keyframeMode === "image_only";
   const startSource =
+    openingImage ||
     frame.backgroundOverride?.trim() ||
     frame.backgroundReference ||
     Boolean(storyboardTemplateWardrobePrompt(frame)) ||
@@ -53,9 +56,20 @@ export function StoryboardFrameControls({
       : (frame.startSource ?? (frame.startImageUrl ? "derived" : "primary"));
   return (
     <SparkPanel title={`Frame ${frameNumber} · ${frame.title}`} rows>
+      {openingImage && (
+        <SparkSettingsSection title={openingImage.title} summary={`${openingImage.seconds} detik · Gambar diam`}>
+          <SparkCounter
+            label="Durasi gambar (detik)"
+            value={openingImage.seconds}
+            min={1}
+            max={20}
+            onChange={(seconds) => onChange({ openingImage: { ...openingImage, seconds: Math.round(seconds) } })}
+          />
+        </SparkSettingsSection>
+      )}
       <SparkSettingsSection
-        title="Gerakan klip"
-        summary={`${frame.seconds} detik · ${MOTION_PRESETS.find((preset) => preset.value === frame.motionPreset)?.label ?? "Arahan manual"}`}
+        title={imageOnly ? "Durasi gambar" : "Gerakan klip"}
+        summary={`${frame.seconds} detik · ${imageOnly ? "Gambar diam" : MOTION_PRESETS.find((preset) => preset.value === frame.motionPreset)?.label ?? "Arahan manual"}`}
       >
         <div className="grid gap-4 @sm/field-group:grid-cols-2">
           <SparkTextField
@@ -72,6 +86,7 @@ export function StoryboardFrameControls({
             onChange={(seconds) => onChange({ seconds: Math.round(seconds) })}
           />
         </div>
+        {!imageOnly && <>
         <SparkChoice
           label="Gerakan kamera"
           value={frame.motionPreset}
@@ -86,10 +101,11 @@ export function StoryboardFrameControls({
           multiline
           onChange={(motion) => onChange({ motion })}
         />
+        </>}
       </SparkSettingsSection>
       <SparkSettingsSection
         title="Komposisi frame"
-        summary={`${startSource === "primary" ? "Foto utama" : "Gambar frame"} · ${frame.keyframeMode === "start_end" ? "Awal dan akhir" : "Gambar awal"}`}
+        summary={`${startSource === "primary" ? "Foto utama" : "Gambar frame"} · ${imageOnly ? "Gambar diam" : frame.keyframeMode === "start_end" ? "Awal dan akhir" : "Gambar awal"}`}
       >
         {frame.rearReference && (
           <SparkChoice
@@ -128,7 +144,7 @@ export function StoryboardFrameControls({
             })
           }
         />
-        <SparkOptions
+        {!frame.openingImage && <SparkOptions
           label="Gambar awal klip"
           value={startSource}
           options={[
@@ -140,18 +156,19 @@ export function StoryboardFrameControls({
           onChange={(value) =>
             onChange({ startSource: value as "primary" | "derived" })
           }
-        />
-        <SparkOptions
-          label="Mode video"
+        />}
+        {!frame.openingImage && <SparkOptions
+          label="Jenis klip"
           value={frame.keyframeMode}
           options={[
             { value: "start_only", label: "Dari gambar awal" },
             { value: "start_end", label: "Gambar awal dan akhir" },
+            { value: "image_only", label: "Gambar diam" },
           ]}
           onChange={(value) =>
             onChange({ keyframeMode: value as StoryboardFrame["keyframeMode"] })
           }
-        />
+        />}
         <SparkTextField
           label="Komposisi gambar awal"
           value={frame.visual}

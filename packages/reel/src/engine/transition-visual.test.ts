@@ -7,7 +7,8 @@ import { createReelProject } from "@evetry/core/reel-storage";
 import { defaultReelTransform } from "@evetry/core/reel-document";
 
 test("every supported transition has a real local GIF, still poster and unique UI entry", () => {
-  expect(transitionPresets.map(item => item.id).filter(id => id !== "none")).toEqual([...REEL_TRANSITION_KINDS]);
+  expect(transitionPresets[0]?.id).toBe("jump");
+  expect(transitionPresets.map(item => item.id).filter(id => id !== "none").sort()).toEqual([...REEL_TRANSITION_KINDS].sort());
   for (const { id } of transitionPresets) for (const extension of ["gif", "webp"])
     expect(existsSync(new URL(`../assets/transitions/${id}.${extension}`, import.meta.url))).toBe(true);
 });

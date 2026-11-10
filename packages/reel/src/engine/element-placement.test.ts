@@ -15,14 +15,19 @@ test("numbers show briefly while other elements retain their duration and remain
   expect(elementClipDuration(project, number, 7.8)).toBeCloseTo(.2);
 });
 
-test("default template positions fit every supported frame and keep clear corner/lower-third roles", () => {
+test("default template positions fit every supported frame and keep clear top and lower-third roles", () => {
   for (const frame of [{ width: 1080, height: 1920 }, { width: 1080, height: 1080 }, { width: 1920, height: 1080 }, { width: 1080, height: 1350 }, { width: 320, height: 180 }]) {
     for (const template of elementTemplates) {
       const element = template.create(), t = placeElement(frame, element);
       expect(Math.abs(t.x) + element.width * t.scale / 2).toBeLessThan(frame.width / 2);
       expect(Math.abs(t.y) + element.height * t.scale / 2).toBeLessThan(frame.height / 2);
       if (template.id === "number") { expect(t.x).toBe(0); expect(t.y).toBe(0); expect(element.width * t.scale).toBeCloseTo(Math.min(frame.width, frame.height) * .32); }
-      if (template.id === "evetry-logo") { expect(t.x).toBeGreaterThan(0); expect(t.y).toBeLessThan(0); }
+      if (template.id === "evetry-logo") {
+        expect(t.x).toBe(0);
+        expect(element.width * t.scale).toBeLessThanOrEqual(frame.width * .19);
+        expect(frame.height / 2 + t.y - element.height * t.scale / 2)
+          .toBeCloseTo(frame.height > frame.width ? frame.height * .15 : Math.min(frame.width, frame.height) * .06);
+      }
       if (template.id === "title") { expect(t.x).toBe(0); expect(t.y).toBeGreaterThan(0); }
     }
     const palette = elementTemplates[0]!.create(), b = placeElement(frame, palette);

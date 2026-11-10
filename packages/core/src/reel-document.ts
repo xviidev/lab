@@ -32,7 +32,7 @@ export const reelNodeAnimationSchema = z.object({
   enter: z.enum(["none", "fade", "slide", "pop", "soft-pop"]),
   duration: z.number().finite().min(0.05).max(5),
   delay: z.number().finite().min(0).max(30),
-  loop: z.enum(["none", "pulse", "float"]),
+  loop: z.enum(["none", "pulse", "float", "logo-reveal"]),
   period: z.number().finite().min(0.2).max(30),
   exit: z.enum(["none", "fade", "slide", "pop", "soft-pop"]).optional(),
   exitDuration: z.number().finite().min(0.05).max(5).optional(),

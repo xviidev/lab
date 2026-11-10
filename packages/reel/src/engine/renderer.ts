@@ -60,11 +60,9 @@ export async function renderFrame(
           const w = image.displayWidth * ratio, h = image.displayHeight * ratio;
           image.draw(ctx, -w / 2, -h / 2, w, h);
         } else if (clip.assetId) {
-          const sample = await pool.getVideoFrame(
-            clip.id,
-            clip.assetId,
-            clip.in + time - clip.start,
-          );
+          const sample = project.assets.find(asset => asset.id === clip.assetId)?.kind === "image"
+            ? await pool.getImageFrame(clip.assetId)
+            : await pool.getVideoFrame(clip.id, clip.assetId, clip.in + time - clip.start);
           if (sample) {
             try {
               const scale = Math.min(
