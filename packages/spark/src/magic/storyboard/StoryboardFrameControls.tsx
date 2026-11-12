@@ -66,7 +66,9 @@ export function StoryboardFrameControls({
     Boolean(storyboardTemplateWardrobePrompt(frame)) ||
     frame.rearReference
       ? "derived"
-      : (frame.startSource ?? (frame.startImageUrl ? "derived" : "primary"));
+      : frame.startSource === "previous_end" && frameNumber > 1
+        ? "previous_end"
+        : (frame.startSource === "previous_end" ? "primary" : (frame.startSource ?? (frame.startImageUrl ? "derived" : "primary")));
   return (
     <SparkPanel title={`Frame ${frameNumber} · ${frame.title}`} rows>
       {openingImage && (
@@ -118,7 +120,7 @@ export function StoryboardFrameControls({
       </SparkSettingsSection>
       <SparkSettingsSection
         title="Komposisi frame"
-        summary={`${startSource === "primary" ? "Foto utama" : "Gambar frame"} · ${imageOnly ? "Gambar diam" : frame.keyframeMode === "start_end" ? "Awal dan akhir" : "Gambar awal"}`}
+        summary={`${startSource === "previous_end" ? "Akhir klip sebelumnya" : startSource === "primary" ? "Foto utama" : "Gambar frame"} · ${imageOnly ? "Gambar diam" : frame.keyframeMode === "start_end" ? "Awal dan akhir" : "Gambar awal"}`}
       >
         {frame.rearReference && (
           <SparkChoice
@@ -164,10 +166,13 @@ export function StoryboardFrameControls({
             ...(!frame.rearReference
               ? [{ value: "primary", label: "Pakai foto utama" }]
               : []),
+            ...(frameNumber > 1 && !frame.rearReference
+              ? [{ value: "previous_end", label: "Akhir klip sebelumnya" }]
+              : []),
             { value: "derived", label: "Buat gambar frame" },
           ]}
           onChange={(value) =>
-            onChange({ startSource: value as "primary" | "derived" })
+            onChange({ startSource: value as "primary" | "derived" | "previous_end" })
           }
         />}
         {!frame.openingImage && <SparkOptions
@@ -185,6 +190,11 @@ export function StoryboardFrameControls({
         <SparkTextField
           label="Komposisi gambar awal"
           value={frame.visual}
+          placeholder={
+            startSource === "previous_end"
+              ? "Otomatis mengikuti gambar akhir klip sebelumnya (opsional)"
+              : undefined
+          }
           maxLength={2000}
           multiline
           onChange={(visual) => onChange({ visual })}

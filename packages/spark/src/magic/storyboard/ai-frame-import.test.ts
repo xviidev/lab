@@ -1,0 +1,120 @@
+import { expect, test } from "vitest";
+import { createStoryboard, createStoryboardFrame } from "@evetry/core/storyboard";
+import type { CuratedProduct } from "@evetry/core/types";
+import { buildCaseGeminiPrompt, parseAiStoryboardJson } from "@evetry/core/storyboard";
+import { buildStoryboard, storyboardText } from "./storyboard-engine";
+
+const sampleProduct: CuratedProduct = {
+  id: "prod-case-1",
+  name: "Caseflip MagSafe Armor",
+  slug: "caseflip-magsafe-armor",
+  brandName: "Caseflip",
+  brandVerified: false,
+  rating: null,
+  reviewsCount: 0,
+  minPrice: 150000,
+  maxPrice: 150000,
+  tags: ["case"],
+  marketplaces: [],
+  description: "Casing pelindung dengan ring MagSafe dan tepi kamera menonjol.",
+  image: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=",
+  status: "PUBLISHED",
+  createdAt: "2026-11-12",
+};
+
+test("buildCaseGeminiPrompt includes ratio, product names, and chained JSON format", () => {
+  const prompt = buildCaseGeminiPrompt({
+    ratio: "9:16",
+    productNames: ["Caseflip MagSafe Armor"],
+  });
+  expect(prompt).toContain("Caseflip MagSafe Armor");
+  expect(prompt).toContain("9:16");
+  expect(prompt).toContain('"startSource": "previous_end"');
+});
+
+test("parseAiStoryboardJson parses fenced JSON and normalizes chained case frames", () => {
+  const raw = [
+    "```json",
+    JSON.stringify({
+      primaryVisual: "Front view of the MagSafe case on a clean desk.",
+      continuity: "Consistent warm studio light.",
+      frames: [
+        {
+          title: "Pembuka",
+          startSource: "previous_end",
+          keyframeMode: "image_only",
+          seconds: 2,
+          visual: "Static front view of the phone case.",
+        },
+        {
+          title: "Putar ke Belakang",
+          startSource: "previous_end",
+          keyframeMode: "start_end",
+          seconds: 4,
+          endVisual: "Rear view showing the MagSafe ring and raised camera bezel.",
+          motion: "Smoothly rotate the case to reveal the back.",
+        },
+      ],
+    }),
+    "```",
+  ].join("\n");
+
+  const parsed = parseAiStoryboardJson(raw);
+  expect(parsed.primaryVisual).toBe("Front view of the MagSafe case on a clean desk.");
+  expect(parsed.continuity).toBe("Consistent warm studio light.");
+  expect(parsed.frames).toHaveLength(2);
+  expect(parsed.frames[0]).toMatchObject({
+    title: "Pembuka",
+    startSource: "primary",
+    keyframeMode: "image_only",
+    seconds: 2,
+  });
+  expect(parsed.frames[1]).toMatchObject({
+    title: "Putar ke Belakang",
+    startSource: "previous_end",
+    keyframeMode: "start_end",
+    seconds: 4,
+    visual: "",
+  });
+});
+
+test("parseAiStoryboardJson rejects invalid JSON and incomplete frames", () => {
+  expect(() => parseAiStoryboardJson("")).toThrow();
+  expect(() => parseAiStoryboardJson("{bad")).toThrow();
+  expect(() =>
+    parseAiStoryboardJson(JSON.stringify([{ title: "Bad", startSource: "primary", keyframeMode: "start_end", motion: "Zoom" }])),
+  ).toThrow();
+});
+
+test("chained previous_end frames reuse the previous frame end image without generating a new start prompt", () => {
+  const draft = createStoryboard();
+  draft.productIds = [sampleProduct.id];
+  draft.model.sourceType = "external";
+  draft.model.imageUrl = null;
+  draft.primaryImageUrl = sampleProduct.image;
+  const frame1 = createStoryboardFrame(0);
+  frame1.title = "Sisi Awal";
+  frame1.startSource = "primary";
+  frame1.keyframeMode = "start_end";
+  frame1.visual = "Front view of the phone case.";
+  frame1.endVisual = "Angled side view showing raised bumper.";
+  frame1.motion = "Rotate gently to the side.";
+  frame1.endImageUrl = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+
+  const frame2 = createStoryboardFrame(1);
+  frame2.title = "Sisi Belakang";
+  frame2.startSource = "previous_end";
+  frame2.keyframeMode = "start_end";
+  frame2.visual = "";
+  frame2.endVisual = "Full back view showing the MagSafe ring.";
+  frame2.motion = "Continue rotating from the side to the back.";
+
+  draft.frames = [frame1, frame2];
+
+  const board = buildStoryboard(draft, [sampleProduct]);
+  expect(board.frames[1]!.startSource).toBe("previous_end");
+  expect(board.frames[1]!.requiresStartImage).toBe(false);
+  expect(board.frames[1]!.videoStartImageUrl).toBe(frame1.endImageUrl);
+  expect(board.frames[1]!.endImagePrompt).toContain("previous shot's END FRAME");
+  expect(storyboardText(board)).toContain("GAMBAR AKHIR dari klip sebelumnya");
+});

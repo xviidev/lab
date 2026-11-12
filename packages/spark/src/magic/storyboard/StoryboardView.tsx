@@ -1,9 +1,11 @@
 import { sourceSignature } from "../../source-signature";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
   ArrowUpDown,
+  Braces,
+  Check,
   Copy,
   Download,
   Film,
@@ -37,8 +39,10 @@ import {
   ToggleGroup,
   ToggleGroupItem,
 } from "@evetry/ui/components/ui/toggle-group";
-import { FieldGroup } from "@evetry/ui/components/ui/field";
+import { Field, FieldGroup, FieldLabel } from "@evetry/ui/components/ui/field";
+import { Textarea } from "@evetry/ui/components/ui/textarea";
 import { WorkspaceHeader } from "@evetry/ui/components/workspace-header";
+import { WorkspaceOverlay } from "@evetry/ui/components/workspace-overlay";
 import { WorkspaceBack } from "@evetry/ui/components/workspace-navigation";
 import {
   SparkActionRow,
@@ -93,6 +97,10 @@ import {
   storyboardRearPhotos,
 } from "./rear-reference";
 import { StoryboardBackgroundReference } from "./StoryboardBackgroundReference";
+import {
+  buildCaseGeminiPrompt,
+  parseAiStoryboardJson,
+} from "@evetry/core/storyboard";
 import {
   findStoryboardBackgroundPreset,
   loadStoryboardBackgroundPhoto,
@@ -185,6 +193,10 @@ export function StoryboardView({
   const [notice, setNotice] = useState("");
   const [exporting, setExporting] = useState(false);
   const [selectedFrameId, setSelectedFrameId] = useState("");
+  const [jsonImportOpen, setJsonImportOpen] = useState(false);
+  const [jsonImportText, setJsonImportText] = useState("");
+  const [jsonImportError, setJsonImportError] = useState("");
+  const jsonInputId = useId();
   const [pendingTemplateId, setPendingTemplateId] = useState<string | null>(
     null,
   );
@@ -909,6 +921,17 @@ export function StoryboardView({
                 >
                   <Trash2 />
                 </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setJsonImportError("");
+                    setJsonImportOpen(true);
+                  }}
+                >
+                  <Braces data-icon="inline-start" />
+                  Susun dari JSON AI
+                </Button>
               </div>
             </SparkPanel>
             <StoryboardFrameControls
@@ -1010,7 +1033,9 @@ export function StoryboardView({
                   <div className="divide-y divide-border">
                     {!activeResult.requiresStartImage && (
                       <p className="pb-3 text-sm text-muted-foreground">
-                        Gambar awal memakai foto utama.
+                        {activeResult.startSource === "previous_end"
+                          ? `Gambar awal memakai gambar akhir Frame ${activeIndex}.`
+                          : "Gambar awal memakai foto utama."}
                       </p>
                     )}
                     {framePrompts(activeResult).map(
@@ -1168,6 +1193,93 @@ export function StoryboardView({
           </section>
         )}
       </div>
+      <WorkspaceOverlay
+        open={jsonImportOpen}
+        onOpenChange={setJsonImportOpen}
+        title="Susun frame dari JSON AI"
+        description="Salin prompt ke Gemini bersama foto referensi casing, lalu tempel JSON hasilnya."
+        footer={
+          <Button
+            onClick={() => {
+              try {
+                const imported = parseAiStoryboardJson(jsonImportText);
+                patch({
+                  frames: imported.frames,
+                  ...(imported.primaryVisual
+                    ? {
+                        primaryShot: {
+                          ...primaryShot,
+                          visual: imported.primaryVisual,
+                        },
+                      }
+                    : {}),
+                  ...(imported.continuity
+                    ? { continuity: imported.continuity }
+                    : {}),
+                });
+                setSelectedFrameId(imported.frames[0]!.id);
+                setJsonImportText("");
+                setJsonImportError("");
+                setJsonImportOpen(false);
+              } catch (error) {
+                setJsonImportError(
+                  error instanceof Error
+                    ? error.message
+                    : "JSON tidak dapat diproses.",
+                );
+              }
+            }}
+          >
+            Terapkan ke Storyboard
+          </Button>
+        }
+      >
+        <FieldGroup>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border p-3">
+            <span className="text-sm text-muted-foreground">
+              1. Unggah foto referensi casing ke Gemini bersama prompt ini.
+            </span>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                void copy(
+                  buildCaseGeminiPrompt({
+                    ratio: draft.ratio,
+                    productNames: selectedProducts.map((product) => product.name),
+                  }),
+                  "gemini-case-prompt",
+                )
+              }
+            >
+              {copied === "gemini-case-prompt" ? (
+                <Check data-icon="inline-start" />
+              ) : (
+                <Copy data-icon="inline-start" />
+              )}
+              {copied === "gemini-case-prompt"
+                ? "Prompt tersalin"
+                : "Salin prompt Gemini"}
+            </Button>
+          </div>
+          <Field>
+            <FieldLabel htmlFor={jsonInputId}>
+              2. Tempel JSON hasil dari Gemini
+            </FieldLabel>
+            <Textarea
+              id={jsonInputId}
+              rows={8}
+              value={jsonImportText}
+              placeholder='{"frames":[{"title":"Tampak Awal","startSource":"primary",...}]}'
+              onChange={(event) => {
+                setJsonImportText(event.target.value);
+                setJsonImportError("");
+              }}
+            />
+          </Field>
+          {jsonImportError && <Alert>{jsonImportError}</Alert>}
+        </FieldGroup>
+      </WorkspaceOverlay>
       <WorkflowFooter
         status={
           currentStep === 0

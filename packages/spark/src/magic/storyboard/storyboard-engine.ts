@@ -241,7 +241,17 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
   )
     throw new Error("Lengkapi judul dan gerakan setiap klip.");
 
-  const frames = draft.frames.map((savedFrame, index) => {
+  type PreviousBuiltFrame = {
+    visual: string;
+    endVisual: string;
+    endImageUrl?: string;
+    videoStartImageUrl?: string;
+  };
+  function buildSingleFrame(
+    savedFrame: Storyboard["frames"][number],
+    index: number,
+    previousFrame?: PreviousBuiltFrame,
+  ) {
     const resolvedFrame = resolveStoryboardFrameBriefs(savedFrame);
     const templateWardrobePrompt =
       storyboardTemplateWardrobePrompt(resolvedFrame);
@@ -361,15 +371,26 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
       ),
     ].join("\n\n");
 
-    const startSource =
+    const hasOverrideStart = Boolean(
       frame.openingImage ||
       frame.backgroundOverride?.trim() ||
       frame.backgroundReference ||
-      Boolean(templateWardrobePrompt) ||
-      frame.rearReference
-        ? "derived"
-        : (frame.startSource ?? (frame.startImageUrl ? "derived" : "primary"));
-    if (!frame.visual.trim())
+      templateWardrobePrompt ||
+      frame.rearReference,
+    );
+    const startSource: "primary" | "derived" | "previous_end" = hasOverrideStart
+      ? "derived"
+      : frame.startSource === "previous_end" && previousFrame
+        ? "previous_end"
+        : frame.startSource === "previous_end"
+          ? "primary"
+          : (frame.startSource ?? (frame.startImageUrl ? "derived" : "primary"));
+    const startVisual =
+      frame.visual.trim() ||
+      (startSource === "previous_end" && previousFrame
+        ? previousFrame.endVisual.trim() || previousFrame.visual
+        : "");
+    if (!startVisual)
       throw new Error(`Adegan ${frame.title}: isi komposisi gambar awal.`);
     const imagePrompt = [
       `Create ONE standalone photorealistic START FRAME for shot ${index + 1}. Aspect ratio ${draft.ratio}. ${imageRestrictions}`,
@@ -383,7 +404,7 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
       scaleInstruction,
       templateWardrobePrompt,
       frame.openingImage?.referenceInstruction ? `OPENING IMAGE REFERENCE: ${frame.openingImage.referenceInstruction}` : "",
-      `CHANGE FROM MASTER PHOTO — ${frame.title}: ${frame.visual}`,
+      `CHANGE FROM MASTER PHOTO — ${frame.title}: ${startVisual}`,
       visualDirection,
       ...(focusDirective ? [focusDirective] : []),
     ]
@@ -399,8 +420,10 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
           rearViewPrompt,
           bodyFramingPrompt(frame.bodyFraming),
           templateWardrobePrompt,
-          "Also supply this shot's START FRAME to guide the pose transition; it does not replace the PRIMARY SCENE REFERENCE.",
-          `ACTION / END POSE — ${frame.title}: ${frame.endVisual || frame.visual}`,
+          startSource === "previous_end"
+            ? "Also supply the previous shot's END FRAME as this shot's START FRAME to guide the continuous transition from it; it does not replace the PRIMARY SCENE REFERENCE."
+            : "Also supply this shot's START FRAME to guide the pose transition; it does not replace the PRIMARY SCENE REFERENCE.",
+          `ACTION / END POSE — ${frame.title}: ${frame.endVisual || startVisual}`,
           visualDirection,
           ...(focusDirective ? [focusDirective] : []),
         ]
@@ -462,7 +485,11 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
       startSource,
       requiresStartImage: startSource === "derived",
       videoStartImageUrl:
-        startSource === "primary" ? primaryImageUrl : frame.startImageUrl,
+        startSource === "primary"
+          ? primaryImageUrl
+          : startSource === "previous_end" && previousFrame
+            ? (previousFrame.endImageUrl ?? previousFrame.videoStartImageUrl)
+            : frame.startImageUrl,
       visualDirection,
       sheetDirection: frameDirectionPrompt(
         frame,
@@ -491,7 +518,11 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
         videoPrompt,
       ),
     };
-  });
+  }
+  const frames: Array<ReturnType<typeof buildSingleFrame>> = [];
+  for (const [index, savedFrame] of draft.frames.entries()) {
+    frames.push(buildSingleFrame(savedFrame, index, frames[index - 1]));
+  }
 
   return {
     format: "evetry-storyboard" as const,
@@ -522,7 +553,9 @@ export function storyboardText(board: ReturnType<typeof buildStoryboard>) {
             : "",
           frame.requiresStartImage
             ? `PROMPT GAMBAR FRAME\n${frame.imagePrompt}`
-            : "GAMBAR AWAL: gunakan FOTO UTAMA yang sama, tanpa membuat ulang gambar.",
+            : frame.startSource === "previous_end"
+              ? "GAMBAR AWAL: gunakan GAMBAR AKHIR dari klip sebelumnya, tanpa membuat ulang gambar."
+              : "GAMBAR AWAL: gunakan FOTO UTAMA yang sama, tanpa membuat ulang gambar.",
           frame.endImagePrompt
             ? `PROMPT GAMBAR AKHIR (END FRAME)\n${frame.endImagePrompt}`
             : "",
@@ -618,7 +651,7 @@ export function storyboardSheetPrompt(board: BuiltStoryboard): string {
     ...board.frames.map((frame, index) =>
       [
         `FRAME ${index + 1} — ${frame.title}`,
-        `Starting composition: ${frame.visual}`,
+        `Starting composition: ${frame.visual.trim() || (frame.startSource === "previous_end" && index > 0 ? (board.frames[index - 1]!.endVisual.trim() || board.frames[index - 1]!.visual) : "")}`,
         frame.rearViewPrompt,
         storyboardTemplateWardrobePrompt(frame),
         storyboardTemplateScalePrompt(frame, board.templateId),

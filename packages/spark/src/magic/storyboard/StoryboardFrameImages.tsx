@@ -23,6 +23,7 @@ export function StoryboardFrameImages({
     !openingImage &&
     !frame.videoStartImageUrl &&
     !frame.requiresStartImage &&
+    frame.startSource !== "previous_end" &&
     !frame.endImagePrompt
   )
     return null;
@@ -45,9 +46,14 @@ export function StoryboardFrameImages({
           />
         </div>
       )}
-      {(frame.videoStartImageUrl || frame.requiresStartImage) && (
+      {(frame.videoStartImageUrl || frame.requiresStartImage || frame.startSource === "previous_end") && (
         <div className="flex min-w-0 flex-col gap-2">
           <h4 className="text-sm font-medium">Gambar awal</h4>
+          {!frame.videoStartImageUrl && frame.startSource === "previous_end" && (
+            <p className="text-sm text-muted-foreground">
+              Otomatis memakai gambar akhir dari frame sebelumnya setelah diunggah.
+            </p>
+          )}
           {frame.videoStartImageUrl && (
             <ProductReferenceResult
               sheet={frame.videoStartImageUrl}

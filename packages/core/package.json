@@ -6,6 +6,7 @@
   "exports": {
     "./product-presentation": "./src/product-presentation.ts",
     "./storyboard": "./src/storyboard.ts",
+    "./storyboard-ai-import": "./src/storyboard-ai-import.ts",
     "./storyboard-catalog": "./src/storyboard-catalog.ts",
     "./storyboard-music": "./src/storyboard-music.ts",
     "./adapters/forma": "./src/adapters/forma.ts",

@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { storyboardDirectionSchema } from "./storyboard-direction";
 export {
+  buildCaseGeminiPrompt,
+  parseAiStoryboardJson,
+  type AiStoryboardImportResult,
+} from "./storyboard-ai-import";
+export {
   createStoryboardDirection,
   createStoryboardProductStyle,
   storyboardDirectionSchema,
@@ -61,7 +66,7 @@ export const storyboardFrameSchema = z.object({
     referenceInstruction: z.string().max(2000).optional(),
     imageUrl: z.string().optional(),
   }).optional(),
-  startSource: z.enum(["primary", "derived"]).optional(),
+  startSource: z.enum(["primary", "derived", "previous_end"]).optional(),
   endVisual: z.string().max(2000).default(""),
   backgroundOverride: z.string().max(2000).optional(),
   backgroundReference: storyboardBackgroundReferenceSchema.optional(),
