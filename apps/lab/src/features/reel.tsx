@@ -12,7 +12,7 @@ export function ReelRoute() {
       projectId={search.project ?? null}
       onProjectChange={projectId => { void navigate({ to: "/reel", search: projectId ? { project: projectId } : {} }); }}
       projectsPanel={actions => <WorkspaceProjects app="reel" {...actions} />}
-      documentControls={({ name, onRename, beforeImport, onImported }) => <DocumentControls name={name} onRename={onRename} beforeImport={beforeImport} onImported={onImported} />}
+      documentControls={actions => <DocumentControls {...actions} />}
       onProjectReady={(projectId) => {
         // Replace, not push: the created project becomes the current URL.
         void navigate({

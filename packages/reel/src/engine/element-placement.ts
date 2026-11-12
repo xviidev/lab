@@ -15,6 +15,7 @@ export function placeElement(frame: Frame, element: ReelElement, role: "image" |
     if (element.templateId === "title") { width = w * 0.82; height = h * 0.18; anchor = "title"; }
     if (element.templateId === "number") { width = height = short * 0.32; anchor = "center"; }
     if (element.templateId === "evetry-logo") { width = w * 0.19; height = h * 0.055; anchor = "top"; }
+    if (element.templateId === "caseflip-logo") { width = w * 0.16; height = h * 0.065; anchor = "top"; }
   } else if (element.kind === "image" && role === "icon") {
     width = height = short * 0.14; anchor = "right";
   } else if (element.kind === "shape") {

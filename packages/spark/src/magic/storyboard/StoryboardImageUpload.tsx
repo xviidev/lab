@@ -10,8 +10,21 @@ export function storyboardImageFilename(src: string, stem: string): string {
   return `${stem}.${extension}`;
 }
 
+function isSupportedStoryboardImageFile(file: File): boolean {
+  const type = file.type.toLowerCase();
+  if (type) {
+    return (
+      type === "image/png" ||
+      type === "image/jpeg" ||
+      type === "image/jpg" ||
+      type === "image/webp"
+    );
+  }
+  return /\.(?:png|jpe?g|webp)$/i.test(file.name);
+}
+
 export async function readStoryboardImage(file: File): Promise<string> {
-  if (!["image/png", "image/jpeg", "image/webp"].includes(file.type))
+  if (!isSupportedStoryboardImageFile(file))
     throw new Error("Gunakan gambar PNG, JPG, atau WebP.");
   const src = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();

@@ -1,9 +1,36 @@
+import type {
+  StoryboardBackgroundReference,
+  StoryboardRoomHeight,
+} from "@evetry/core/storyboard";
 import { readStoryboardImage } from "./StoryboardImageUpload";
 
 export interface StoryboardBackgroundPhoto {
   id: string;
   label: string;
   src: string;
+  roomHeight?: StoryboardRoomHeight;
+}
+
+export function findStoryboardBackgroundPreset(
+  reference: StoryboardBackgroundReference | undefined,
+  photos: readonly StoryboardBackgroundPhoto[],
+): StoryboardBackgroundPhoto | undefined {
+  return reference?.presetId
+    ? photos.find((photo) => photo.id === reference.presetId)
+    : undefined;
+}
+
+export function usesManualFrameRoomHeight(options: {
+  backgroundReference?: StoryboardBackgroundReference;
+  backgroundPhotos: readonly StoryboardBackgroundPhoto[];
+  backgroundOverride?: string;
+}): boolean {
+  if (options.backgroundOverride?.trim()) return true;
+  if (!options.backgroundReference) return false;
+  return !findStoryboardBackgroundPreset(
+    options.backgroundReference,
+    options.backgroundPhotos,
+  );
 }
 
 export async function loadStoryboardBackgroundPhoto(

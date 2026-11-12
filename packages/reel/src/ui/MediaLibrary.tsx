@@ -3,7 +3,7 @@ import { Film, ImageIcon, Music, Plus } from "lucide-react";
 import { Button } from "@evetry/ui/components/ui/button";
 import { Empty, EmptyHeader, EmptyDescription } from "@evetry/ui/components/ui/empty";
 import type { ReelProject } from "@evetry/core/reel-document";
-import { loadReelAsset, watchReelTimelines } from "@evetry/core/reel-storage";
+import { loadReelAsset, loadReelCover, watchReelTimelines } from "@evetry/core/reel-storage";
 
 type Asset = ReelProject["assets"][number];
 
@@ -36,11 +36,13 @@ function MediaCover({ projectId, asset }: { projectId: string; asset: Asset }) {
       setSource(url);
       if (old) URL.revokeObjectURL(old);
     };
-    // Reuse timeline covers; the media list never starts additional decoders.
-    const unsubscribe = asset.kind === "video"
-      ? watchReelTimelines(projectId, [asset.id], values => show(values.get(asset.id)?.thumbnails[0]?.blob), () => {})
-      : undefined;
-    if (asset.kind === "image") void loadReelAsset(asset.id).then(blob => show(blob ?? undefined)).catch(() => {});
+    let unsubscribe: (() => void) | undefined;
+    void loadReelCover(asset.id).then(async (cover) => {
+      if (disposed) return;
+      if (cover) show(cover);
+      else if (asset.kind === "image") show(await loadReelAsset(asset.id) ?? undefined);
+      else unsubscribe = watchReelTimelines(projectId, [asset.id], values => show(values.get(asset.id)?.thumbnails[0]?.blob), () => {});
+    }).catch(() => {});
     return () => {
       disposed = true;
       unsubscribe?.();

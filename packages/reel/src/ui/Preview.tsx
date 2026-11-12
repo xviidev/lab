@@ -65,7 +65,7 @@ function PlaybackControls({ preparing = false }: { preparing?: boolean }) {
   );
 }
 
-export function Preview({ proxies, onSelect, onAdd }: { proxies: ReturnType<typeof usePreviewProxies>; onSelect: (kind: string) => void; onAdd: (kind: string) => void }) {
+export function Preview({ proxies, onSelect, onAdd }: { proxies: ReturnType<typeof usePreviewProxies>; onSelect: () => void; onAdd: (kind: string) => void }) {
   const project = useReel((s) => s.project);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [error, setError] = useState("");
@@ -302,7 +302,7 @@ export function Preview({ proxies, onSelect, onAdd }: { proxies: ReturnType<type
     });
     const detach = canvas.current ? attachCanvasEditing(canvas.current, document => {
       draftProject = document; epoch++; requestFrame();
-    }, kind => select.current(kind === "element" ? "element" : kind === "text" ? "text" : "clip")) : () => {};
+    }, () => select.current()) : () => {};
     setError("");
     setBuffering(false);
     requestFrame();

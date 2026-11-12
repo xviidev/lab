@@ -22,7 +22,7 @@ import {
 import { useProject } from "./use-project";
 import { useWorkspace } from "./use-workspace";
 import { patchWorkspace, readWorkspace } from "@evetry/core/workspaces";
-import { db, defaultBanner } from "@evetry/core/projects";
+import { db, defaultBanner, exportProject } from "@evetry/core/projects";
 import { useEditor } from "@evetry/core/editor";
 import { formaDataFromWorkspace } from "@evetry/core/adapters/forma";
 import "@evetry/forma/template-fonts.css";
@@ -52,7 +52,7 @@ export function Forma() {
     enableBeforeUnload: () => dirtyProduct.current,
     withResolver: true,
   });
-  const { project, error, persisted } = useProject("forma");
+  const { project, error, persisted, createNew } = useProject("forma");
   const {
     workspace,
     setWorkspace,
@@ -192,9 +192,7 @@ export function Forma() {
               onOpen={(id) => {
                 void navigate({ to: "/forma", search: { project: id } });
               }}
-              onCreate={() => {
-                void navigate({ to: "/forma", search: {} });
-              }}
+              onCreate={createNew}
             />
           }
           sourceImport={
@@ -233,12 +231,13 @@ export function Forma() {
               onImport={() => setCatalogOpen(true)}
               onChange={next => { setWorkspace(next); setNotice('Produk disimpan.'); }} />
           </Suspense>}
-          projectControls={
+          projectControls={(getSnapshot) => (
             <DocumentControls
               name={project.name}
               onRename={(name) => update({ ...project, name })}
+              onExport={(name) => exportProject({ ...project, name }, getSnapshot())}
             />
-          }
+          )}
 
           replaceStarterOnDataImport={initialStudio.fresh}
           data={formaInput.data}

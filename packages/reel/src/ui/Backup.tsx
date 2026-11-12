@@ -1,8 +1,8 @@
 import { useRef, useState } from "react";
 import { Button } from "@evetry/ui/components/ui/button";
 import { WorkspaceOverlay } from "@evetry/ui/components/workspace-overlay";
-import { buildReelBackup } from "@evetry/core/reel-backup";
-import { download, importProject } from "@evetry/core/projects";
+import { downloadReelBackup } from "@evetry/core/reel-backup";
+import { importProject } from "@evetry/core/projects";
 import { loadReelProject } from "@evetry/core/reel-storage";
 import { useReel } from "../store/use-reel";
 import { Archive } from "lucide-react";
@@ -54,10 +54,7 @@ export function Backup({ onImported, beforeImport, compact = true }: { onImporte
                 void run(async () => {
                   const project = useReel.getState().project;
                   if (!project) return;
-                  download(
-                    await buildReelBackup(project),
-                    `reel-${project.id.slice(0, 8)}.json`,
-                  );
+                  await downloadReelBackup(project);
                   setMessage("Cadangan diunduh.");
                 })
               }

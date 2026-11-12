@@ -21,6 +21,7 @@ import {
   saveReelProject,
 } from "@evetry/core/reel-storage";
 import type { ReelProject } from "@evetry/core/reel-document";
+import { downloadReelBackup } from "@evetry/core/reel-backup";
 import { useReel } from "./store/use-reel";
 import { usePreviewProxies } from "./ui/use-preview-proxies";
 const Tools = lazy(() => import("./ui/Tools").then(module => ({ default: module.Tools })));
@@ -30,7 +31,7 @@ export type ReelProps = {
   onProjectReady?: (projectId: string) => void;
   onProjectChange?: (projectId: string | null) => void;
   projectsPanel?: (actions: { currentId: string; onOpen: (id: string) => void; onCreate: () => void }) => ReactNode;
-  documentControls?: (actions: { name: string; onRename: (name: string) => void; beforeImport: () => Promise<void>; onImported: () => void }) => ReactNode;
+  documentControls?: (actions: { name: string; onRename: (name: string) => void; onExport: (name: string) => Promise<void>; beforeImport: () => Promise<void>; onImported: () => void }) => ReactNode;
 };
 
 const sections = [
@@ -235,7 +236,7 @@ export function Reel({ projectId, onProjectReady, onProjectChange, projectsPanel
     ready.current?.(id);
   }
 
-  const panelContent = section === "projects" ? projectsPanel?.({ currentId: project.id, onOpen: id => void changeProject(id), onCreate: () => void changeProject(null) }) : <Suspense fallback={<p role="status">Membuka alat…</p>}><Tools key={project.id} section={section} proxies={proxies} documentActions={<div className="sm:hidden"><Backup compact={false} beforeImport={flushCurrent} onImported={id => { importedProject(id); setToolsOpen(false); }} /></div>} /></Suspense>;
+  const panelContent = section === "projects" ? projectsPanel?.({ currentId: project.id, onOpen: id => void changeProject(id), onCreate: () => void changeProject(null) }) : <Suspense fallback={<p role="status">Membuka alat…</p>}><Tools key={project.id} section={section} proxies={proxies} onOpenContent={setSection} documentActions={<div className="sm:hidden"><Backup compact={false} beforeImport={flushCurrent} onImported={id => { importedProject(id); setToolsOpen(false); }} /></div>} /></Suspense>;
 
   return (
     <main
@@ -273,7 +274,13 @@ export function Reel({ projectId, onProjectReady, onProjectChange, projectsPanel
       </header>
 
       <WorkspaceOverlay open={documentOpen} onOpenChange={setDocumentOpen} title="Dokumen Reel" className="workspace-overlay">
-        {documentControls?.({ name: project.title, onRename: updateTitle, beforeImport: flushCurrent, onImported: () => setDocumentOpen(false) }) ?? <Input aria-label="Judul dokumen" value={project.title} onChange={event => updateTitle(event.target.value)} />}
+        {documentControls?.({
+          name: project.title,
+          onRename: updateTitle,
+          onExport: (name) => downloadReelBackup({ ...project, title: name }),
+          beforeImport: flushCurrent,
+          onImported: () => setDocumentOpen(false),
+        }) ?? <Input aria-label="Judul dokumen" value={project.title} onChange={event => updateTitle(event.target.value)} />}
       </WorkspaceOverlay>
       {saveError && (
         <p role="alert" className="px-3 py-2 text-sm text-destructive">
@@ -286,7 +293,6 @@ export function Reel({ projectId, onProjectReady, onProjectChange, projectsPanel
           items={sections.map((item) => ({ ...item }))}
           value={section}
           onValueChange={(value) => {
-            if (value === "element") useReel.getState().setSelectedClip(null);
             setToolsOpen(value === section ? !toolsOpen : true);
             setSection(value);
           }}
@@ -317,13 +323,13 @@ export function Reel({ projectId, onProjectReady, onProjectChange, projectsPanel
           <ResizablePanelGroup orientation="vertical" className="min-h-0 flex-1" id="reel-editor-panels">
             <ResizablePanel id="reel-preview" defaultSize="70%" minSize={150}>
               <div className="flex h-full min-h-0 flex-col">
-                <Preview proxies={proxies} onSelect={value => { setSection(value); if (!mobile) setToolsOpen(true); }} onAdd={value => { setSection(value); setToolsOpen(true); }} />
+                <Preview proxies={proxies} onSelect={() => { setSection("clip"); if (!mobile) setToolsOpen(true); }} onAdd={value => { setSection(value); setToolsOpen(true); }} />
               </div>
             </ResizablePanel>
             <ResizableHandle withHandle aria-label="Atur tinggi timeline" />
             <ResizablePanel id="reel-timeline" defaultSize="30%" minSize={100} maxSize="70%">
-              <Timeline preparingMedia={proxies.busy} onTransition={() => { setSection("transition"); setToolsOpen(true); }} onInspect={kind => {
-                setSection(kind === "element" ? "element" : kind === "text" ? "text" : "clip");
+              <Timeline preparingMedia={proxies.busy} onTransition={() => { setSection("transition"); setToolsOpen(true); }} onInspect={() => {
+                setSection("clip");
                 setToolsOpen(true);
               }} />
             </ResizablePanel>

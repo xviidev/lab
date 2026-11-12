@@ -1,10 +1,12 @@
 import type { ReelComposition, ReelElementNode } from "@evetry/core/reel-document";
+import { getBrandLogo } from "./logos";
 
 export function createElementNode(kind: ReelElementNode["kind"], patch: Partial<ReelElementNode> = {}): ReelElementNode {
-  return { id: crypto.randomUUID(), name: kind === "text" ? "Teks" : kind === "logo" ? "Logo Evetry" : "Bentuk",
+  return { id: crypto.randomUUID(), name: kind === "text" ? "Teks" : kind === "logo" ? getBrandLogo(patch.logo).name : "Bentuk",
     kind, x: 0, y: 0, width: 160, height: 160, rotation: 0, opacity: 1,
     fill: "#ffffff", stroke: "#ffffff", strokeWidth: 0, radius: 16, shape: "rectangle",
     text: "Judul", fontSize: 56, fontFamily: "Outfit", fontWeight: 700, align: "center",
+    ...(kind === "logo" ? { logo: "evetry" as const } : {}),
     ...patch, animation: { enter: "none", duration: 0.5, delay: 0, loop: "none", period: 2,
       exit: "fade", exitDuration: 0.2, ...patch.animation } };
 }
@@ -33,6 +35,10 @@ export const elementTemplates: readonly ElementTemplate[] = [
   ]) },
   { id: "evetry-logo", name: "Logo Evetry", create: () => composition("evetry-logo", 440, 96, [
     createElementNode("logo", { width: 440, height: 96,
+      animation: { enter: "soft-pop", duration: 0.22, delay: 0, loop: "logo-reveal", period: 3.35 } }),
+  ]) },
+  { id: "caseflip-logo", name: "Logo Caseflip", create: () => composition("caseflip-logo", 300, 96, [
+    createElementNode("logo", { logo: "caseflip", width: 300, height: 96,
       animation: { enter: "soft-pop", duration: 0.22, delay: 0, loop: "logo-reveal", period: 3.35 } }),
   ]) },
 ];

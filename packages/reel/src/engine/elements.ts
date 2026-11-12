@@ -1,35 +1,35 @@
 import type { ReelElement, ReelComposition } from "@evetry/core/reel-document";
-import { EVETRY_LOGO_PATH } from "@evetry/ui/lib/evetry-logo";
 import { logoReveal, nodeMotion } from "./element-templates";
 import { canvasFont } from "./fonts";
+import { getBrandLogo, type BrandLogoId, type BrandLogoSpec } from "./logos";
 
-let logo: Path2D | undefined;
-// Coordinates in the original 110 × 24 logo viewBox.
-const ICON_WIDTH = 24;
-const WORDMARK_LEFT = 32.7;
-const CENTER_ICON_OFFSET = 43.45;
+const logoPaths: Partial<Record<BrandLogoId, Path2D>> = {};
+function logoPath(spec: BrandLogoSpec) {
+  return logoPaths[spec.id] ??= new Path2D(spec.path);
+}
 
-function drawLogoReveal(ctx: CanvasRenderingContext2D, time: number, duration: number, animation: ReelComposition["nodes"][number]["animation"]) {
-  const path = logo ??= new Path2D(EVETRY_LOGO_PATH);
+function drawLogoReveal(ctx: CanvasRenderingContext2D, spec: BrandLogoSpec, time: number, duration: number, animation: ReelComposition["nodes"][number]["animation"]) {
+  const path = logoPath(spec);
   const { iconShift, lean, wordmark } = logoReveal(time, animation, duration);
   if (wordmark === 1) {
     ctx.fill(path);
     return;
   }
+  const centerY = spec.height / 2;
   ctx.save();
   const effort = Math.abs(lean);
-  ctx.translate(CENTER_ICON_OFFSET * iconShift + 12, 12 + 1.15 * effort);
-  ctx.rotate(lean * Math.PI * 7 / 180);
+  ctx.translate(spec.centerIconOffset * iconShift + spec.iconCenterX, centerY + 1.15 * effort);
+  ctx.rotate(lean * Math.PI * spec.leanDegrees / 180);
   ctx.scale(1 - 0.05 * effort, 1 - 0.05 * effort);
-  ctx.translate(-12, -12);
+  ctx.translate(-spec.iconCenterX, -centerY);
   ctx.beginPath();
-  ctx.rect(0, 0, ICON_WIDTH, 24);
+  ctx.rect(0, 0, spec.iconWidth, spec.height);
   ctx.clip();
   ctx.fill(path);
   ctx.restore();
   if (wordmark > 0) {
     ctx.beginPath();
-    ctx.rect(ICON_WIDTH, 0, WORDMARK_LEFT - ICON_WIDTH + (110 - WORDMARK_LEFT) * wordmark, 24);
+    ctx.rect(spec.iconWidth, 0, spec.wordmarkLeft - spec.iconWidth + (spec.width - spec.wordmarkLeft) * wordmark, spec.height);
     ctx.clip();
     ctx.fill(path);
   }
@@ -43,11 +43,12 @@ export function drawComposition(ctx: CanvasRenderingContext2D, element: ReelComp
     ctx.globalAlpha *= node.opacity * motion.opacity;
     if (node.kind === "shape") drawShape(ctx, { ...node, kind: "shape" });
     else if (node.kind === "logo") {
-      const scale = Math.min(node.width / 110, node.height / 24);
-      ctx.translate(-110 * scale / 2, -24 * scale / 2); ctx.scale(scale, scale);
+      const spec = getBrandLogo(node.logo);
+      const scale = Math.min(node.width / spec.width, node.height / spec.height);
+      ctx.translate(-spec.width * scale / 2, -spec.height * scale / 2); ctx.scale(scale, scale);
       ctx.fillStyle = node.fill;
-      if (node.animation.loop === "logo-reveal") drawLogoReveal(ctx, time, duration, node.animation);
-      else ctx.fill(logo ??= new Path2D(EVETRY_LOGO_PATH));
+      if (node.animation.loop === "logo-reveal") drawLogoReveal(ctx, spec, time, duration, node.animation);
+      else ctx.fill(logoPath(spec));
     } else {
       ctx.font = canvasFont(node.fontFamily, node.fontWeight, node.fontSize);
       ctx.fillStyle = node.fill; ctx.textAlign = node.align; ctx.textBaseline = "middle";

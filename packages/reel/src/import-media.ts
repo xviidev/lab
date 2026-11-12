@@ -7,16 +7,24 @@ export async function importMediaFiles(
   projectId: string,
   files: readonly File[],
   onProgress: (current: number, total: number) => void,
+  source?: "visual" | "audio" | "sfx",
 ) {
   const failures: string[] = [];
   for (const [index, file] of files.entries()) {
     if (useReel.getState().project?.id !== projectId) break;
     onProgress(index + 1, files.length);
     try {
-      const info = await inspectMedia(file);
+      const { cover, ...info } = await inspectMedia(file);
       if (useReel.getState().project?.id !== projectId) break;
-      const asset = { id: crypto.randomUUID(), name: file.name.slice(0, 300), ...info };
-      await saveReelAsset(projectId, asset.id, file);
+      if (source === "visual" && info.kind === "audio")
+        throw new Error("Impor berkas ini dari tab Audio.");
+      if ((source === "audio" || source === "sfx") && info.kind !== "audio")
+        throw new Error("Impor gambar atau video dari tab Media.");
+      const asset = {
+        id: crypto.randomUUID(), name: file.name.slice(0, 300), ...info,
+        ...(source === "sfx" ? { audioRole: "sfx" as const } : {}),
+      };
+      await saveReelAsset(projectId, asset.id, file, cover);
       const current = useReel.getState().project;
       if (!current || current.id !== projectId) break;
       useReel.getState().commit({ ...current, assets: [...current.assets, asset] });

@@ -1,7 +1,14 @@
 import { expect, test } from "vitest";
 import { builtInMusic } from "@evetry/core/storyboard-music";
 import {
+  createStoryboard,
+  createStoryboardDirection,
+  createStoryboardProductStyle,
+} from "@evetry/core/storyboard";
+import {
   STORYBOARD_TEMPLATES,
+  applyStoryboardTemplate,
+  hasCustomizedStoryboardFrames,
   resolveStoryboardFrameBriefs,
   storyboardTemplateWardrobePrompt,
 } from "./storyboard-templates";
@@ -79,4 +86,73 @@ test("translation preserves independently edited stock fields and custom motion"
   expect(result.motion).toBe(saved.motion);
   const current = STORYBOARD_TEMPLATES.find((template) => template.id === legacy.id)!;
   expect(result.visual).toBe(current.frames[0].visual);
+});
+
+test("applying a global template updates Step 1 defaults while keeping product presentation and detects frame edits", () => {
+  const productStyle = {
+    ...createStoryboardProductStyle("p1"),
+    note: "Lipat bagian lengan",
+  };
+  const base = createStoryboard();
+  base.productIds = ["p1"];
+  base.primaryShot = {
+    visual: "Manual",
+    focusProductId: "p1",
+    direction: {
+      ...createStoryboardDirection(),
+      lighting: "warm light",
+      textMode: "english",
+      textContent: "New Drop",
+      negative: "no logos",
+      productStyles: [productStyle],
+    },
+  };
+  expect(hasCustomizedStoryboardFrames(base)).toBe(false);
+
+  const pantsPatch = applyStoryboardTemplate(base, "pants-studio");
+  const pantsDraft = { ...base, ...pantsPatch };
+  expect(pantsDraft.templateId).toBe("pants-studio");
+  expect(pantsDraft.ratio).toBe("9:16");
+  expect(pantsDraft.frames).toHaveLength(5);
+  expect(pantsDraft.primaryShot?.direction?.hideFace).toBe(true);
+  expect(pantsDraft.primaryShot?.direction?.shotType).toContain("waist to garment hem");
+  expect(pantsDraft.primaryShot?.direction?.productStyles).toEqual([productStyle]);
+  expect(pantsDraft.primaryShot?.direction?.lighting).toBe("warm light");
+  expect(pantsDraft.primaryShot?.direction?.textContent).toBe("New Drop");
+  expect(pantsDraft.primaryShot?.direction?.negative).toBe("no logos");
+  expect(hasCustomizedStoryboardFrames(pantsDraft)).toBe(false);
+
+  const editedDraft = {
+    ...pantsDraft,
+    frames: pantsDraft.frames.map((frame, index) =>
+      index === 0 ? { ...frame, title: "Judul Diubah" } : frame,
+    ),
+  };
+  expect(hasCustomizedStoryboardFrames(editedDraft)).toBe(true);
+
+  const manualPatch = applyStoryboardTemplate(editedDraft, undefined);
+  expect(manualPatch).toEqual({ templateId: undefined });
+});
+
+test("every global template pre-selects an available built-in background preset and room height", () => {
+  const photos = [
+    { id: "sudut-tirai", label: "Sudut dengan tirai", src: "/bg/sudut-tirai.png", roomHeight: "standard" as const },
+    { id: "sudut-ruangan", label: "Sudut ruangan", src: "/bg/sudut-ruangan.png", roomHeight: "standard" as const },
+    { id: "studio", label: "Studio", src: "/bg/studio.jpeg", roomHeight: "standard" as const },
+    { id: "ruang-tamu", label: "Ruang tamu", src: "/bg/ruang-tamu.jpeg", roomHeight: "standard" as const },
+    { id: "panel-kayu", label: "Panel kayu", src: "/bg/panel-kayu.jpg", roomHeight: "tall" as const },
+  ];
+  const base = createStoryboard();
+  for (const template of STORYBOARD_TEMPLATES) {
+    expect(template.defaults.backgroundPresetId).toBeTruthy();
+    const applied = applyStoryboardTemplate(base, template.id, photos);
+    expect(applied.backgroundReference?.presetId).toBe(
+      template.defaults.backgroundPresetId,
+    );
+    const matched = photos.find(
+      (photo) => photo.id === applied.backgroundReference?.presetId,
+    );
+    expect(matched).toBeDefined();
+    expect(applied.roomHeight).toBe(matched?.roomHeight);
+  }
 });

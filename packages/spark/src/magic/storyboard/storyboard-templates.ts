@@ -1,4 +1,13 @@
-import type { StoryboardFrame } from "@evetry/core/storyboard";
+import {
+  createStoryboard,
+  createStoryboardDirection,
+  resolveStoryboardPrimaryShot,
+  type Storyboard,
+  type StoryboardDirection,
+  type StoryboardFrame,
+  type StoryboardRoomHeight,
+} from "@evetry/core/storyboard";
+import type { StoryboardBackgroundPhoto } from "./background-photos";
 import { storyboardCatalog, type StoryboardTemplateId } from "@evetry/core/storyboard-catalog";
 import {
   LEGACY_MULTI_STYLE_LOOKS,
@@ -6,10 +15,19 @@ import {
   neutralTemplateText,
 } from "./storyboard-legacy-templates";
 
+export interface StoryboardTemplateDefaults {
+  ratio?: Storyboard["ratio"];
+  primaryVisual?: string;
+  direction?: Partial<Omit<StoryboardDirection, "productStyles">>;
+  roomHeight?: StoryboardRoomHeight;
+  backgroundPresetId?: string;
+}
+
 export interface StoryboardTemplate {
   id: string;
   label: string;
   description: string;
+  defaults: StoryboardTemplateDefaults;
   frames: Array<Omit<StoryboardFrame, "id" | "startSource">>;
 }
 
@@ -39,6 +57,7 @@ function shot(
 function productTemplate(
   id: StoryboardTemplateId,
   description: string,
+  defaults: StoryboardTemplateDefaults,
   hero: string,
   fit: string,
   detail: string,
@@ -49,6 +68,7 @@ function productTemplate(
     id,
     label: storyboardCatalog[id].templateTitle,
     description,
+    defaults,
     frames: [
       shot(
         "Product Look",
@@ -85,6 +105,22 @@ const PRODUCT_TEMPLATES: StoryboardTemplate[] = [
   productTemplate(
     "tops-detail",
     "Atasan → Potongan → Detail → Penutup",
+    {
+      ratio: "9:16",
+      backgroundPresetId: "sudut-ruangan",
+      roomHeight: "standard",
+      primaryVisual:
+        "Front-facing upper-body view of the approved top from the shoulders through its hem, keeping its collar, sleeves and cut clearly readable.",
+      direction: {
+        shotType:
+          "upper-body fashion photograph focused on the top, framed from shoulders to hips",
+        style: "catalogue",
+        angle: "eye_level",
+        lens: "50mm",
+        depth: "balanced",
+        hideFace: false,
+      },
+    },
     "Front-facing upper-body view of the approved top, from the shoulders through its hem. Keep the entire garment visible; do not widen into a full-body outfit shot.",
     "Show the same upper-body crop with arms relaxed and clear of the top. Reveal only source-established sleeve, collar and hem construction.",
     "Close-up of a clearly resolved collar, sleeve cuff, seam or print in the supplied top photos.",
@@ -93,6 +129,21 @@ const PRODUCT_TEMPLATES: StoryboardTemplate[] = [
   productTemplate(
     "tops-full-body",
     "Paduan busana → Potongan atasan → Detail → Penutup",
+    {
+      ratio: "9:16",
+      backgroundPresetId: "sudut-tirai",
+      roomHeight: "standard",
+      primaryVisual:
+        "Head-to-toe front-facing view of the approved person and outfit, making the top easy to read with balanced space around the subject.",
+      direction: {
+        shotType: "full-length front-facing fashion catalogue photograph",
+        style: "catalogue",
+        angle: "eye_level",
+        lens: "50mm",
+        depth: "balanced",
+        hideFace: false,
+      },
+    },
     "Head-to-toe front-facing view of the approved person and outfit, making the top easy to read.",
     "Head-to-toe relaxed stance showing the top's actual fit and drape without turning to an unsupported side.",
     "Close-up of an existing visible top fabric or stitching detail; keep the selected outfit unchanged.",
@@ -102,6 +153,22 @@ const PRODUCT_TEMPLATES: StoryboardTemplate[] = [
   productTemplate(
     "outerwear",
     "Tampilan → Lapisan → Detail → Penutup",
+    {
+      ratio: "9:16",
+      backgroundPresetId: "panel-kayu",
+      roomHeight: "tall",
+      primaryVisual:
+        "Front view of the approved jacket or outerwear from shoulders to hem with its source-established fastening state clearly readable.",
+      direction: {
+        shotType:
+          "fashion photograph focused on outerwear, framed from shoulders to the outerwear hem",
+        style: "catalogue",
+        angle: "eye_level",
+        lens: "50mm",
+        depth: "balanced",
+        hideFace: false,
+      },
+    },
     "Front view of the approved jacket or outerwear from shoulders to hem, with the source-established fastening state.",
     "Hold a relaxed front pose with sleeves and outerwear silhouette readable. Keep the original layering; do not open, remove or unzip the garment to reveal unseen lining.",
     "Close-up of a source-visible jacket seam, cuff, pocket or fastener. Do not operate the mechanism or invent hidden construction.",
@@ -110,6 +177,21 @@ const PRODUCT_TEMPLATES: StoryboardTemplate[] = [
   productTemplate(
     "dress-full-body",
     "Seluruh badan → Siluet → Detail → Penutup",
+    {
+      ratio: "9:16",
+      backgroundPresetId: "sudut-tirai",
+      roomHeight: "standard",
+      primaryVisual:
+        "Head-to-toe front view of the approved dress or gamis with its entire hem and silhouette clearly visible.",
+      direction: {
+        shotType: "full-length front-facing fashion catalogue photograph",
+        style: "catalogue",
+        angle: "eye_level",
+        lens: "50mm",
+        depth: "balanced",
+        hideFace: false,
+      },
+    },
     "Head-to-toe front view of the approved dress or gamis, with its entire hem and source-established silhouette visible.",
     "Hold a natural full-body stance showing the dress's actual drape. Keep feet grounded; do not lift the hem or expose unseen layers.",
     "Close-up of one clearly resolved dress fabric, seam or pattern detail already present in the references.",
@@ -119,6 +201,22 @@ const PRODUCT_TEMPLATES: StoryboardTemplate[] = [
   productTemplate(
     "footwear",
     "Sepasang → Bentuk → Detail → Penutup",
+    {
+      ratio: "9:16",
+      backgroundPresetId: "sudut-ruangan",
+      roomHeight: "standard",
+      primaryVisual:
+        "Show the approved footwear pair clearly at realistic scale with clean space around the toes, heels and soles.",
+      direction: {
+        shotType:
+          "footwear fashion photograph focused on the selected shoes, framed from lower calves to feet",
+        style: "catalogue",
+        angle: "eye_level",
+        lens: "50mm",
+        depth: "balanced",
+        hideFace: true,
+      },
+    },
     "Show the approved footwear pair at realistic scale in the source-established presentation, worn only if supported by the approved master photo.",
     "Hold the same supported shoe angle and show its actual silhouette. Do not lift or rotate to reveal an unreferenced sole, heel or inner side.",
     "Close-up of an existing resolved upper, strap, lace or seam detail. Do not invent logos, tread patterns or unseen fasteners.",
@@ -127,6 +225,22 @@ const PRODUCT_TEMPLATES: StoryboardTemplate[] = [
   productTemplate(
     "bag",
     "Tampilan → Cara pakai → Detail → Penutup",
+    {
+      ratio: "9:16",
+      backgroundPresetId: "panel-kayu",
+      roomHeight: "tall",
+      primaryVisual:
+        "Show the entire approved bag with its shape, strap arrangement and exterior details clearly visible.",
+      direction: {
+        shotType:
+          "fashion accessory photograph focused on the selected bag while worn or held",
+        style: "catalogue",
+        angle: "eye_level",
+        lens: "50mm",
+        depth: "balanced",
+        hideFace: false,
+      },
+    },
     "Show the entire approved bag, preserving its actual shape, strap arrangement and source-established carrying pose.",
     "Hold the approved bag pose with its visible side unobstructed. Keep the source-established opening state; do not unzip or reveal unseen compartments.",
     "Close-up of a clearly resolved exterior stitch, strap attachment, buckle or logo from the source. Do not fabricate hardware or interior details.",
@@ -135,11 +249,68 @@ const PRODUCT_TEMPLATES: StoryboardTemplate[] = [
   productTemplate(
     "accessories",
     "Tampilan → Pemakaian → Detail → Penutup",
+    {
+      ratio: "9:16",
+      backgroundPresetId: "studio",
+      roomHeight: "standard",
+      primaryVisual:
+        "Show the complete approved accessory at realistic scale with its identifying details sharply readable.",
+      direction: {
+        shotType:
+          "close-up fashion photograph focused on the selected accessory in its wearing position",
+        style: "catalogue",
+        angle: "eye_level",
+        lens: "85mm",
+        depth: "balanced",
+        hideFace: false,
+      },
+    },
     "Show the complete approved accessory at realistic scale, retaining the source-established wearing or product-only presentation.",
     "Hold the supported accessory pose with its identifying details visible. Do not invent a wearer or unseen attachment mechanism.",
     "Close-up of a clearly resolved source-visible surface, clasp or ornament. Preserve exact shape, finish and any existing markings.",
     "Return to the complete supported accessory view without adding props or extra items.",
   ),
+  {
+    id: "phone-case",
+    label: storyboardCatalog["phone-case"].templateTitle,
+    description: "Pegang → Gerak ringan → Tampak akhir",
+    defaults: {
+      ratio: "9:16",
+      backgroundPresetId: "studio",
+      roomHeight: "standard",
+      primaryVisual:
+        "Close-up of a hand naturally holding the approved phone case by its side edges at realistic scale, keeping its exterior surface and camera cutout clearly readable.",
+      direction: {
+        shotType:
+          "close-up product-in-hand photograph focused on the phone case held naturally",
+        style: "lifestyle",
+        angle: "eye_level",
+        lens: "50mm",
+        depth: "balanced",
+        hideFace: false,
+      },
+    },
+    frames: [
+      shot(
+        "Held Front View",
+        "One hand naturally holds the approved phone case along its side edges, showing the source-established exterior face, artwork, and camera cutout clearly at realistic scale. Fingers rest lightly on the outer rim without blocking the case design.",
+        "Keep the fingers resting naturally on the edges with a tiny steady hand shift and subtle tilt within the supported view so light glides softly across the surface. Do not flip to an unseen inner side.",
+        "Hold the same natural one-handed grip with the phone case steady and its exterior design and camera cutout clearly readable.",
+      ),
+      shot(
+        "Subtle Tilt in Hand",
+        "The same hand gently holds the phone case at a slight, casual angle in a relaxed grip, keeping only source-supported exterior edges, button cutouts, and camera bezel visible.",
+        "A small relaxed finger shift and gentle side-to-side tilt within the approved visible angle; keep the phone case steady in hand without revealing unseen inner faces.",
+        "The phone case rests cleanly in the relaxed hand grip with its supported contour, edge profile, and camera cutout clearly visible.",
+      ),
+      shot(
+        "Steady Final Hold",
+        "Calm closing hold of the same approved phone case resting naturally in the hand toward the camera, centered with balanced breathing room around the fingers and case.",
+        "Hold the case steady in hand with only minimal natural micro-movement so the complete visible design remains sharp and readable.",
+        "A clean, steady final view of the phone case held comfortably in hand with every visible detail intact.",
+      ),
+    ],
+  },
 ];
 
 const ADAPTIVE_STYLING =
@@ -148,12 +319,31 @@ const ADAPTIVE_STYLING =
 const HERO_GARMENT_SUPPORT =
   "Choose one support suited to the actual garment: hold a shoulder hanger by its hook for a top, jacket or dress, use a clip hanger at the waistband for trousers or a skirt, or grip a sturdy shoulder seam or waistband directly with one hand. Keep the hand and the garment's point of support visible. Let the fabric hang under gravity with natural folds, weight and volume appropriate to its material. Do not stretch it flat, pose it like a flat lay, or leave any part visibly floating without support.";
 
+const FULL_BODY_EDITORIAL_DEFAULTS: StoryboardTemplateDefaults = {
+  ratio: "9:16",
+  direction: {
+    shotType: "full-length front-facing fashion catalogue photograph",
+    style: "editorial",
+    angle: "eye_level",
+    lens: "50mm",
+    depth: "balanced",
+    hideFace: false,
+  },
+};
+
 export const STORYBOARD_TEMPLATES: StoryboardTemplate[] = [
   {
     id: "transform-multi-style",
     label: storyboardCatalog["transform-multi-style"].templateTitle,
     description:
       "Joget pembuka (6 dtk) → Empat gaya (masing-masing 4 dtk)",
+    defaults: {
+      ...FULL_BODY_EDITORIAL_DEFAULTS,
+      backgroundPresetId: "ruang-tamu",
+      roomHeight: "standard",
+      primaryVisual:
+        "Show the referenced person head to toe standing centered on the mark facing the camera wearing the first selected hero garment, establishing identity, full-body scale, background and lighting.",
+    },
     frames: [
       shot(
         "Ugly Mode Before",
@@ -206,6 +396,13 @@ export const STORYBOARD_TEMPLATES: StoryboardTemplate[] = [
     id: "hold-cover-multi-style",
     label: storyboardCatalog["hold-cover-multi-style"].templateTitle,
     description: "Tutup lensa sambil memegang pakaian (4 dtk) → Empat gaya (masing-masing 4 dtk)",
+    defaults: {
+      ...FULL_BODY_EDITORIAL_DEFAULTS,
+      backgroundPresetId: "sudut-tirai",
+      roomHeight: "standard",
+      primaryVisual:
+        "Show the referenced person head to toe standing centered on the mark facing the camera, presenting the first selected hero garment clearly so identity, scale, background and lighting are established.",
+    },
     frames: [
       shot(
         "Cover the Lens",
@@ -227,6 +424,13 @@ export const STORYBOARD_TEMPLATES: StoryboardTemplate[] = [
     id: "flat-lay-zoom",
     label: storyboardCatalog["flat-lay-zoom"].templateTitle,
     description: "Lima pasangan · Foto tata datar (1 dtk) → Video mix & match (3 dtk)",
+    defaults: {
+      ...FULL_BODY_EDITORIAL_DEFAULTS,
+      backgroundPresetId: "sudut-ruangan",
+      roomHeight: "standard",
+      primaryVisual:
+        "Show the referenced person head to toe standing centered on the mark facing the camera wearing a clean coordinated outfit with the first selected hero product clearly visible.",
+    },
     frames: [
       "relaxed everyday styling with light neutral accents",
       "polished smart-casual styling with clean lines and muted tones",
@@ -259,6 +463,13 @@ export const STORYBOARD_TEMPLATES: StoryboardTemplate[] = [
     id: "fashion-walk",
     label: storyboardCatalog["fashion-walk"].templateTitle,
     description: "Seluruh badan → Pose → Detail bahan → Penutup",
+    defaults: {
+      ...FULL_BODY_EDITORIAL_DEFAULTS,
+      backgroundPresetId: "panel-kayu",
+      roomHeight: "tall",
+      primaryVisual:
+        "Front-facing head-to-toe outfit view with natural stance, arms relaxed and clear of the garments.",
+    },
     frames: [
       shot(
         "Full Look",
@@ -293,6 +504,21 @@ export const STORYBOARD_TEMPLATES: StoryboardTemplate[] = [
     id: "product-feature",
     label: storyboardCatalog["product-feature"].templateTitle,
     description: "Produk utuh → Detail fungsi → Penutup",
+    defaults: {
+      ratio: "9:16",
+      backgroundPresetId: "studio",
+      roomHeight: "standard",
+      primaryVisual:
+        "Complete source-supported product view, centered, with natural space around its visible outline.",
+      direction: {
+        shotType: "complete product-only catalogue photograph",
+        style: "catalogue",
+        angle: "eye_level",
+        lens: "50mm",
+        depth: "sharp",
+        hideFace: false,
+      },
+    },
     frames: [
       shot(
         "Hero Shot",
@@ -318,6 +544,22 @@ export const STORYBOARD_TEMPLATES: StoryboardTemplate[] = [
     id: "pants-studio",
     label: storyboardCatalog["pants-studio"].templateTitle,
     description: "Semua frame dibatasi di bawah pinggang",
+    defaults: {
+      ratio: "9:16",
+      backgroundPresetId: "studio",
+      roomHeight: "standard",
+      primaryVisual:
+        "Waist-down only: show the waistband through the trouser hems or feet, keeping the head, shoulders and upper torso outside the image.",
+      direction: {
+        shotType:
+          "lower-body fashion photograph focused on trousers or skirt, framed from waist to garment hem",
+        style: "catalogue",
+        angle: "eye_level",
+        lens: "50mm",
+        depth: "balanced",
+        hideFace: true,
+      },
+    },
     frames: [
       shot(
         "Waist-Down Hero",
@@ -360,6 +602,21 @@ export const STORYBOARD_TEMPLATES: StoryboardTemplate[] = [
     id: "pants-full-body",
     label: storyboardCatalog["pants-full-body"].templateTitle,
     description: "Paduan busana → Potongan celana → Bahan → Penutup",
+    defaults: {
+      ratio: "9:16",
+      backgroundPresetId: "sudut-ruangan",
+      roomHeight: "standard",
+      primaryVisual:
+        "Front-facing head-to-toe outfit view making the trousers easy to read alongside the complete outfit.",
+      direction: {
+        shotType: "full-length front-facing fashion catalogue photograph",
+        style: "catalogue",
+        angle: "eye_level",
+        lens: "50mm",
+        depth: "balanced",
+        hideFace: false,
+      },
+    },
     frames: [
       shot(
         "Full-Body Trouser Look",
@@ -395,6 +652,13 @@ export const STORYBOARD_TEMPLATES: StoryboardTemplate[] = [
     label: storyboardCatalog["glow-up"].templateTitle,
     description:
       "Pakaian tidak serasi → Tutup lensa → Busana pilihan → Penutup",
+    defaults: {
+      ...FULL_BODY_EDITORIAL_DEFAULTS,
+      backgroundPresetId: "ruang-tamu",
+      roomHeight: "standard",
+      primaryVisual:
+        "Head-to-toe view of the referenced person wearing the approved selected-product outfit with neatly arranged hair and a confident stance.",
+    },
     frames: [
       {
         ...shot(
@@ -433,6 +697,21 @@ export const STORYBOARD_TEMPLATES: StoryboardTemplate[] = [
     id: "reveal",
     label: storyboardCatalog["reveal"].templateTitle,
     description: "Potongan detail → Produk utuh → Pemakaian",
+    defaults: {
+      ratio: "9:16",
+      backgroundPresetId: "panel-kayu",
+      roomHeight: "tall",
+      primaryVisual:
+        "Show the complete product view clearly centered with coherent perspective, light and contact shadows.",
+      direction: {
+        shotType: "",
+        style: "editorial",
+        angle: "eye_level",
+        lens: "50mm",
+        depth: "balanced",
+        hideFace: false,
+      },
+    },
     frames: [
       shot(
         "Detail Teaser",
@@ -468,9 +747,130 @@ const legacyHoldOpening = shot(
 const holdTemplate = STORYBOARD_TEMPLATES.find((template) => template.id === "hold-cover-multi-style")!;
 const holdFrames = [legacyHoldOpening, ...holdTemplate.frames];
 const flatLayFrames = STORYBOARD_TEMPLATES.find((template) => template.id === "flat-lay-zoom")!.frames;
+const multiStyleFrames = STORYBOARD_TEMPLATES.find((template) => template.id === "transform-multi-style")!.frames;
 
-export function isFlatLayPairFrame(frame: Pick<StoryboardFrame, "visual">): boolean {
-  return flatLayFrames.some((stock) => stock.visual === frame.visual);
+export function getStoryboardTemplate(
+  id?: string,
+): StoryboardTemplate | undefined {
+  return id
+    ? STORYBOARD_TEMPLATES.find((template) => template.id === id)
+    : undefined;
+}
+
+function sameFrameShape(
+  frame: StoryboardFrame,
+  baseline: Pick<
+    StoryboardFrame,
+    | "title"
+    | "visual"
+    | "motion"
+    | "seconds"
+    | "motionPreset"
+    | "keyframeMode"
+    | "endVisual"
+    | "bodyFraming"
+  >,
+): boolean {
+  return (
+    frame.title === baseline.title &&
+    frame.visual === baseline.visual &&
+    frame.motion === baseline.motion &&
+    frame.seconds === baseline.seconds &&
+    frame.motionPreset === baseline.motionPreset &&
+    frame.keyframeMode === baseline.keyframeMode &&
+    frame.endVisual === baseline.endVisual &&
+    frame.bodyFraming === baseline.bodyFraming &&
+    !frame.startImageUrl &&
+    !frame.endImageUrl &&
+    !frame.openingImage?.imageUrl &&
+    !frame.backgroundOverride?.trim() &&
+    !frame.backgroundReference &&
+    !frame.rearReference &&
+    !frame.direction &&
+    !frame.roomHeight
+  );
+}
+
+export function hasCustomizedStoryboardFrames(draft: Storyboard): boolean {
+  const baseline =
+    getStoryboardTemplate(draft.templateId)?.frames ?? createStoryboard().frames;
+  if (draft.frames.length !== baseline.length) return true;
+  return draft.frames.some((frame, index) => {
+    const resolved = resolveStoryboardFrameBriefs(frame);
+    return !sameFrameShape(resolved, baseline[index]!);
+  });
+}
+
+export function applyStoryboardTemplate(
+  draft: Storyboard,
+  templateId?: string,
+  backgroundPhotos: readonly StoryboardBackgroundPhoto[] = [],
+): Partial<Storyboard> {
+  if (!templateId) return { templateId: undefined };
+  const template = getStoryboardTemplate(templateId);
+  if (!template) return { templateId: undefined };
+  const primaryShot = resolveStoryboardPrimaryShot(draft);
+  const currentDirection =
+    primaryShot.direction ?? createStoryboardDirection();
+  const frames = template.frames.map((frame) => ({
+    ...frame,
+    id: crypto.randomUUID(),
+    startSource: "derived" as const,
+  }));
+  const matchedPreset =
+    template.defaults.backgroundPresetId && backgroundPhotos.length > 0
+      ? (backgroundPhotos.find(
+          (photo) => photo.id === template.defaults.backgroundPresetId,
+        ) ?? backgroundPhotos[0])
+      : undefined;
+  const presetId = matchedPreset?.id ?? template.defaults.backgroundPresetId;
+  const resolvedRoomHeight =
+    matchedPreset?.roomHeight ?? template.defaults.roomHeight;
+  return {
+    templateId: template.id,
+    ...(template.defaults.ratio ? { ratio: template.defaults.ratio } : {}),
+    ...(resolvedRoomHeight ? { roomHeight: resolvedRoomHeight } : {}),
+    ...(presetId ? { backgroundReference: { presetId } } : {}),
+    primaryShot: {
+      ...primaryShot,
+      ...(template.defaults.primaryVisual
+        ? { visual: template.defaults.primaryVisual }
+        : {}),
+      direction: {
+        ...currentDirection,
+        ...template.defaults.direction,
+      },
+    },
+    frames,
+  };
+}
+
+export function isFlatLayPairFrame(
+  frame: Pick<StoryboardFrame, "visual">,
+  templateId?: string,
+): boolean {
+  return (
+    templateId === "flat-lay-zoom" ||
+    flatLayFrames.some((stock) => stock.visual === frame.visual)
+  );
+}
+
+export function storyboardTemplateScalePrompt(
+  frame: Pick<StoryboardFrame, "visual" | "bodyFraming">,
+  templateId?: string,
+): string {
+  if (
+    frame.bodyFraming !== "full_body" ||
+    !(
+      templateId === "hold-cover-multi-style" ||
+      templateId === "transform-multi-style" ||
+      isFlatLayPairFrame(frame, templateId) ||
+      holdFrames.some((stock) => stock.visual === frame.visual) ||
+      multiStyleFrames.some((stock) => stock.visual === frame.visual)
+    )
+  )
+    return "";
+  return "FULL-BODY SCALE LOCK: Use the same full-body MASTER PHOTO as the scale anchor for every look. If the master is cropped, use the separately supplied approved full-body SCALE REFERENCE from this same scene. Keep the same camera height, distance, focal length, crop and floor line. Place the feet on the same floor mark and match the anchor's head-to-sole height as a fraction of frame height in a neutral standing pose. Preserve the person's actual proportions. Allow natural changes from bent knees, hairstyle and shoes; do not zoom or rescale the person to compensate. Use the background only for scene geometry, never to infer a new subject size.";
 }
 const legacyCoverVisual = `HOLD INTRO TRANSITION: The same person in the same neutral base clothes presents the same first selected hero garment with one hand. Match the support shown in the opening when that image is supplied. ${HERO_GARMENT_SUPPORT} The free hand is already raised, open palm facing the lens. Match the previous shot's centered mark, fixed camera, background and light. The garment is held, not worn or duplicated.`;
 
@@ -487,8 +887,6 @@ export function storyboardTemplateWardrobePrompt(
       ? `${priority} While presenting the held garment, the person wears simple, everyday at-home clothes in neutral colors, such as a plain relaxed T-shirt with comfortable lounge pants or shorts that respect their established coverage. Keep the same home outfit through the lens-cover transition. Keep the styling casual and unstyled.`
       : priority;
   }
-  const multiStyleFrames =
-    STORYBOARD_TEMPLATES.find((template) => template.id === "transform-multi-style")?.frames ?? [];
   if (multiStyleFrames.slice(1).some((stock) => stock.visual === frame.visual) ||
       flatLayFrames.some((stock) => stock.keyframeMode === "start_only" && stock.visual === frame.visual))
     return "HERO STYLING PRIORITY: Use the first selected PRODUCT as the hero and preserve it exactly. Vary only generic unbranded secondary pieces as directed for this look. Keep the MASTER PHOTO's identity and scene while following this shot's secondary styling.";
@@ -500,16 +898,32 @@ export function storyboardTemplateWardrobePrompt(
   return "WARDROBE EXCEPTION — BEFORE LOOK ONLY: Follow this frame's explicit mismatched casual clothing, reading glasses, messy hair, and candid at-home grooming brief instead of the MASTER PHOTO outfit. The before clothes are generic, unbranded non-catalogue clothing, not altered versions of the selected products. Keep the same person, face, body proportions, haircut, hair length and color. Only clothing choice, glasses, color coordination, hair arrangement, and natural unstyled before grooming may differ. The selected PRODUCT references remain authoritative for AFTER frames only.";
 }
 
+export function isBeforeLookTemplateFrame(
+  frame: Pick<StoryboardFrame, "visual">,
+): boolean {
+  return storyboardTemplateWardrobePrompt(frame).startsWith(
+    "WARDROBE EXCEPTION",
+  );
+}
+
 export function storyboardTemplateSheetPrompt(
   frames: ReadonlyArray<Pick<StoryboardFrame, "visual" | "openingImage">>,
+  templateId?: string,
 ): string {
-  if (frames.some((frame) => holdFrames.some((stock) => stock.visual === frame.visual)))
+  if (
+    templateId === "hold-cover-multi-style" ||
+    frames.some((frame) => holdFrames.some((stock) => stock.visual === frame.visual))
+  )
     return "HERO PRESENTATION PRIORITY: Follow each shot's explicit held-versus-worn presentation and secondary styling. The first selected hero garment remains identical; only generic secondary pieces may vary. Keep person identity, scene, camera and lighting consistent. Generate looks separately and join the reveal after full lens coverage in the video editor.";
-  if (frames.some((frame) => frame.openingImage && isFlatLayPairFrame(frame)))
+  if (
+    frames.some(
+      (frame) => frame.openingImage && isFlatLayPairFrame(frame, templateId),
+    )
+  )
     return "FLAT LAY REVEALS: Show the worn look in each panel. Match that look's separate flat-lay reference when supplied. Keep the same hero product across the looks and vary the secondary styling as described.";
-  if (frames.some(isFlatLayPairFrame))
+  if (frames.some((frame) => isFlatLayPairFrame(frame, templateId)))
     return "FLAT LAY PAIRS: For each look number, show the exact same outfit in its overhead flat lay and its worn reveal. Match the hero product, secondary pieces, colors and footwear within each pair. Vary the styling between different look numbers only. Flat-lay panels contain clothing and footwear only, with no model or body parts.";
-  return frames.some((frame) => storyboardTemplateWardrobePrompt(frame).startsWith("WARDROBE EXCEPTION"))
+  return frames.some((frame) => isBeforeLookTemplateFrame(frame))
     ? "BEFORE / AFTER EXCEPTION — BEFORE TO AFTER TRANSFORMATION: Opening Before shots use their explicitly described mismatched casual clothes and natural unstyled look. Keep the person's identity and shared scene. After shots preserve the approved catalogue products and follow any explicit secondary styling in the shot brief."
     : "";
 }

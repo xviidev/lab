@@ -1,11 +1,24 @@
-import { loadReelAsset, loadReelPreviewAsset, saveReelTimeline } from "@evetry/core/reel-storage";
+import { loadReelAsset, loadReelCover, loadReelPreviewAsset, saveReelTimeline } from "@evetry/core/reel-storage";
 import type { StoredReelTimeline } from "@evetry/core/projects";
+import { inspectImage } from "./media-pool";
 
 export async function prepareTimelineMedia(projectId: string, id: string, signal: AbortSignal) {
   signal.throwIfAborted();
-  const [original, video] = await Promise.all([loadReelAsset(id), loadReelPreviewAsset(id)]);
+  const original = await loadReelAsset(id);
   signal.throwIfAborted();
-  if (!original || !video) throw new Error("Media lokal tidak tersedia.");
+  if (!original) throw new Error("Media lokal tidak tersedia.");
+  if (original.type.startsWith("image/")) {
+    const cover = await loadReelCover(id) ?? (await inspectImage(original, true)).cover;
+    signal.throwIfAborted();
+    if (!cover) throw new Error("Thumbnail gambar gagal dibuat.");
+    const result: StoredReelTimeline = {
+      version: 1, duration: 1, thumbnails: [{ time: 0, blob: cover }], peaks: new Float32Array(),
+    };
+    if (!(await saveReelTimeline(projectId, id, result))) throw new Error("Media sudah dihapus.");
+    return result;
+  }
+  const video = await loadReelPreviewAsset(id) ?? original;
+  signal.throwIfAborted();
   const result = await new Promise<StoredReelTimeline>((resolve, reject) => {
     const worker = new Worker(new URL("./timeline-media.worker.ts", import.meta.url), { type: "module" });
     const cleanup = () => { signal.removeEventListener("abort", abort); worker.terminate(); };

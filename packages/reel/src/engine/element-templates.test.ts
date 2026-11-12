@@ -32,22 +32,24 @@ test("element motion depends only on media time and reaches its final pose", () 
   expect(nodeMotion(node, 1).opacity).toBe(0);
 });
 test("logo reveals its wordmark after the icon and returns to the same pose at the loop seam", () => {
-  const node = elementTemplates.find(template => template.id === "evetry-logo")!.create().nodes[0]!;
-  const { animation } = node;
-  expect(animation).toMatchObject({ enter: "soft-pop", loop: "logo-reveal", period: 3.35 });
-  expect(logoReveal(0, animation)).toEqual({ iconShift: 1, lean: 0, wordmark: 0 });
-  expect(logoReveal(0.55, animation)).toEqual(logoReveal(0, animation));
-  expect(logoReveal(0.7, animation)).toMatchObject({ wordmark: 0 });
-  expect(logoReveal(0.7, animation).lean).toBeLessThan(0);
-  expect(logoReveal(0.89, animation).wordmark).toBeGreaterThan(0);
-  expect(logoReveal(1.05, animation)).toEqual({ iconShift: 0, lean: 0, wordmark: 1 });
-  expect(logoReveal(2.98, animation)).toEqual(logoReveal(1.05, animation));
-  expect(logoReveal(3.05, animation).wordmark).toBeLessThan(1);
-  expect(logoReveal(3.25, animation).lean).toBeGreaterThan(0);
-  expect(logoReveal(3.349, animation).iconShift).toBeCloseTo(1, 2);
-  expect(logoReveal(3.35, animation)).toEqual(logoReveal(0, animation));
-  expect(logoReveal(3.89, animation)).toEqual(logoReveal(0, animation));
-  expect(logoReveal(4.4, animation)).toEqual(logoReveal(1.05, animation));
+  for (const id of ["evetry-logo", "caseflip-logo"] as const) {
+    const node = elementTemplates.find(template => template.id === id)!.create().nodes[0]!;
+    const { animation } = node;
+    expect(animation).toMatchObject({ enter: "soft-pop", loop: "logo-reveal", period: 3.35 });
+    expect(logoReveal(0, animation)).toEqual({ iconShift: 1, lean: 0, wordmark: 0 });
+    expect(logoReveal(0.55, animation)).toEqual(logoReveal(0, animation));
+    expect(logoReveal(0.7, animation)).toMatchObject({ wordmark: 0 });
+    expect(logoReveal(0.7, animation).lean).toBeLessThan(0);
+    expect(logoReveal(0.89, animation).wordmark).toBeGreaterThan(0);
+    expect(logoReveal(1.05, animation)).toEqual({ iconShift: 0, lean: 0, wordmark: 1 });
+    expect(logoReveal(2.98, animation)).toEqual(logoReveal(1.05, animation));
+    expect(logoReveal(3.05, animation).wordmark).toBeLessThan(1);
+    expect(logoReveal(3.25, animation).lean).toBeGreaterThan(0);
+    expect(logoReveal(3.349, animation).iconShift).toBeCloseTo(1, 2);
+    expect(logoReveal(3.35, animation)).toEqual(logoReveal(0, animation));
+    expect(logoReveal(3.89, animation)).toEqual(logoReveal(0, animation));
+    expect(logoReveal(4.4, animation)).toEqual(logoReveal(1.05, animation));
+  }
 });
 
 test("trimmed logo clips complete the reveal and finish with the icon during the exit", () => {

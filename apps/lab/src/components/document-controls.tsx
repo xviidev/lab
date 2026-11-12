@@ -1,27 +1,28 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { Upload } from "lucide-react";
+import { Download, Upload } from "lucide-react";
 import { importProject } from "@evetry/core/projects";
 import { Button } from "@evetry/ui/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@evetry/ui/components/ui/field";
 import { Input } from "@evetry/ui/components/ui/input";
 import { Alert, AlertDescription } from "@evetry/ui/components/ui/alert";
 
-/** The document menu deliberately contains only naming and portable import. */
 export function DocumentControls({
   name,
   onRename,
+  onExport,
   onImported,
   beforeImport,
 }: {
   name: string;
   onRename: (name: string) => void;
+  onExport: (name: string) => Promise<void>;
   onImported?: () => void;
   beforeImport?: () => Promise<void>;
 }) {
   const id = useId();
   const [title, setTitle] = useState(name);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"import" | "export" | null>(null);
   const [error, setError] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
@@ -33,7 +34,7 @@ export function DocumentControls({
   };
   const importFile = async (file?: File) => {
     if (!file || busy) return;
-    setBusy(true);
+    setBusy("import");
     setError("");
     try {
       await beforeImport?.();
@@ -50,7 +51,19 @@ export function DocumentControls({
           : "Berkas proyek tidak valid. Gunakan cadangan Lab, maksimal 100 MB.",
       );
     } finally {
-      setBusy(false);
+      setBusy(null);
+    }
+  };
+  const exportFile = async () => {
+    if (busy) return;
+    setBusy("export");
+    setError("");
+    try {
+      await onExport(title.trim() || name);
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "Proyek tidak dapat diekspor.");
+    } finally {
+      setBusy(null);
     }
   };
   return (
@@ -80,14 +93,16 @@ export function DocumentControls({
           event.target.value = "";
         }}
       />
-      <Button
-        variant="outline"
-        disabled={busy}
-        onClick={() => input.current?.click()}
-      >
-        <Upload data-icon="inline-start" />
-        {busy ? "Mengimpor…" : "Impor proyek"}
-      </Button>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <Button variant="outline" disabled={Boolean(busy)} onClick={() => input.current?.click()}>
+          <Upload data-icon="inline-start" />
+          {busy === "import" ? "Mengimpor…" : "Impor proyek"}
+        </Button>
+        <Button variant="outline" disabled={Boolean(busy)} onClick={() => void exportFile()}>
+          <Download data-icon="inline-start" />
+          {busy === "export" ? "Mengekspor…" : "Ekspor proyek"}
+        </Button>
+      </div>
       {error && (
         <Alert variant="destructive">
           <AlertDescription>{error}</AlertDescription>

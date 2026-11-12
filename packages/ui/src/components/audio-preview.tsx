@@ -4,18 +4,26 @@ import { Button } from "./ui/button";
 
 export function useAudioPreview() {
   const current = useRef<HTMLAudioElement | null>(null);
+  const objectUrl = useRef<string | null>(null);
+  const request = useRef(0);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [error, setError] = useState("");
 
   const release = useCallback(() => {
+    request.current++;
     const audio = current.current;
     current.current = null;
-    if (!audio) return;
-    audio.onended = null;
-    audio.onerror = null;
-    audio.pause();
-    audio.removeAttribute("src");
-    audio.load();
+    if (audio) {
+      audio.onended = null;
+      audio.onerror = null;
+      audio.pause();
+      audio.removeAttribute("src");
+      audio.load();
+    }
+    if (objectUrl.current) {
+      URL.revokeObjectURL(objectUrl.current);
+      objectUrl.current = null;
+    }
   }, []);
 
   useEffect(() => release, [release]);
@@ -26,23 +34,35 @@ export function useAudioPreview() {
     setError("");
   }, [release]);
 
-  function toggle(id: string, url: string) {
+  function toggle(id: string, source: string | (() => Promise<Blob | null>)) {
     const stopping = activeId === id;
     stop();
     if (stopping) return;
 
-    const audio = new Audio(url);
-    current.current = audio;
     setActiveId(id);
-    const finish = (failed = false) => {
-      if (current.current !== audio) return;
-      release();
-      setActiveId(null);
-      if (failed) setError("Musik tidak bisa diputar. Coba lagi.");
+    const pending = request.current;
+    const fail = () => {
+      if (request.current !== pending) return;
+      stop();
+      setError("Audio tidak bisa diputar. Coba lagi.");
     };
-    audio.onended = () => finish();
-    audio.onerror = () => finish(true);
-    void audio.play().catch(() => finish(true));
+    const play = (url: string) => {
+      const audio = new Audio(url);
+      current.current = audio;
+      audio.onended = () => { if (current.current === audio) stop(); };
+      audio.onerror = fail;
+      void audio.play().catch(fail);
+    };
+    if (typeof source === "string") {
+      play(source);
+    } else {
+      void source().then(blob => {
+        if (request.current !== pending) return;
+        if (!blob) { fail(); return; }
+        objectUrl.current = URL.createObjectURL(blob);
+        play(objectUrl.current);
+      }).catch(fail);
+    }
   }
 
   return { activeId, error, toggle, stop };

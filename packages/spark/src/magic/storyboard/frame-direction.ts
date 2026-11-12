@@ -15,22 +15,25 @@ export function frameDirectionPrompt(
   lockEnvironment = false,
   sharedScene = false,
   templateWardrobePrompt = "",
+  hasModel = true,
 ) {
+  const isBeforeLook = templateWardrobePrompt.startsWith("WARDROBE EXCEPTION");
+  const isSheetPanel = lockEnvironment && sharedScene;
   const direction = frame.direction ?? createStoryboardDirection();
   const shot = getComposition(direction.shotType);
   const pose =
-    shot && shot.coverage !== "full"
-      ? direction.pose.replace(/\bfull-body\b/gi, "").trim()
+    direction.hideFace || (shot && shot.coverage !== "full")
+      ? direction.pose.replace(/\bfull-body\b/gi, "").replace(/\s{2,}/g, " ").trim()
       : direction.pose;
   const visibleIds = productIds.filter(
     (id) =>
       direction.productStyles.find((style) => style.productId === id)
         ?.inFrame !== false,
   );
-  if (!templateWardrobePrompt && !visibleIds.length)
+  if (!isBeforeLook && !visibleIds.length)
     throw new Error(`Adegan ${frame.title}: tampilkan sedikitnya satu produk.`);
   if (
-    !templateWardrobePrompt &&
+    !isBeforeLook &&
     frame.focusProductId &&
     !visibleIds.includes(frame.focusProductId)
   )
@@ -67,7 +70,7 @@ export function frameDirectionPrompt(
     macro:
       "photorealistic close-up material photography, no fabricated texture",
   }[direction.style];
-  const productInstructions = templateWardrobePrompt
+  const productInstructions = isBeforeLook
     ? ""
     : productIds
         .map((id, index) =>
@@ -79,17 +82,25 @@ export function frameDirectionPrompt(
           ),
         )
         .join("\n\n");
+  const modelContext = !hasModel
+    ? "Model mode: no fixed lab model reference is attached; preserve a separately supplied person if provided in the destination app, otherwise present products cleanly without inventing people or mannequins."
+    : "";
   const text =
     direction.textMode === "english"
       ? `Requested added copy: ${JSON.stringify(direction.textContent)}. Render this copy in natural English only. Placement: ${direction.textPosition.replaceAll("_", " ")}; typography: ${direction.typography.replaceAll("_", " ")}. Keep it legible inside safe margins, at most two short lines, away from the product, face and source branding. Preserve identical wording, typography and placement in both start and end frames of this shot.`
       : "NO ADDED ON-IMAGE TEXT. No captions, frame numbers, labels, watermarks or decorative lettering.";
   return [
-    templateWardrobePrompt ||
-      "FRAME DIRECTION PRIORITY: product photo fidelity and identity first; the selected crop/visibility second; creative pose and camera suggestions third. A model reference does not require showing the face or whole body.",
+    isSheetPanel
+      ? ""
+      : templateWardrobePrompt ||
+          "FRAME DIRECTION PRIORITY: product photo fidelity and identity first; the selected crop/visibility second; creative pose and camera suggestions third. A model reference does not require showing the face or whole body.",
+    isSheetPanel ? "" : modelContext,
     `Photographic style: ${style}. Camera: ${camera}. Lens look: ${direction.lens.replace("_", " ")}, realistic optics without wide-angle stretching. Focus: ${depth}.`,
     direction.shotType
       ? `Framing: ${direction.shotType}. ${shot?.framing ?? "Follow the requested crop."} ${shot?.poseDirection ?? ""}`
-      : "Framing: keep the selected visible products clearly readable; leave natural safe margins.",
+      : isSheetPanel
+        ? ""
+        : "Framing: keep the selected visible products clearly readable; leave natural safe margins.",
     pose &&
       `Pose intent: ${pose}. The crop takes precedence: never widen the frame or introduce a full body/face to satisfy pose instructions. Without a separately supplied person, interpret this only as product arrangement.`,
     direction.hideFace &&
@@ -97,12 +108,12 @@ export function frameDirectionPrompt(
     !lockEnvironment &&
       direction.lighting &&
       `Per-frame lighting override: ${direction.lighting}. Preserve true product colors and consistent light direction unless this shot explicitly changes the setup.`,
-    productInstructions,
+    isSheetPanel ? "" : productInstructions,
     !sharedScene &&
       !templateWardrobePrompt &&
       "Continuity lock: preserve product SKU, color, pattern, material, quantity, body identity, hand anatomy and environmental geometry across the start image, end image and animated clip. Style changes apply only where explicitly requested for this shot.",
     `Avoid: distorted anatomy, duplicated products, altered logos, melted textures, redesigned clothes, invented accessories, unintended crop${sharedScene ? "" : ", conflicting light directions"}${direction.negative.trim() ? `; ${direction.negative}` : ""}.`,
-    ENGLISH_IMAGE_TEXT_RULES,
+    isSheetPanel ? "" : ENGLISH_IMAGE_TEXT_RULES,
     text,
   ]
     .filter(Boolean)

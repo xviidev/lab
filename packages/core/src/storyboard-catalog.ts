@@ -15,6 +15,7 @@ export const storyboardCatalog = {
   footwear: { templateTitle: "Sepatu dan Sandal", musicTitle: "Irama Langkah", duration: 23.16 },
   bag: { templateTitle: "Tas", musicTitle: "Ayun Bahu", duration: 23.16 },
   accessories: { templateTitle: "Aksesori", musicTitle: "Detail Kecil", duration: 23.16 },
+  "phone-case": { templateTitle: "Case HP · Dipegang", musicTitle: "Genggaman Ringan", duration: 17.44, audioId: "product-feature" },
 } as const;
 
 export type StoryboardTemplateId = keyof typeof storyboardCatalog;

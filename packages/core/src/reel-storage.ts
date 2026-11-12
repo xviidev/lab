@@ -1,6 +1,6 @@
 /** Reel persistence. The timeline lives in `reelProjects`; binary media in `reelAssets`. */
 import { liveQuery } from "dexie";
-import { db, touchProject, type StoredReelPreview, type StoredReelTimeline } from "./projects";
+import { db, randomProjectName, touchProject, type StoredReelPreview, type StoredReelTimeline } from "./projects";
 import {
   reelProjectSchema,
   reelSummaryData,
@@ -47,7 +47,7 @@ export function createReelProject(
   return reelProjectSchema.parse({
     version: 2,
     id: crypto.randomUUID(),
-    title: options.title ?? "Video tanpa judul",
+    title: options.title ?? randomProjectName(),
     width: options.width ?? 1080,
     height: options.height ?? 1920,
     fps: options.fps ?? 30,
@@ -86,12 +86,17 @@ export async function saveReelAsset(
   projectId: string,
   id: string,
   blob: Blob,
+  cover?: Blob,
 ): Promise<void> {
-  await db.reelAssets.put({ id, projectId, blob });
+  await db.reelAssets.put({ id, projectId, blob, cover });
 }
 
 export async function loadReelAsset(id: string): Promise<Blob | null> {
   return (await db.reelAssets.get(id))?.blob ?? null;
+}
+
+export async function loadReelCover(id: string): Promise<Blob | undefined> {
+  return (await db.reelAssets.get(id))?.cover;
 }
 
 /** Derived cache only: never replaces the original blob or enters portable documents. */

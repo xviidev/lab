@@ -23,7 +23,7 @@ import { DocumentComposer } from "./panels/DocumentComposer";
 
 type EditorChrome = {
   projectName?: string;
-  projectControls?: ReactNode;
+  projectControls?: (getSnapshot: ReturnType<typeof useStudio>["getDocumentSnapshot"]) => ReactNode;
   projectsPanel?: ReactNode;
 };
 const toolNames: Record<StudioSidebarMode, string> = {
@@ -186,7 +186,7 @@ function StudioLayout({
         title="Dokumen Forma"
         mediaQuery="(max-width: 1023px)"
       >
-        <div className="flex flex-col gap-4">{projectControls}</div>
+        <div className="flex flex-col gap-4">{projectControls?.(studio.getDocumentSnapshot)}</div>
       </WorkspaceOverlay>
     </div>
   );

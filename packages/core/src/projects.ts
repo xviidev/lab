@@ -22,6 +22,7 @@ export type StoredReelAsset = {
   id: string;
   projectId: string;
   blob: Blob;
+  cover?: Blob;
   preview?: StoredReelPreview;
   timeline?: StoredReelTimeline;
 };
@@ -180,6 +181,14 @@ export const defaultReel: ReelDraft = {
   fps: 30,
 };
 
+const projectNameNouns = ["Awan", "Bintang", "Cahaya", "Embun", "Hujan", "Langit", "Ombak", "Purnama", "Rona", "Senja"];
+const projectNameAdjectives = ["Biru", "Cerah", "Emas", "Hangat", "Jingga", "Jernih", "Lembut", "Perak", "Teduh", "Ungu"];
+
+export function randomProjectName(): string {
+  const [noun, adjective, number] = crypto.getRandomValues(new Uint16Array(3));
+  return `${projectNameNouns[noun % projectNameNouns.length]} ${projectNameAdjectives[adjective % projectNameAdjectives.length]} ${100 + number % 900}`;
+}
+
 /** Only durable projects appear in workspace navigation, newest first and scoped to their app. */
 export async function listLocalProjects(app: Project["app"]) {
   return (
@@ -199,18 +208,18 @@ export function download(blob: Blob, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export async function exportProject(project: Project) {
+export async function exportProject(project: Project, studioSnapshot?: Pick<Workspace, "studio" | "assets">) {
   if (project.app === "reel") {
     const stored = await db.reelProjects.get(project.id);
     if (!stored) throw new Error("Dokumen Reel tidak tersedia.");
-    const { buildReelBackup } = await import("./reel-backup");
-    download(
-      await buildReelBackup(stored),
-      `reel-${project.id.slice(0, 8)}.json`,
-    );
+    const { downloadReelBackup } = await import("./reel-backup");
+    await downloadReelBackup(stored);
     return;
   }
-  const workspace = await db.workspaces.get(project.id);
+  const savedWorkspace = await db.workspaces.get(project.id);
+  const workspace = studioSnapshot
+    ? { ...savedWorkspace, ...studioSnapshot, projectId: project.id }
+    : savedWorkspace;
   const { exportVideoBackup } = await import("./video/video-storage");
   const videos = await db.videos.where("ownerId").equals(project.id).toArray();
   const videoBackups = await Promise.all(

@@ -3,13 +3,14 @@ import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
+  ArrowUpDown,
   Copy,
   Download,
   Film,
   Ellipsis,
+  LayoutTemplate,
   RefreshCw,
   Shirt,
-  MapPin,
   Plus,
   Sun,
   Trash2,
@@ -24,6 +25,7 @@ import {
   storyboardFrameSeconds,
   type Storyboard,
   type StoryboardFrame,
+  type StoryboardRoomHeight,
 } from "@evetry/core/storyboard";
 import type { CuratedCategory, CuratedProduct } from "@evetry/core/types";
 import { SETTINGS_OPTIONS } from "@evetry/core/video-settings";
@@ -51,7 +53,6 @@ import { useMagicState, useProductsNavigation } from "../../magic-state";
 import { WorkflowFooter, WorkflowSteps } from "../../workflow";
 import { ModelSelectorCard } from "../mix-match/ModelSelectorCard";
 import { ProductPickerModal } from "../shared/ProductPickerModal";
-import { ReferenceDocumentResult } from "../shared/ReferenceDocument";
 import { ProductReferenceResult } from "../shared/ProductReferences";
 import { renderReferenceDocument } from "../engine/lookbook-sheet";
 import { currentModel, modelDescriptionInfo } from "../model-presets";
@@ -66,6 +67,7 @@ import {
 } from "./storyboard-engine";
 import { PromptResult } from "./StoryboardPromptResult";
 import { StoryboardFrameImages } from "./StoryboardFrameImages";
+import { StoryboardReferenceRow } from "./StoryboardReferenceRow";
 import { StoryboardFrameRail } from "./StoryboardFrameRail";
 import { StoryboardFrameControls } from "./StoryboardFrameControls";
 import { StoryboardVisualControls } from "./StoryboardVisualControls";
@@ -79,14 +81,24 @@ import { ProductPresentationControls } from "../shared/ProductPresentationContro
 import { selectLibraryProduct } from "../../product-data";
 import { productReferencePhotos } from "../shared/product-reference-photos";
 import { changeStoryboardProduct } from "./storyboard-products";
-import { STORYBOARD_TEMPLATES } from "./storyboard-templates";
+import {
+  STORYBOARD_TEMPLATES,
+  applyStoryboardTemplate,
+  getStoryboardTemplate,
+  hasCustomizedStoryboardFrames,
+} from "./storyboard-templates";
 import { StoryboardMusicPreview } from "./StoryboardMusicPreview";
 import {
   createStoryboardRearFrame,
   storyboardRearPhotos,
 } from "./rear-reference";
 import { StoryboardBackgroundReference } from "./StoryboardBackgroundReference";
-import type { StoryboardBackgroundPhoto } from "./background-photos";
+import {
+  findStoryboardBackgroundPreset,
+  loadStoryboardBackgroundPhoto,
+  type StoryboardBackgroundPhoto,
+} from "./background-photos";
+import { ROOM_HEIGHT_OPTIONS, getRoomHeightOption } from "./room-height";
 
 function framePrompts(
   frame: ReturnType<typeof buildStoryboard>["frames"][number],
@@ -179,6 +191,40 @@ export function StoryboardView({
   const pendingTemplate = STORYBOARD_TEMPLATES.find(
     (item) => item.id === pendingTemplateId,
   );
+  const activeTemplate = getStoryboardTemplate(draft.templateId);
+  const activeBackgroundPreset = findStoryboardBackgroundPreset(
+    draft.backgroundReference,
+    backgroundPhotos,
+  );
+  const effectiveDraft = useMemo(() => {
+    const presetById = new Map(
+      backgroundPhotos.map((photo) => [photo.id, photo] as const),
+    );
+    const mainPreset = draft.backgroundReference?.presetId
+      ? presetById.get(draft.backgroundReference.presetId)
+      : undefined;
+    const nextRoomHeight = mainPreset?.roomHeight ?? draft.roomHeight;
+    let framesChanged = false;
+    const nextFrames = draft.frames.map((frame) => {
+      const framePreset = frame.backgroundReference?.presetId
+        ? presetById.get(frame.backgroundReference.presetId)
+        : undefined;
+      if (
+        framePreset?.roomHeight &&
+        frame.roomHeight !== framePreset.roomHeight
+      ) {
+        framesChanged = true;
+        return { ...frame, roomHeight: framePreset.roomHeight };
+      }
+      return frame;
+    });
+    if (nextRoomHeight === draft.roomHeight && !framesChanged) return draft;
+    return {
+      ...draft,
+      roomHeight: nextRoomHeight,
+      ...(framesChanged ? { frames: nextFrames } : {}),
+    };
+  }, [backgroundPhotos, draft]);
   const [copied, setCopied] = useState("");
   const [copiedFramePrompts, setCopiedFramePrompts] = useMagicState<
     Record<string, string>
@@ -187,7 +233,10 @@ export function StoryboardView({
   const modelReference = useModelReference(draft.model);
   const primary = useMemo(() => {
     try {
-      return { value: buildStoryboardPrimary(draft, products), error: "" };
+      return {
+        value: buildStoryboardPrimary(effectiveDraft, products),
+        error: "",
+      };
     } catch (error) {
       return {
         value: null,
@@ -197,10 +246,10 @@ export function StoryboardView({
             : "Pengaturan foto utama belum lengkap.",
       };
     }
-  }, [stored, products, fallback]);
+  }, [effectiveDraft, products]);
   const result = useMemo(() => {
     try {
-      return { board: buildStoryboard(draft, products), error: "" };
+      return { board: buildStoryboard(effectiveDraft, products), error: "" };
     } catch (error) {
       return {
         board: null,
@@ -210,7 +259,7 @@ export function StoryboardView({
             : "Pengaturan klip belum lengkap.",
       };
     }
-  }, [stored, products, fallback]);
+  }, [effectiveDraft, products]);
   const sourcesReady =
     draft.productIds.length > 0 &&
     draft.productIds.every((id) =>
@@ -284,6 +333,51 @@ export function StoryboardView({
       });
     }
   }, [stored, primary.value?.primarySignature]);
+
+  useEffect(() => {
+    if (
+      !draft.backgroundReference?.presetId ||
+      draft.backgroundReference.imageUrl
+    )
+      return;
+    const preset = findStoryboardBackgroundPreset(
+      draft.backgroundReference,
+      backgroundPhotos,
+    );
+    if (!preset) return;
+    const controller = new AbortController();
+    void loadStoryboardBackgroundPhoto(preset, controller.signal)
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        setStored((current: unknown) => {
+          const parsedCurrent = storyboardSchema.safeParse(current);
+          const latest = parsedCurrent.success ? parsedCurrent.data : fallback;
+          if (
+            latest.backgroundReference?.presetId !== preset.id ||
+            latest.backgroundReference?.imageUrl
+          )
+            return latest;
+          return {
+            ...latest,
+            backgroundReference: result,
+            ...(preset.roomHeight ? { roomHeight: preset.roomHeight } : {}),
+          };
+        });
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        setNotice(
+          error instanceof Error
+            ? error.message
+            : "Foto latar bawaan templat tidak dapat dimuat.",
+        );
+      });
+    return () => controller.abort();
+  }, [
+    backgroundPhotos,
+    draft.backgroundReference?.presetId,
+    draft.backgroundReference?.imageUrl,
+  ]);
 
   const updateFrame = (id: string, change: Partial<StoryboardFrame>) => {
     setStored((current: unknown) => {
@@ -496,6 +590,51 @@ export function StoryboardView({
         {currentStep === 0 && (
           <section className="flex min-w-0 flex-col gap-4">
             <SparkPanel
+              title="Templat storyboard"
+              description={
+                activeTemplate
+                  ? `${activeTemplate.frames.length} frame · ${activeTemplate.frames.reduce((sum, frame) => sum + storyboardFrameSeconds(frame), 0)} detik · ${activeTemplate.description}`
+                  : "Atur format, susunan frame, dan arah visual secara manual"
+              }
+            >
+              <SparkChoice
+                label="Templat global"
+                value={draft.templateId ?? ""}
+                icon={<LayoutTemplate />}
+                options={[
+                  {
+                    value: "",
+                    label: "Manual / Susunan bebas",
+                    description:
+                      "Susun jumlah, urutan, dan pengaturan frame sendiri",
+                  },
+                  ...STORYBOARD_TEMPLATES.map((template) => ({
+                    value: template.id,
+                    label: template.label,
+                    description: template.description,
+                  })),
+                ]}
+                onChange={(id) => {
+                  if (id === (draft.templateId ?? "")) return;
+                  if (!id) {
+                    patch({ templateId: undefined });
+                    return;
+                  }
+                  if (!hasCustomizedStoryboardFrames(draft)) {
+                    const applied = applyStoryboardTemplate(
+                      draft,
+                      id,
+                      backgroundPhotos,
+                    );
+                    patch(applied);
+                    setSelectedFrameId(applied.frames?.[0]?.id ?? "");
+                    return;
+                  }
+                  setPendingTemplateId(id);
+                }}
+              />
+            </SparkPanel>
+            <SparkPanel
               title="Produk pilihan"
               description={`${draft.productIds.length} dipilih`}
             >
@@ -584,20 +723,59 @@ export function StoryboardView({
               <SparkPanel title="Pengaturan foto" rows>
                 <SparkSettingsSection
                   title="Background"
-                  summary={
-                    draft.backgroundReference
-                      ? "Foto referensi dipilih"
-                      : "Latar dan lokasi"
-                  }
+                  summary={[
+                    activeBackgroundPreset
+                      ? activeBackgroundPreset.label
+                      : draft.backgroundReference?.imageUrl
+                        ? "Foto latar sendiri"
+                        : draft.backgroundReference
+                          ? "Unggah foto latar"
+                          : (SETTINGS_OPTIONS.find(
+                              (option) => option.value === draft.settingPreset,
+                            )?.label ?? "Latar teks"),
+                    getRoomHeightOption(effectiveDraft.roomHeight).label,
+                  ].join(" · ")}
                 >
                   <StoryboardBackgroundReference
                     photos={backgroundPhotos}
                     value={draft.backgroundReference}
-                    onChange={(backgroundReference) =>
-                      patch({ backgroundReference })
+                    settingPreset={draft.settingPreset}
+                    settingOptions={SETTINGS_OPTIONS}
+                    onSettingPresetChange={(settingPreset) =>
+                      patch({ settingPreset })
+                    }
+                    onChange={(backgroundReference, presetRoomHeight) =>
+                      patch({
+                        backgroundReference,
+                        ...(presetRoomHeight
+                          ? { roomHeight: presetRoomHeight }
+                          : {}),
+                      })
                     }
                     onError={setNotice}
                   />
+                  {!draft.backgroundReference && (
+                    <SparkChoice
+                      label="Pencahayaan"
+                      value={draft.lightingPreset}
+                      options={LIGHTING_OPTIONS}
+                      icon={<Sun />}
+                      onChange={(lightingPreset) => patch({ lightingPreset })}
+                    />
+                  )}
+                  {!activeBackgroundPreset && (
+                    <SparkChoice
+                      label="Tinggi ruangan tampak"
+                      value={draft.roomHeight}
+                      options={ROOM_HEIGHT_OPTIONS}
+                      icon={<ArrowUpDown />}
+                      onChange={(roomHeight) =>
+                        patch({
+                          roomHeight: roomHeight as StoryboardRoomHeight,
+                        })
+                      }
+                    />
+                  )}
                 </SparkSettingsSection>
                 <SparkSettingsSection
                   title="Catatan foto"
@@ -633,26 +811,7 @@ export function StoryboardView({
                     onChange={(change) =>
                       patch({ primaryShot: { ...primaryShot, ...change } })
                     }
-                  >
-                    {!draft.backgroundReference && (
-                      <SparkChoice
-                        label="Latar dan lokasi"
-                        value={draft.settingPreset}
-                        options={SETTINGS_OPTIONS}
-                        icon={<MapPin />}
-                        onChange={(settingPreset) => patch({ settingPreset })}
-                      />
-                    )}
-                    {!draft.backgroundReference && (
-                      <SparkChoice
-                        label="Pencahayaan"
-                        value={draft.lightingPreset}
-                        options={LIGHTING_OPTIONS}
-                        icon={<Sun />}
-                        onChange={(lightingPreset) => patch({ lightingPreset })}
-                      />
-                    )}
-                  </StoryboardVisualControls>
+                  />
                 </SparkSettingsSection>
               </SparkPanel>
             </div>
@@ -663,7 +822,14 @@ export function StoryboardView({
         )}
         {currentStep === 1 && (
           <section className="flex min-w-0 flex-col gap-4">
-            <SparkPanel title="Susun adegan">
+            <SparkPanel
+              title="Susun adegan"
+              description={
+                activeTemplate
+                  ? `Templat aktif: ${activeTemplate.label}`
+                  : "Mode manual"
+              }
+            >
               <div className="spark-row-group">
                 {referencePreview && (
                   <SparkSettingsSection
@@ -673,18 +839,6 @@ export function StoryboardView({
                     {referencePreview}
                   </SparkSettingsSection>
                 )}
-                <SparkChoice
-                  label="Templat urutan klip"
-                  value=""
-                  options={STORYBOARD_TEMPLATES.map((template) => ({
-                    value: template.id,
-                    label: template.label,
-                    description: template.description,
-                  }))}
-                  onChange={(id) => {
-                    setPendingTemplateId(id);
-                  }}
-                />
                 {draft.frames.length < 12 &&
                   storyboardRearPhotos(selectedProducts).length > 0 && (
                     <SparkChoice
@@ -765,6 +919,10 @@ export function StoryboardView({
               frameNumber={activeIndex + 1}
               onError={setNotice}
               previousDirection={draft.frames[activeIndex - 1]?.direction}
+              primaryDirection={primaryShot.direction}
+              primaryFocusProductId={primaryShot.focusProductId}
+              hasModel={draft.model.sourceType !== "external"}
+              globalRoomHeight={effectiveDraft.roomHeight}
               onChange={(change) => updateFrame(activeFrame.id, change)}
               onApplyAll={(direction) =>
                 patch({
@@ -907,38 +1065,34 @@ export function StoryboardView({
                 </SparkPanel>
 
                 <SparkPanel title="Referensi foto" rows>
-                  <SparkSettingsSection title="Referensi Model" summary="">
-                    {modelReference.error ? <Alert>{modelReference.error}</Alert> : modelReference.imageUrl ? (
-                      <ProductReferenceResult sheet={modelReference.imageUrl} filename="storyboard-model.png" />
-                    ) : (
-                      <p className="text-sm text-muted-foreground">Foto model disiapkan di luar Lab.</p>
-                    )}
-                  </SparkSettingsSection>
-                  <SparkSettingsSection title="Referensi Produk" summary="">
+                  <div className="divide-y divide-border">
+                    <StoryboardReferenceRow
+                      title="Referensi Model"
+                      detail={modelReference.error || (!modelReference.imageUrl ? "Belum ada foto model." : undefined)}
+                      imageUrl={modelReference.imageUrl ?? undefined}
+                      filename="storyboard-model.png"
+                    />
                     {references.error && <Alert>{references.error}</Alert>}
-                    {referenceDocument && (
-                      <ReferenceDocumentResult
-                        options={{ references: referenceDocument.references }}
-                        filename="storyboard-produk.png"
-                      />
-                    )}
-                  </SparkSettingsSection>
-                  <SparkSettingsSection title="Referensi Background" summary="">
+                    <StoryboardReferenceRow
+                      title="Referensi Produk"
+                      document={referenceDocument ? { references: referenceDocument.references } : undefined}
+                      filename="storyboard-produk.png"
+                    />
                     {backgroundReferences.size ? Array.from(backgroundReferences, ([imageUrl, labels], index) => (
-                      <ProductReferenceResult
+                      <StoryboardReferenceRow
                         key={imageUrl}
-                        sheet={imageUrl}
-                        imageLabel={labels.join(" · ")}
+                        title={backgroundReferences.size > 1 ? `Referensi Background ${index + 1}` : "Referensi Background"}
+                        detail={labels.join(" · ")}
+                        imageUrl={imageUrl}
                         filename={storyboardImageFilename(imageUrl, "storyboard-background-" + (index + 1))}
                       />
-                    )) : <p className="text-sm text-muted-foreground">Belum ada referensi background.</p>}
-                  </SparkSettingsSection>
-                  <SparkSettingsSection title="Referensi Gabungan Model dan Produk" summary="">
-                    {references.error && <Alert>{references.error}</Alert>}
-                    {referenceDocument && (
-                      <ReferenceDocumentResult options={referenceDocument} filename="storyboard-referensi.png" />
-                    )}
-                  </SparkSettingsSection>
+                    )) : <StoryboardReferenceRow title="Referensi Background" detail="Belum ada referensi background." filename="storyboard-background.png" />}
+                    <StoryboardReferenceRow
+                      title="Referensi Gabungan Model dan Produk"
+                      document={referenceDocument ?? undefined}
+                      filename="storyboard-referensi.png"
+                    />
+                  </div>
                 </SparkPanel>
 
                 {result.board ? (
@@ -1047,7 +1201,8 @@ export function StoryboardView({
                 (sum, frame) => sum + storyboardFrameSeconds(frame),
                 0,
               )}{" "}
-              detik. Mengganti susunan dan arahan klip saat ini.
+              detik. Mengganti susunan frame saat ini dan menyesuaikan default
+              Step 1.
             </p>
             <ol className="flex flex-col gap-2">
               {pendingTemplate.frames.map((frame, index) => (
@@ -1066,13 +1221,13 @@ export function StoryboardView({
             <StoryboardMusicPreview key={pendingTemplate.id} templateId={pendingTemplate.id} />
             <Button
               onClick={() => {
-                const frames = pendingTemplate.frames.map((frame) => ({
-                  ...frame,
-                  id: crypto.randomUUID(),
-                  startSource: "derived" as const,
-                }));
-                patch({ frames });
-                setSelectedFrameId(frames[0].id);
+                const applied = applyStoryboardTemplate(
+                  draft,
+                  pendingTemplate.id,
+                  backgroundPhotos,
+                );
+                patch(applied);
+                setSelectedFrameId(applied.frames?.[0]?.id ?? "");
                 setPendingTemplateId(null);
               }}
             >

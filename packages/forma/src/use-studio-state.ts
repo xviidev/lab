@@ -420,17 +420,22 @@ export function useStudioState(props: StudioProps) {
   React.useEffect(() => {
     if (!props.initiallyUnsaved) setSaveState(state => state === "idle" ? "saved" : state);
   }, [props.initiallyUnsaved]);
+  function getDocumentSnapshot(): { studio: SavedStudio; assets: LocalBannerAsset[] } {
+    return {
+      studio: {
+        composition,
+        version: 1,
+        selection,
+        sources,
+        templateId: activePage.templateId,
+        activePageId: activePage.id,
+        pages,
+      },
+      assets: localAssets,
+    };
+  }
   React.useEffect(() => {
     if (!assetsRestored || !pages.length || !saveCallback.current) return;
-    const saved: SavedStudio = {
-      composition,
-      version: 1,
-      selection,
-      sources,
-      templateId: activePage.templateId,
-      activePageId: activePage.id,
-      pages,
-    };
     // Opening panels and moving between pages do not change document content.
     const content = JSON.stringify({ pages, localAssets, composition, sources });
     if (savedContent.current === null) {
@@ -439,10 +444,11 @@ export function useStudioState(props: StudioProps) {
     }
     if (savedContent.current === content) return;
     savedContent.current = content;
+    const snapshot = getDocumentSnapshot();
     let cancelled = false;
     setSaveState("saving");
     void saveCallback
-      .current(saved, localAssets)
+      .current(snapshot.studio, snapshot.assets)
       .then(() => {
         if (!cancelled) setSaveState("saved");
       })
@@ -1159,6 +1165,7 @@ export function useStudioState(props: StudioProps) {
     localAssets,
     exporting,
     saveState,
+    getDocumentSnapshot,
     historyState,
     exportAction,
 

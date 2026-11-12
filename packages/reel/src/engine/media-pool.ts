@@ -1,4 +1,4 @@
-import { Input, ALL_FORMATS, BlobSource, VideoSampleSink } from "mediabunny";
+import { Input, ALL_FORMATS, BlobSource, CanvasSink, VideoSampleSink } from "mediabunny";
 import { loadReelAsset } from "@evetry/core/reel-storage";
 import { probeCodecSupport } from "./codec-support";
 import { isEmbeddedReelSvg } from "@evetry/core/reel-document";
@@ -16,7 +16,12 @@ export type ReelVideoFrame = {
   close: () => void;
 };
 
-export async function inspectImage(blob: Blob) {
+function coverBlob(canvas: HTMLCanvasElement | OffscreenCanvas): Promise<Blob | undefined> {
+  if ("convertToBlob" in canvas) return canvas.convertToBlob({ type: "image/webp", quality: 0.65 });
+  return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob ?? undefined), "image/webp", 0.65));
+}
+
+export async function inspectImage(blob: Blob, withCover = false) {
   if (blob.size > 20 * 1024 * 1024) throw new Error("Gambar maksimal 20 MB.");
   if (blob.type === "image/svg+xml" && !isEmbeddedReelSvg(await blob.text()))
     throw new Error("SVG harus mandiri tanpa referensi luar.");
@@ -28,7 +33,23 @@ export async function inspectImage(blob: Blob) {
     const width = image.naturalWidth, height = image.naturalHeight;
     if (!width || !height || width * height > 40_000_000)
       throw new Error("Dimensi gambar terlalu besar.");
-    return { width, height };
+    let cover: Blob | undefined;
+    if (withCover) {
+      try {
+        const scale = Math.min(160 / width, 90 / height, 1);
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(width * scale));
+        canvas.height = Math.max(1, Math.round(height * scale));
+        const context = canvas.getContext("2d");
+        if (context) {
+          context.drawImage(image, 0, 0, canvas.width, canvas.height);
+          cover = await coverBlob(canvas);
+        }
+      } catch {
+        // A cover is optional. Keep the valid source image importable.
+      }
+    }
+    return { width, height, ...(cover ? { cover } : {}) };
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -36,7 +57,7 @@ export async function inspectImage(blob: Blob) {
 
 export async function inspectMedia(blob: Blob) {
   if (blob.type.startsWith("image/")) {
-    return { kind: "image" as const, duration: 1, ...await inspectImage(blob) };
+    return { kind: "image" as const, duration: 1, ...await inspectImage(blob, true) };
   }
   const input = new Input({
     formats: ALL_FORMATS,
@@ -54,11 +75,22 @@ export async function inspectMedia(blob: Blob) {
     const duration = await input.computeDuration();
     if (!Number.isFinite(duration) || duration <= 0)
       throw new Error("Durasi media tidak valid.");
+    let cover: Blob | undefined;
+    if (video) {
+      try {
+        const sink = new CanvasSink(video, { width: 160, height: 90, fit: "contain", poolSize: 1 });
+        const frame = await sink.getCanvas(await video.getFirstTimestamp());
+        if (frame) cover = await coverBlob(frame.canvas);
+      } catch {
+        // The timeline can retry decoding a cover when the video is placed.
+      }
+    }
     return {
       kind: video ? ("video" as const) : ("audio" as const),
       duration,
+      ...(cover ? { cover } : {}),
       ...(video
-        ? { width: video.displayWidth, height: video.displayHeight }
+        ? { width: video.displayWidth, height: video.displayHeight, hasAudio: !!audio }
         : {}),
     };
   } finally {

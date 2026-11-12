@@ -7,17 +7,25 @@ import {
   defaultReel,
   defaultSpark,
   projectSchema,
+  randomProjectName,
   stageProject,
   pendingProject,
   type Project,
 } from "@evetry/core/projects";
 import { useEditor } from "@evetry/core/editor";
 
-const untitled: Record<Project["app"], string> = {
-  forma: "Banner tanpa judul",
-  spark: "Prompt tanpa judul",
-  reel: "Video tanpa judul",
-};
+function createDraftProject(app: Project["app"]): Project {
+  const common = {
+    id: crypto.randomUUID(),
+    name: randomProjectName(),
+    updatedAt: Date.now(),
+  };
+  switch (app) {
+    case "forma": return stageProject({ ...common, app, data: defaultBanner });
+    case "spark": return stageProject({ ...common, app, data: defaultSpark });
+    case "reel": return stageProject({ ...common, app, data: defaultReel });
+  }
+}
 
 export function useProject(app: Project["app"]) {
   const search = useSearch({ strict: false }) as { project?: string };
@@ -47,18 +55,7 @@ export function useProject(app: Project["app"]) {
           );
         p = projectSchema.parse(stored);
       } else {
-        const common = {
-          id: crypto.randomUUID(),
-          name: untitled[app],
-          updatedAt: Date.now(),
-        };
-        const drafts = {
-          forma: defaultBanner,
-          spark: defaultSpark,
-          reel: defaultReel,
-        };
-        p = { ...common, app, data: drafts[app] } as Project;
-        stageProject(p);
+        p = createDraftProject(app);
       }
       if (cancelled) return;
       baseline.current = JSON.stringify({ name: p.name, data: p.data });
@@ -121,5 +118,9 @@ export function useProject(app: Project["app"]) {
     status,
     error,
     persisted,
+    createNew: () => {
+      const next = createDraftProject(app);
+      void navigate({ to: `/${app}`, search: { project: next.id } });
+    },
   };
 }

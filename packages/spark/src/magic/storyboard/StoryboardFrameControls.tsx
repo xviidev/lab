@@ -2,6 +2,7 @@ import {
   createStoryboardDirection,
   type StoryboardFrame,
   type StoryboardDirection,
+  type StoryboardRoomHeight,
 } from "@evetry/core/storyboard";
 import type { CuratedProduct } from "@evetry/core/types";
 import { Button } from "@evetry/ui/components/ui/button";
@@ -13,7 +14,7 @@ import {
   SparkPanel,
   SparkTextField,
 } from "@evetry/ui/mobile";
-import { Camera } from "lucide-react";
+import { ArrowUpDown, Camera } from "lucide-react";
 import { MOTION_PRESETS } from "./motion-presets";
 import { StoryboardVisualControls } from "./StoryboardVisualControls";
 import {
@@ -21,13 +22,21 @@ import {
   storyboardTemplateWardrobePrompt,
 } from "./storyboard-templates";
 import { StoryboardBackgroundReference } from "./StoryboardBackgroundReference";
-import type { StoryboardBackgroundPhoto } from "./background-photos";
+import {
+  usesManualFrameRoomHeight,
+  type StoryboardBackgroundPhoto,
+} from "./background-photos";
 import { storyboardRearPhotos } from "./rear-reference";
+import { ROOM_HEIGHT_OPTIONS, getRoomHeightOption } from "./room-height";
 
 export function StoryboardFrameControls({
   frame: savedFrame,
   products,
   previousDirection,
+  primaryDirection,
+  primaryFocusProductId,
+  hasModel = true,
+  globalRoomHeight = "standard",
   onChange,
   onApplyAll,
   onError,
@@ -37,6 +46,10 @@ export function StoryboardFrameControls({
   frame: StoryboardFrame;
   products: CuratedProduct[];
   previousDirection?: StoryboardDirection;
+  primaryDirection?: StoryboardDirection;
+  primaryFocusProductId?: string | null;
+  hasModel?: boolean;
+  globalRoomHeight?: StoryboardRoomHeight;
   onChange: (change: Partial<StoryboardFrame>) => void;
   onApplyAll: (direction: StoryboardDirection) => void;
   onError: (message: string) => void;
@@ -188,11 +201,15 @@ export function StoryboardFrameControls({
       </SparkSettingsSection>
       <SparkSettingsSection
         title="Pengaturan visual klip"
-        summary="Latar, kamera dan penataan produk"
+        summary={
+          frame.direction
+            ? "Pengaturan khusus frame"
+            : "Mengikuti pengaturan Step 1"
+        }
       >
         <p className="text-sm text-muted-foreground">
-          Latar mengikuti foto utama. Isi perubahan latar hanya jika frame ini
-          memang membutuhkan latar berbeda.
+          Latar dan arahan visual mengikuti Step 1. Isi perubahan di sini hanya
+          jika frame ini membutuhkan pengaturan berbeda.
         </p>
         <SparkTextField
           label="Perubahan latar frame ini (opsional)"
@@ -206,12 +223,52 @@ export function StoryboardFrameControls({
           photos={backgroundPhotos}
           value={frame.backgroundReference}
           frameNumber={frameNumber}
-          onChange={(backgroundReference) => onChange({ backgroundReference })}
+          onChange={(backgroundReference, presetRoomHeight) =>
+            onChange({
+              backgroundReference,
+              ...(presetRoomHeight
+                ? { roomHeight: presetRoomHeight }
+                : !backgroundReference && !frame.backgroundOverride?.trim()
+                  ? { roomHeight: undefined }
+                  : {}),
+            })
+          }
           onError={onError}
         />
+        {usesManualFrameRoomHeight({
+          backgroundReference: frame.backgroundReference,
+          backgroundPhotos,
+          backgroundOverride: frame.backgroundOverride,
+        }) && (
+          <SparkChoice
+            label="Tinggi ruangan tampak"
+            value={frame.roomHeight ?? ""}
+            options={[
+              {
+                value: "",
+                label: `Ikuti foto utama (${getRoomHeightOption(globalRoomHeight).label})`,
+              },
+              ...ROOM_HEIGHT_OPTIONS,
+            ]}
+            icon={<ArrowUpDown />}
+            onChange={(value) =>
+              onChange({
+                roomHeight: value
+                  ? (value as StoryboardRoomHeight)
+                  : undefined,
+              })
+            }
+          />
+        )}
         <StoryboardVisualControls
-          shot={frame}
+          shot={{
+            ...frame,
+            focusProductId:
+              frame.focusProductId ?? primaryFocusProductId ?? null,
+            direction: frame.direction ?? primaryDirection,
+          }}
           products={products}
+          hasModel={hasModel}
           onChange={onChange}
           lockEnvironment
         />
@@ -219,7 +276,11 @@ export function StoryboardFrameControls({
           <Button
             variant="outline"
             onClick={() =>
-              onApplyAll(frame.direction ?? createStoryboardDirection())
+              onApplyAll(
+                frame.direction ??
+                  primaryDirection ??
+                  createStoryboardDirection(),
+              )
             }
           >
             Terapkan visual ke semua klip

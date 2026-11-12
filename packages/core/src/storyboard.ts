@@ -10,6 +10,15 @@ export type {
   StoryboardProductStyle,
 } from "./storyboard-direction";
 
+export const storyboardRoomHeightSchema = z.enum([
+  "auto",
+  "compact",
+  "standard",
+  "tall",
+  "double_height",
+]);
+export type StoryboardRoomHeight = z.infer<typeof storyboardRoomHeightSchema>;
+
 export const storyboardPrimaryShotSchema = z.object({
   visual: z.string().max(2000),
   focusProductId: z.string().nullable().default(null),
@@ -56,6 +65,7 @@ export const storyboardFrameSchema = z.object({
   endVisual: z.string().max(2000).default(""),
   backgroundOverride: z.string().max(2000).optional(),
   backgroundReference: storyboardBackgroundReferenceSchema.optional(),
+  roomHeight: storyboardRoomHeightSchema.optional(),
   bodyFraming: z.enum(["waist_down", "full_body"]).optional(),
   rearReference: z
     .object({
@@ -70,6 +80,7 @@ export const storyboardFrameSchema = z.object({
 });
 export const storyboardSchema = z.object({
   version: z.literal(1),
+  templateId: z.string().max(120).optional(),
   promptEdits: z
     .record(
       z.string().max(200),
@@ -97,6 +108,7 @@ export const storyboardSchema = z.object({
     .max(12)
     .refine((ids) => new Set(ids).size === ids.length),
   ratio: z.enum(["9:16", "16:9", "1:1", "4:5"]),
+  roomHeight: storyboardRoomHeightSchema.default("standard"),
   settingPreset: z.string().max(500).default(""),
   lightingPreset: z.string().max(500).default(""),
   setting: z.string().max(2000).default(""),
@@ -185,6 +197,7 @@ export function createStoryboard(): Storyboard {
     primaryShot: createStoryboardPrimaryShot(),
     productIds: [],
     ratio: "9:16",
+    roomHeight: "standard",
     settingPreset:
       "clean white seamless studio backdrop with an uncluttered floor and no props",
     lightingPreset:

@@ -6,8 +6,11 @@ const musicFiles = import.meta.glob<string>("./assets/storyboard-music/*.flac", 
   import: "default",
 });
 
-export const builtInMusic = Object.entries(storyboardCatalog).map(([id, track]) => ({
-  id,
-  ...track,
-  url: musicFiles[`./assets/storyboard-music/${id}.flac`],
-}));
+export const builtInMusic = Object.entries(storyboardCatalog).map(([id, track]) => {
+  const audioId = "audioId" in track ? track.audioId : id;
+  return {
+    id,
+    ...track,
+    url: musicFiles[`./assets/storyboard-music/${audioId}.flac`],
+  };
+});

@@ -1,7 +1,33 @@
 /** App-owned static assets; Spark receives the available photos as data. */
 export const SPARK_BACKGROUND_PHOTOS = [
-  { id: "sudut-tirai", label: "Sudut dengan tirai", src: "/bg/sudut-tirai.png" },
-  { id: "sudut-ruangan", label: "Sudut ruangan", src: "/bg/sudut-ruangan.png" },
-  { id: "studio", label: "Studio", src: "/bg/studio.jpeg" },
-  { id: "ruang-tamu", label: "Ruang tamu", src: "/bg/ruang-tamu.jpeg" },
+  {
+    id: "sudut-tirai",
+    label: "Sudut dengan tirai",
+    src: "/bg/sudut-tirai.png",
+    roomHeight: "standard",
+  },
+  {
+    id: "sudut-ruangan",
+    label: "Sudut ruangan",
+    src: "/bg/sudut-ruangan.png",
+    roomHeight: "standard",
+  },
+  {
+    id: "studio",
+    label: "Studio",
+    src: "/bg/studio.jpeg",
+    roomHeight: "standard",
+  },
+  {
+    id: "ruang-tamu",
+    label: "Ruang tamu",
+    src: "/bg/ruang-tamu.jpeg",
+    roomHeight: "standard",
+  },
+  {
+    id: "panel-kayu",
+    label: "Panel kayu",
+    src: "/bg/panel-kayu.jpg",
+    roomHeight: "tall",
+  },
 ] as const;

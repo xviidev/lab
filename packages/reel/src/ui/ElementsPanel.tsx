@@ -1,8 +1,6 @@
 import { useId, useRef, useState } from "react";
-import { Square, Circle, Triangle, Star, ArrowRight, ImagePlus, ArrowUp, ArrowDown, ArrowLeft, RotateCcw } from "lucide-react";
-import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@evetry/ui/components/ui/collapsible";
+import { Square, Circle, Triangle, Star, ArrowRight, ImagePlus, ArrowLeft } from "lucide-react";
 import { Button } from "@evetry/ui/components/ui/button";
-import { Input } from "@evetry/ui/components/ui/input";
 import { Field, FieldGroup, FieldLabel, FieldSet, FieldLegend } from "@evetry/ui/components/ui/field";
 import { SelectionCard } from "@evetry/ui/components/workspace-panel";
 import { IconPicker } from "@evetry/ui/components/icon-picker";
@@ -13,7 +11,7 @@ import { saveReelAsset } from "@evetry/core/reel-storage";
 import { useReel } from "../store/use-reel";
 import { NumberField } from "@evetry/ui/components/number-field";
 import { elementTemplates } from "../engine/element-templates";
-import { placeElement, defaultImageElement, defaultShapeElement, elementClipDuration, resetOverlayPosition } from "../engine/element-placement";
+import { placeElement, defaultImageElement, defaultShapeElement, elementClipDuration } from "../engine/element-placement";
 import { CompositionEditor, CompositionPreview } from "./CompositionEditor";
 
 const templatePreviews = elementTemplates.map(template => ({ ...template, preview: template.create() }));
@@ -29,8 +27,6 @@ export function ElementsPanel({ selected, trackId }: { selected?: ReelClip; trac
   const [icon, setIcon] = useState<{ name?: string; color?: string; svgData?: string }>({});
   if (!project) return null;
   const element = selected?.element;
-  const layerTrack = project.tracks.find(track => track.kind === "element");
-  const layerIndex = layerTrack?.clips.findIndex(clip => clip.id === selected?.id) ?? -1;
   const add = (element: ReelElement, name: string, assetId: string | null = null) => ({
     id: crypto.randomUUID(), assetId, name, element, start: useReel.getState().playhead,
     duration: elementClipDuration(project, element, useReel.getState().playhead),
@@ -59,12 +55,6 @@ export function ElementsPanel({ selected, trackId }: { selected?: ReelClip; trac
     } catch (error) { setError(error instanceof DOMException && error.name === "EncodingError" ? "Gambar tidak dapat dibaca. Gunakan PNG, JPEG, atau WebP." : error instanceof Error ? error.message : "Gambar tidak dapat dibaca."); }
     finally { setBusy(false); }
   }
-  const sizingAndLayers = element && selected && trackId ? <><div className="flex gap-2"><Button size="sm" variant="outline" disabled={layerIndex < 0 || layerIndex === (layerTrack?.clips.length ?? 0) - 1} onClick={() => useReel.getState().moveLayer(trackId, selected.id, 1)}><ArrowUp data-icon="inline-start" />Ke depan</Button>
-        <Button size="sm" variant="outline" disabled={layerIndex <= 0} onClick={() => useReel.getState().moveLayer(trackId, selected.id, -1)}><ArrowDown data-icon="inline-start" />Ke belakang</Button></div>
-      <FieldGroup className="grid grid-cols-2 gap-3">
-        <NumberField label="Lebar elemen (px)" value={element.width} min={1} max={10000} onChange={width => update({ ...element, width })} />
-        <NumberField label="Tinggi elemen (px)" value={element.height} min={1} max={10000} onChange={height => update({ ...element, height })} />
-      </FieldGroup></> : null;
   return <FieldGroup>
     {!element && <>
     <div className="grid grid-cols-2 gap-2" aria-label="Template elemen">
@@ -101,13 +91,6 @@ export function ElementsPanel({ selected, trackId }: { selected?: ReelClip; trac
     </>}
     {element && selected && trackId && <>
       <Button variant="ghost" className="justify-start" onClick={() => useReel.getState().setSelectedClip(null)}><ArrowLeft data-icon="inline-start" />Daftar elemen</Button>
-      <Button variant="outline" onClick={() => {
-        const asset = project.assets.find(asset => asset.id === selected.assetId);
-        useReel.getState().updateClip(trackId, selected.id, { transform: resetOverlayPosition(project, selected, asset?.name.startsWith("Ikon ") ? "icon" : "image") });
-      }}><RotateCcw data-icon="inline-start" />Reset posisi</Button>
-      <Field><FieldLabel htmlFor={`${id}-name`}>Nama elemen</FieldLabel><Input id={`${id}-name`} value={selected.name ?? ""} maxLength={200}
-        onChange={event => useReel.getState().updateClip(trackId, selected.id, { name: event.target.value })} /></Field>
-      {element.kind === "composition" && element.templateId === "fashion-palette" ? <Collapsible><CollapsibleTrigger>Ukuran dan lapisan</CollapsibleTrigger><CollapsibleContent className="flex flex-col gap-3 pt-3">{sizingAndLayers}</CollapsibleContent></Collapsible> : sizingAndLayers}
       {element.kind === "composition" && <CompositionEditor key={selected.id} element={element} onChange={update} />}
       {element.kind === "shape" && <>
         <Field><FieldLabel htmlFor={`${id}-fill`}>Warna bentuk</FieldLabel><ColorPicker id={`${id}-fill`} label="Warna bentuk" value={element.fill} onChange={fill => update({ ...element, fill })} /></Field>

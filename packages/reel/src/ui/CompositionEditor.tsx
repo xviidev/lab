@@ -9,19 +9,22 @@ import { ToggleGroup, ToggleGroupItem } from "@evetry/ui/components/ui/toggle-gr
 import { SelectionCard } from "@evetry/ui/components/workspace-panel";
 import { ColorPicker } from "@evetry/ui/components/color-picker";
 import type { ReelComposition, ReelElementNode } from "@evetry/core/reel-document";
-import { EVETRY_LOGO_PATH } from "@evetry/ui/lib/evetry-logo";
 import { createElementNode, arrangePalette } from "../engine/element-templates";
+import { getBrandLogo, type BrandLogoId } from "../engine/logos";
 import { PaletteEditor } from "./PaletteEditor";
 import { NumberField } from "@evetry/ui/components/number-field";
 
 export function CompositionPreview({ element }: { element: ReelComposition }) {
   return <svg aria-hidden="true" viewBox={`0 0 ${element.width} ${element.height}`} className="h-14 w-full overflow-visible">
-    {element.nodes.map(node => <g key={node.id} transform={`translate(${node.x + node.width / 2} ${node.y + node.height / 2}) rotate(${node.rotation})`} opacity={node.opacity}>
-      {node.kind === "logo" ? <path d={EVETRY_LOGO_PATH} fill={node.fill} transform={`translate(${-node.width / 2} ${-node.height / 2}) scale(${node.width / 110} ${node.height / 24})`} /> :
-        node.kind === "text" ? <text fill={node.fill} stroke={node.stroke} strokeWidth={node.strokeWidth} strokeLinejoin="round" paintOrder="stroke fill" fontFamily={`${node.fontFamily} Variable, sans-serif`} fontSize={node.fontSize} fontWeight={node.fontWeight} textAnchor={node.align === "center" ? "middle" : node.align === "left" ? "start" : "end"} dominantBaseline="central" x={node.align === "left" ? -node.width / 2 : node.align === "right" ? node.width / 2 : 0}>{node.text}</text> :
-          node.shape === "ellipse" ? <ellipse rx={node.width / 2} ry={node.height / 2} fill={node.fill} stroke={node.stroke} strokeWidth={node.strokeWidth} /> :
-            <rect x={-node.width / 2} y={-node.height / 2} width={node.width} height={node.height} rx={node.radius} fill={node.fill} stroke={node.stroke} strokeWidth={node.strokeWidth} />}
-    </g>)}
+    {element.nodes.map(node => {
+      const logo = node.kind === "logo" ? getBrandLogo(node.logo) : null;
+      return <g key={node.id} transform={`translate(${node.x + node.width / 2} ${node.y + node.height / 2}) rotate(${node.rotation})`} opacity={node.opacity}>
+        {logo ? <path d={logo.path} fill={node.fill} transform={`translate(${-node.width / 2} ${-node.height / 2}) scale(${node.width / logo.width} ${node.height / logo.height})`} /> :
+          node.kind === "text" ? <text fill={node.fill} stroke={node.stroke} strokeWidth={node.strokeWidth} strokeLinejoin="round" paintOrder="stroke fill" fontFamily={`${node.fontFamily} Variable, sans-serif`} fontSize={node.fontSize} fontWeight={node.fontWeight} textAnchor={node.align === "center" ? "middle" : node.align === "left" ? "start" : "end"} dominantBaseline="central" x={node.align === "left" ? -node.width / 2 : node.align === "right" ? node.width / 2 : 0}>{node.text}</text> :
+            node.shape === "ellipse" ? <ellipse rx={node.width / 2} ry={node.height / 2} fill={node.fill} stroke={node.stroke} strokeWidth={node.strokeWidth} /> :
+              <rect x={-node.width / 2} y={-node.height / 2} width={node.width} height={node.height} rx={node.radius} fill={node.fill} stroke={node.stroke} strokeWidth={node.strokeWidth} />}
+      </g>;
+    })}
   </svg>;
 }
 
@@ -53,13 +56,15 @@ function CompositionPartsEditor({ element, onChange }: EditorProps) {
   const patch = (value: Partial<ReelElementNode>) => onChange({ ...element, nodes: element.nodes.map(item => item.id === node.id ? { ...item, ...value } : item) });
   function add(kind: ReelElementNode["kind"], palette = false) {
     const size = Math.min(element.height, 100);
+    const logo = getBrandLogo(element.templateId === "caseflip-logo" ? "caseflip" : "evetry");
     const width = element.width * (kind === "text" ? 0.8 : 0.5);
-    const height = Math.min(element.height * 0.5, kind === "logo" ? width * 24 / 110 : element.height * 0.5);
-    const fittedWidth = kind === "logo" ? Math.min(width, height * 110 / 24) : width;
+    const height = Math.min(element.height * 0.5, kind === "logo" ? width * logo.height / logo.width : element.height * 0.5);
+    const fittedWidth = kind === "logo" ? Math.min(width, height * logo.width / logo.height) : width;
     const next = createElementNode(kind, palette ? { name: `Warna ${element.nodes.length + 1}`, shape: "ellipse",
       x: element.width + 20, y: (element.height - size) / 2, width: size, height: size, fill: "#bda58c",
       stroke: swatches[0]?.stroke ?? "#ffffff", strokeWidth: swatches[0]?.strokeWidth ?? 0 } :
-      { x: (element.width - fittedWidth) / 2, y: (element.height - height) / 2, width: fittedWidth, height,
+      { ...(kind === "logo" ? { logo: logo.id } : {}),
+        x: (element.width - fittedWidth) / 2, y: (element.height - height) / 2, width: fittedWidth, height,
         fontSize: Math.max(1, Math.min(56, height * 0.6)) });
     const composition = { ...element, nodes: [...element.nodes, next] };
     onChange(palette ? arrangePalette(composition, swatchSize, gap, vertical) : composition);
@@ -97,6 +102,11 @@ function CompositionPartsEditor({ element, onChange }: EditorProps) {
       <TabsList className="w-full"><TabsTrigger value="content">Konten</TabsTrigger><TabsTrigger value="appearance">Tampilan</TabsTrigger><TabsTrigger value="animation">Animasi</TabsTrigger></TabsList>
       <TabsContent value="content"><FieldGroup>
         <Field><FieldLabel htmlFor={`${id}-name`}>Nama bagian</FieldLabel><Input id={`${id}-name`} value={node.name} maxLength={120} onChange={event => patch({ name: event.target.value })} /></Field>
+        {node.kind === "logo" && <Choice label="Logo" value={node.logo ?? "evetry"} options={[["evetry", "Evetry"], ["caseflip", "Caseflip"]]} onChange={value => {
+          const logo = getBrandLogo(value as BrandLogoId);
+          patch({ logo: logo.id, width: node.height * logo.width / logo.height,
+            ...(node.name === "Logo Evetry" || node.name === "Logo Caseflip" ? { name: logo.name } : {}) });
+        }} />}
         {node.kind === "text" && <Field><FieldLabel htmlFor={`${id}-text`}>Isi teks</FieldLabel><Textarea id={`${id}-text`} value={node.text} maxLength={2000} onChange={event => patch({ text: event.target.value })} /></Field>}
         <Field><FieldLabel htmlFor={`${id}-fill`}>Warna bagian</FieldLabel><ColorPicker id={`${id}-fill`} label="Warna bagian" value={node.fill} onChange={fill => patch({ fill })} /></Field>
       </FieldGroup></TabsContent>

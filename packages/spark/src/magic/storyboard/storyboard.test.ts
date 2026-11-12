@@ -25,6 +25,7 @@ import {
 } from "./rear-reference";
 import {
   STORYBOARD_TEMPLATES,
+  applyStoryboardTemplate,
   resolveStoryboardFrameBriefs,
 } from "./storyboard-templates";
 import {
@@ -130,6 +131,9 @@ test("held garment reveal opens with the lens cover and has four unchanged-hero 
     "palm fully covers the lens",
   );
   expect(board.frames[0].videoPrompt).toContain("no clothing morph");
+  expect(board.frames[0].videoPrompt).toContain("Only images explicitly assigned to START FRAME or END FRAME are timeline keyframes");
+  expect(board.frames[0].videoPrompt).toContain("BACKGROUND REFERENCE photo is attached");
+  expect(board.frames[0].imagePrompt).toContain("FULL-BODY SCALE LOCK");
   for (const frame of board.frames.slice(1)) {
     expect(frame.imagePrompt).not.toContain("simple, everyday at-home clothes");
     expect(frame.imagePrompt).toContain("Make this outfit visibly different from every other styled look");
@@ -1307,6 +1311,9 @@ test("transform-multi-style has a 6s dance opening and four 4s looks", () => {
 
   // The opening dances energetically; every look stays anchored for jump cuts.
   expect(board.frames[0].imagePrompt).toContain("already caught mid-dance");
+  expect(board.frames[0].imagePrompt).toContain("head-to-sole height as a fraction of frame height");
+  expect(board.frames[0].videoPrompt).toContain("BACKGROUND REFERENCE photo is attached");
+  expect(storyboardSheetPrompt(board)).toContain("FULL-BODY SCALE LOCK");
   expect(board.frames[0].videoPrompt).toContain(
     "Energetic playful TikTok dance",
   );
@@ -1362,7 +1369,11 @@ test("flat lay defines five frames with an opening still, a video start image, a
     expect(frame.requiresStartImage).toBe(true);
     expect(frame.imagePrompt).toContain(`exact outfit from Tata Datar ${look}`);
     expect(frame.imagePrompt).toContain("HERO STYLING PRIORITY");
+    expect(frame.imagePrompt).toContain("FULL-BODY SCALE LOCK");
     expect(frame.videoPrompt).toContain("single 3-second shot");
+    expect(frame.videoPrompt).toContain("An attached overhead FLAT LAY image is an outfit reference only");
+    expect(frame.videoPrompt).toContain("At time 0, reproduce the designated START FRAME exactly");
+    expect(frame.videoPrompt).toContain("BACKGROUND REFERENCE photo is attached");
     expect(frame.endImagePrompt).toBeUndefined();
   }
   expect(storyboardText(board).match(/\(GAMBAR DIAM 1 DETIK\)/g)).toHaveLength(5);
@@ -1378,4 +1389,93 @@ test("flat lay defines five frames with an opening still, a video start image, a
   }, [product]);
   expect(storyboardText(edited)).toContain("Edited flat lay prompt");
   expect(edited.frames[0].imagePrompt).toBe(first.imagePrompt);
+});
+
+test("global Step 1 settings and templateId automatically shape frame prompts unless overridden per frame", () => {
+  const secondProduct: CuratedProduct = {
+    ...product,
+    id: "p2",
+    name: "Celana chino",
+  };
+  const base = {
+    ...selected(),
+    productIds: ["p", "p2"],
+    model: MODEL_PRESETS[0],
+  };
+  const applied = {
+    ...base,
+    ...applyStoryboardTemplate(base, "fashion-walk"),
+  };
+  applied.primaryShot = {
+    ...applied.primaryShot!,
+    focusProductId: "p2",
+    direction: {
+      ...applied.primaryShot!.direction!,
+      style: "editorial",
+      angle: "low",
+      lens: "85mm",
+      negative: "blurry edges",
+      textMode: "english",
+      textContent: "Fresh Fit",
+      productStyles: [
+        {
+          ...createProductPresentation("p"),
+          note: "Masukkan kemeja ke celana",
+        },
+      ],
+    },
+  };
+  const restored = storyboardSchema.parse(JSON.parse(JSON.stringify(applied)));
+  expect(restored.templateId).toBe("fashion-walk");
+
+  const board = buildStoryboard(restored, [product, secondProduct]);
+  expect(board.frames[0].imagePrompt).toContain("Photographic style: photorealistic product editorial");
+  expect(board.frames[0].imagePrompt).toContain("modest low camera angle");
+  expect(board.frames[0].imagePrompt).toContain("85mm");
+  expect(board.frames[0].imagePrompt).toContain("blurry edges");
+  expect(board.frames[0].imagePrompt).toContain('"Fresh Fit"');
+  expect(board.frames[0].imagePrompt).toContain("Masukkan kemeja ke celana");
+  expect(board.frames[0].imagePrompt).toContain("Focus primarily on PRODUCT 2 (Celana chino)");
+  expect(board.frames[0].endImagePrompt).toContain("85mm");
+
+  // Per-frame override changes only that frame while other frames continue inheriting Step 1.
+  restored.frames[1].focusProductId = "p";
+  restored.frames[1].direction = {
+    ...restored.primaryShot!.direction!,
+    lens: "35mm",
+  };
+  const overridden = buildStoryboard(restored, [product, secondProduct]);
+  expect(overridden.frames[1].imagePrompt).toContain("35mm");
+  expect(overridden.frames[1].imagePrompt).toContain("Focus primarily on PRODUCT 1 (Kemeja biru)");
+  expect(overridden.frames[0].imagePrompt).toContain("85mm");
+  expect(overridden.frames[0].imagePrompt).toContain("Focus primarily on PRODUCT 2 (Celana chino)");
+});
+
+test("background prompts always include visible room height and support per-frame height overrides", () => {
+  const draft = {
+    ...selected(),
+    backgroundReference: { presetId: "panel-kayu" },
+    roomHeight: "tall" as const,
+  };
+  const primaryTall = buildStoryboardPrimary(draft, [product]);
+  expect(primaryTall.primaryPhotoPrompt).toContain("VISIBLE ROOM HEIGHT");
+  expect(primaryTall.primaryPhotoPrompt).toContain("3.5–4.0 m");
+
+  const compactDraft = { ...draft, roomHeight: "compact" as const };
+  const primaryCompact = buildStoryboardPrimary(compactDraft, [product]);
+  expect(primaryCompact.primaryPhotoPrompt).toContain("2.4 m");
+  expect(primaryCompact.primarySignature).not.toBe(primaryTall.primarySignature);
+
+  draft.frames[1].backgroundOverride = "Concrete loft wall.";
+  draft.frames[1].roomHeight = "double_height";
+  const board = buildStoryboard(
+    storyboardSchema.parse(JSON.parse(JSON.stringify(draft))),
+    [product],
+  );
+  expect(board.frames[0].imagePrompt).toContain("VISIBLE ROOM HEIGHT");
+  expect(board.frames[0].imagePrompt).toContain("3.5–4.0 m");
+  expect(board.frames[1].imagePrompt).toContain("4.5 m+");
+  expect(storyboardSheetPrompt(board)).toContain("VISIBLE ROOM HEIGHT — ALL PANELS");
+  expect(storyboardSheetPrompt(board)).toContain("3.5–4.0 m");
+  expect(storyboardSheetPrompt(board).split("FRAME 2 — Detail")[1]).toContain("4.5 m+");
 });

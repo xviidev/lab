@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import { afterEach, expect, test } from "vitest";
 import { db, importProject } from "./projects";
 import { createReelProject, saveReelProject, saveReelAsset } from "./reel-storage";
-import { defaultReelTransform, isEmbeddedReelSvg, reelProjectSchema } from "./reel-document";
+import { defaultReelTransform, isEmbeddedReelSvg, reelElementSchema, reelProjectSchema } from "./reel-document";
 import { buildReelBackup } from "./reel-backup";
 
 afterEach(async () => { await db.reelAssets.clear(); await db.reelProjects.clear(); await db.projects.clear(); });
@@ -41,4 +41,14 @@ test("unsafe SVG references and invalid geometry cannot enter a durable backup",
   project.tracks[0]!.clips.push({ id: "bad", assetId: null, start: 0, duration: 2, in: 0, volume: 1,
     transform: defaultReelTransform, element: { kind: "image", width: -1, height: 200 } });
   expect(() => reelProjectSchema.parse(project)).toThrow();
+});
+test("legacy logo nodes without explicit brand field remain valid alongside caseflip logos", () => {
+  const baseNode = {
+    id: "n1", name: "Logo", kind: "logo" as const, x: 0, y: 0, width: 300, height: 96,
+    rotation: 0, opacity: 1, fill: "#ffffff", stroke: "#ffffff", strokeWidth: 0, radius: 16,
+    shape: "rectangle" as const, text: "Judul", fontSize: 56, fontFamily: "Outfit" as const, fontWeight: 700 as const,
+    align: "center" as const, animation: { enter: "soft-pop" as const, duration: 0.22, delay: 0, loop: "logo-reveal" as const, period: 3.35 },
+  };
+  expect(reelElementSchema.parse({ kind: "composition", version: 1, templateId: "evetry-logo", width: 440, height: 96, nodes: [baseNode] })).toBeTruthy();
+  expect(reelElementSchema.parse({ kind: "composition", version: 1, templateId: "caseflip-logo", width: 300, height: 96, nodes: [{ ...baseNode, logo: "caseflip" }] })).toBeTruthy();
 });

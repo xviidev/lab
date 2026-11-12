@@ -49,6 +49,7 @@ import { sparkToolForPath } from "./tool-catalog";
 import { SPARK_BACKGROUND_PHOTOS } from "./background-photos";
 
 import { useEditor } from "@evetry/core/editor";
+import { exportProject } from "@evetry/core/projects";
 import { readWorkspace, type Workspace } from "@evetry/core/workspaces";
 import { MagicScope, ToolScope } from "@evetry/spark/magic-state";
 import { Alert, AlertDescription } from "@evetry/ui/components/ui/alert";
@@ -195,7 +196,7 @@ function SparkWorkspace() {
     enableBeforeUnload: () => dirty.current,
     withResolver: true,
   });
-  const { project, error } = useProject("spark");
+  const { project, error, createNew } = useProject("spark");
   const scrollArea = useRef<HTMLDivElement>(null);
   useEffect(() => {
     scrollArea.current?.scrollTo({ top: 0, left: 0, behavior: "instant" });
@@ -262,7 +263,7 @@ function SparkWorkspace() {
           setNavigationOpen(false);
         }}
         onCreate={() => {
-          void navigate({ to: "/spark", search: {} });
+          createNew();
           setNavigationOpen(false);
         }}
       />
@@ -465,6 +466,7 @@ function SparkWorkspace() {
             <DocumentControls
               name={project.name}
               onRename={(name) => update({ ...project, name })}
+              onExport={(name) => exportProject({ ...project, name })}
               onImported={() => setProjectOpen(false)}
             />
           </SparkSheet>{" "}

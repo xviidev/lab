@@ -68,4 +68,19 @@ describe("multiple media import", () => {
     expect(saveReelAsset).not.toHaveBeenCalled();
     expect(useReel.getState().project!.assets).toEqual([]);
   });
+
+  it("keeps visual imports separate from audio and stores covers with the source", async () => {
+    const cover = new Blob(["cover"], { type: "image/webp" });
+    vi.mocked(inspectMedia)
+      .mockResolvedValueOnce({ ...video, cover })
+      .mockResolvedValueOnce(audio)
+      .mockResolvedValueOnce({ ...image, cover });
+    const id = useReel.getState().project!.id;
+    expect(await importMediaFiles(id, files, () => {}, "visual"))
+      .toEqual(["two.wav: Impor berkas ini dari tab Audio."]);
+    expect(vi.mocked(saveReelAsset).mock.calls.map(call => call.slice(2)))
+      .toEqual([[files[0], cover], [files[2], cover]]);
+    expect(useReel.getState().project!.assets.map(asset => asset.kind)).toEqual(["video", "image"]);
+    expect(useReel.getState().project!.assets[0]).not.toHaveProperty("cover");
+  });
 });

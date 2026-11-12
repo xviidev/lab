@@ -5,6 +5,7 @@ import {
   resolveStoryboardPrimaryImage,
   createStoryboardDirection,
   type Storyboard,
+  type StoryboardRoomHeight,
 } from "@evetry/core/storyboard";
 import type { CuratedProduct } from "@evetry/core/types";
 import { productToolContext } from "../../product-data";
@@ -21,11 +22,14 @@ import { getMotionPreset } from "./motion-presets";
 import { frameDirectionPrompt } from "./frame-direction";
 import { sourceSignature } from "../../source-signature";
 import { BACKGROUND_FRAMING_RULE } from "../engine/background-framing";
+import { roomHeightPrompt } from "./room-height";
 import {
+  isBeforeLookTemplateFrame,
   isFlatLayPairFrame,
   resolveStoryboardFrameBriefs,
   storyboardTemplateWardrobePrompt,
   storyboardTemplateSheetPrompt,
+  storyboardTemplateScalePrompt,
 } from "./storyboard-templates";
 
 function backgroundPhotoPrompt(name: string): string {
@@ -50,9 +54,10 @@ function frameBackgroundPrompt(
   override?: string,
   depth?: string,
   photoName?: string,
+  roomHeight?: StoryboardRoomHeight,
 ): string {
   if (photoName)
-    return `EXPLICIT BACKGROUND OVERRIDE — THIS FRAME ONLY: ${backgroundPhotoPrompt(photoName)}${override?.trim() ? `\nAdditional background direction: ${override.trim()}` : ""}`;
+    return `EXPLICIT BACKGROUND OVERRIDE — THIS FRAME ONLY: ${backgroundPhotoPrompt(photoName)}${override?.trim() ? `\nAdditional background direction: ${override.trim()}` : ""}\n${roomHeightPrompt(roomHeight, "frame")}`;
   const focus =
     depth === "shallow"
       ? "This frame explicitly requests shallow focus; apply that focus change only, keeping the same background geometry, objects and colors."
@@ -60,8 +65,8 @@ function frameBackgroundPrompt(
         ? "This frame explicitly requests deep focus; apply that focus change only, keeping the same background geometry, objects and colors."
         : "Inherit its background focus. Do not blur it.";
   return override?.trim()
-    ? `EXPLICIT BACKGROUND OVERRIDE — THIS FRAME ONLY: ${override.trim()}\nApply only this specified background change. Preserve all other scene details from the MASTER PHOTO. This override does not apply to other frames.`
-    : `BACKGROUND LOCK — THIS FRAME: Retain the MASTER PHOTO's environment only where it falls within this shot's selected crop. Preserve the visible region's surfaces, object placement, colors, light direction and shadows. ${focus} Keep off-frame objects out of view; their presence in the master is not a requirement to show them in this shot. Do not replace, rearrange, relight or redesign the retained region. Do not use backgrounds from model/product reference photos. Shot titles, composition briefs, styles and motion presets do not authorize changing the scene. Only a dedicated EXPLICIT BACKGROUND OVERRIDE for this frame may replace it.`;
+    ? `EXPLICIT BACKGROUND OVERRIDE — THIS FRAME ONLY: ${override.trim()}\nApply only this specified background change. Preserve all other scene details from the MASTER PHOTO. This override does not apply to other frames.\n${roomHeightPrompt(roomHeight, "frame")}`
+    : `BACKGROUND LOCK — THIS FRAME: Retain the MASTER PHOTO's environment only where it falls within this shot's selected crop. Preserve the visible region's surfaces, object placement, colors, light direction and shadows. ${focus} Keep off-frame objects out of view; their presence in the master is not a requirement to show them in this shot. Do not replace, rearrange, relight or redesign the retained region. Do not use backgrounds from model/product reference photos. Shot titles, composition briefs, styles and motion presets do not authorize changing the scene. Only a dedicated EXPLICIT BACKGROUND OVERRIDE for this frame may replace it.\n${roomHeightPrompt(roomHeight, "frame-lock")}`;
 }
 
 export function editedStoryboardPrompt(
@@ -106,10 +111,10 @@ export function buildStoryboardPrimary(
     )
     .join("\n\n");
 
-  const identity =
-    model.sourceType === "external"
-      ? "No model identity reference is included. If a separate person reference is supplied in the destination application, preserve it consistently. Otherwise show the products without people, mannequins, or body parts. Do not invent a person."
-      : modelIdentityPrompt(model);
+  const hasModel = model.sourceType !== "external";
+  const identity = !hasModel
+    ? "No model identity reference is included. If a separate person reference is supplied in the destination application, preserve it consistently. Otherwise show the products without people, mannequins, or body parts. Do not invent a person."
+    : modelIdentityPrompt(model);
 
   const settingParts = [
     draft.backgroundReference
@@ -122,6 +127,7 @@ export function buildStoryboardPrimary(
       ? `Lighting style: ${draft.lightingPreset}`
       : null,
     draft.setting ? `Additional setting details: ${draft.setting}` : null,
+    roomHeightPrompt(draft.roomHeight, "master"),
   ].filter(Boolean);
   const sharedSetting = settingParts.length
     ? settingParts.join(". ")
@@ -147,6 +153,8 @@ export function buildStoryboardPrimary(
     draft.productIds,
     false,
     Boolean(draft.backgroundReference),
+    "",
+    hasModel,
   );
   const primaryPhotoPrompt = [
     `Create ONE standalone photorealistic MASTER PHOTO. Aspect ratio ${draft.ratio}. No grid, storyboard panels or watermark.`,
@@ -185,7 +193,9 @@ export function buildStoryboardPrimary(
   const primarySignature = sourceSignature([
     "storyboard-master.v1",
     BACKGROUND_FRAMING_RULE,
+    draft.templateId ?? "",
     draft.ratio,
+    draft.roomHeight,
     primaryShot,
     model,
     contexts,
@@ -219,6 +229,9 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
   const draft = storyboardSchema.parse(value);
   const primary = buildStoryboardPrimary(draft, products);
   const { primaryImageUrl, model, products: contexts } = primary;
+  const hasModel = model.sourceType !== "external";
+  const baseDirection =
+    primary.primaryShot.direction ?? createStoryboardDirection();
   if (
     draft.frames.some(
       (frame) =>
@@ -230,24 +243,29 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
 
   const frames = draft.frames.map((savedFrame, index) => {
     const resolvedFrame = resolveStoryboardFrameBriefs(savedFrame);
-    const hasExplicitDirection = Boolean(resolvedFrame.direction);
     const templateWardrobePrompt =
       storyboardTemplateWardrobePrompt(resolvedFrame);
-    const frame = resolvedFrame.bodyFraming
+    const isBeforeLook = isBeforeLookTemplateFrame(resolvedFrame);
+    const inheritedDirection = resolvedFrame.direction ?? baseDirection;
+    const effectiveFocusProductId =
+      resolvedFrame.focusProductId ??
+      primary.primaryShot.focusProductId ??
+      null;
+    const effectiveDirection = resolvedFrame.bodyFraming
       ? {
-          ...resolvedFrame,
-          direction: {
-            ...(resolvedFrame.direction ??
-              primary.primaryShot.direction ??
-              createStoryboardDirection()),
-            shotType:
-              resolvedFrame.bodyFraming === "waist_down"
-                ? ""
-                : frameRearShotType(resolvedFrame),
-            hideFace: resolvedFrame.bodyFraming === "waist_down",
-          },
+          ...inheritedDirection,
+          shotType:
+            resolvedFrame.bodyFraming === "waist_down"
+              ? ""
+              : frameRearShotType(resolvedFrame),
+          hideFace: resolvedFrame.bodyFraming === "waist_down",
         }
-      : resolvedFrame;
+      : inheritedDirection;
+    const frame = {
+      ...resolvedFrame,
+      focusProductId: effectiveFocusProductId,
+      direction: effectiveDirection,
+    };
     const preset = frame.motionPreset
       ? getMotionPreset(frame.motionPreset)
       : undefined;
@@ -264,21 +282,18 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
     if (frame.keyframeMode === "start_end" && !frame.endVisual.trim())
       throw new Error(`Adegan ${frame.title}: isi komposisi gambar akhir.`);
     const visualDirection = frameDirectionPrompt(
-      { ...frame, direction: frame.direction ?? primary.primaryShot.direction },
+      frame,
       products,
       draft.productIds,
       true,
       false,
       templateWardrobePrompt,
+      hasModel,
     );
-    const hasText =
-      (frame.direction ?? primary.primaryShot.direction)?.textMode ===
-      "english";
-    const imageRestrictions = !hasExplicitDirection
-      ? "No grid, storyboard sheet, split screen, labels or watermark. Preserve any approved English copy in the MASTER PHOTO unchanged; do not add new text."
-      : hasText
-        ? "No grid, storyboard sheet, split screen, panel labels or watermark. Only the explicitly requested English copy may be added."
-        : "No grid, storyboard sheet, split screen, labels, watermark or text.";
+    const hasText = effectiveDirection.textMode === "english";
+    const imageRestrictions = hasText
+      ? "No grid, storyboard sheet, split screen, panel labels or watermark. Only the explicitly requested English copy may be added."
+      : "No grid, storyboard sheet, split screen, labels, watermark or text.";
     const motionInstruction = preset
       ? preset.instruction +
         (frame.motion.trim() ? `\nAdditional direction: ${frame.motion}` : "")
@@ -288,7 +303,7 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
         ? contexts.findIndex((c) => c.productId === frame.focusProductId)
         : -1;
     const focusDirective =
-      focusContext >= 0 && !templateWardrobePrompt
+      focusContext >= 0 && !isBeforeLook
         ? `Focus primarily on PRODUCT ${focusContext + 1} (${contexts[focusContext].productName}) in this frame. Preserve other approved visible products in place without introducing new background objects.`
         : null;
 
@@ -327,6 +342,11 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
       rearViewPrompt = `REAR VIEW PRIORITY: Use ${tag} as the authority for this product's back, overriding any front-facing pose or composition instruction. Preserve its actual rear pockets, seams, labels, silhouette and fabric. Start already in the rear-facing pose; this is a separate shot, not a front-to-back turn. Other outfit items may show their back only if separately supported, otherwise crop them out. Preserve the MASTER PHOTO scene; never copy the reference photo's background.`;
     }
 
+    const scaleInstruction = storyboardTemplateScalePrompt(
+      frame,
+      draft.templateId,
+    );
+    const effectiveRoomHeight = frame.roomHeight ?? draft.roomHeight;
     const anchorInstruction =
       "PRIMARY SCENE REFERENCE: Use the MASTER PHOTO supplied as a separate image as the visual authority for subject identity and the retained environment. It does not define this shot's crop or require its whole background to be shown. The model/product reference document does not contain the MASTER PHOTO.";
     const continuityLock = [
@@ -335,8 +355,9 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
         : "Keep person identity and product details as the PRIMARY SCENE REFERENCE. Apply the requested subject pose and framing without inventing unseen product surfaces. The selected crop takes priority over background visibility; preserve the environment within the retained region rather than copying the master's entire composition.",
       frameBackgroundPrompt(
         frame.backgroundOverride,
-        frame.direction?.depth,
+        effectiveDirection.depth,
         frame.backgroundReference ? `FRAME ${index + 1} BACKGROUND` : undefined,
+        effectiveRoomHeight,
       ),
     ].join("\n\n");
 
@@ -352,17 +373,22 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
       throw new Error(`Adegan ${frame.title}: isi komposisi gambar awal.`);
     const imagePrompt = [
       `Create ONE standalone photorealistic START FRAME for shot ${index + 1}. Aspect ratio ${draft.ratio}. ${imageRestrictions}`,
-      anchorInstruction,
+      scaleInstruction
+        ? "PRIMARY SCENE REFERENCE: Use the separate MASTER PHOTO for subject identity and the visible environment. Follow the full-body scale lock for the crop. The model/product reference document does not contain the MASTER PHOTO."
+        : anchorInstruction,
       BACKGROUND_FRAMING_RULE,
       continuityLock,
       rearViewPrompt,
       bodyFramingPrompt(frame.bodyFraming),
+      scaleInstruction,
       templateWardrobePrompt,
       frame.openingImage?.referenceInstruction ? `OPENING IMAGE REFERENCE: ${frame.openingImage.referenceInstruction}` : "",
       `CHANGE FROM MASTER PHOTO — ${frame.title}: ${frame.visual}`,
-      ...(hasExplicitDirection ? [visualDirection] : []),
+      visualDirection,
       ...(focusDirective ? [focusDirective] : []),
-    ].join("\n\n");
+    ]
+      .filter(Boolean)
+      .join("\n\n");
 
     const endImagePrompt = isDual
       ? [
@@ -375,15 +401,21 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
           templateWardrobePrompt,
           "Also supply this shot's START FRAME to guide the pose transition; it does not replace the PRIMARY SCENE REFERENCE.",
           `ACTION / END POSE — ${frame.title}: ${frame.endVisual || frame.visual}`,
-          ...(hasExplicitDirection ? [visualDirection] : []),
+          visualDirection,
           ...(focusDirective ? [focusDirective] : []),
-        ].join("\n\n")
+        ]
+          .filter(Boolean)
+          .join("\n\n")
       : undefined;
 
     const videoPrompt = imageOnly ? undefined : [
       isDual
         ? `Animate the shot between the supplied START FRAME and END FRAME as a single ${frame.seconds}-second transition, aspect ratio ${draft.ratio}. Interpolate smoothly between the two images.`
         : `Animate the supplied START FRAME as a single ${frame.seconds}-second shot, aspect ratio ${draft.ratio}. Begin exactly from this image.`,
+      "VIDEO INPUT ROLES: At time 0, reproduce the designated START FRAME exactly, including the person, pose, scale, crop and background. Only images explicitly assigned to START FRAME or END FRAME are timeline keyframes. If a separate BACKGROUND REFERENCE photo is attached, use it only to understand the existing environment, lighting and spatial layout. Never show that photo as an opening, ending, cutaway or separate shot. If it differs from the START FRAME, preserve the START FRAME's visible scene and framing.",
+      frame.openingImage || isFlatLayPairFrame(frame, draft.templateId)
+        ? "OPTIONAL FLAT-LAY REFERENCE: An attached overhead FLAT LAY image is an outfit reference only. Use it to check the garments, colors and accessories already visible on the person in the START FRAME. Never animate the flat lay, show it in the clip, or transition from it. The first frame of this video is the designated START FRAME showing the outfit already worn."
+        : "",
       "VISUAL EVIDENCE PRIORITY: Show only product surfaces and details clearly visible in the supplied frames. Keep hidden, cropped, occluded or unclear areas out of view; do not guess their shape, texture, logos, seams, fasteners, interior or reverse side. This rule overrides all motion directions below. If a move exposes unsupported areas or magnifies unresolved detail, reduce or omit that move and hold the supported view. Never invent intermediate geometry or morph the product to reach an end pose.",
       bodyFramingPrompt(frame.bodyFraming),
       BACKGROUND_FRAMING_RULE,
@@ -391,22 +423,40 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
         ? "REAR SHOT: Begin already rear-facing as in the supplied START FRAME. Hold this supported rear view; do not animate a front-to-back turn or reveal unseen sides."
         : "",
       `Motion: ${motionInstruction}`,
-      "Keep product details, identity, background and lighting consistent with the supplied images. One continuous shot, no cuts, no new text. Preserve approved English copy unchanged and stable.",
+      `Continuity: ${draft.continuity} Keep product details, ${hasModel ? "model identity, " : ""}background and lighting consistent with the designated keyframes. One continuous shot, no cuts, no new text. Preserve approved English copy unchanged and stable.`,
       "Keep the environment of the approved START FRAME within the selected shot framing throughout the clip. Reduce or omit motion that would widen the crop or reveal unsupported scenery. Camera motion does not authorize replacing the scene, adding scenery, changing background focus or relighting it.",
-    ].join("\n\n");
+    ]
+      .filter(Boolean)
+      .join("\n\n");
 
+    const heroProduct = contexts[0];
+    const heroNote = heroProduct
+      ? effectiveDirection.productStyles.find(
+          (style) => style.productId === heroProduct.productId,
+        )?.note
+      : "";
     const openingImagePrompt = frame.openingImage && editedStoryboardPrompt(
       draft.promptEdits,
       `opening-${frame.id}`,
       [
         `Create ONE standalone photorealistic photograph. Aspect ratio ${draft.ratio}. No labels, layout borders or watermark.`,
         `COMPOSITION — ${frame.openingImage.title}: ${frame.openingImage.visual}`,
+        heroProduct
+          ? `Hero product: ${heroProduct.productName}.${heroNote ? ` Product direction: ${heroNote}` : ""}`
+          : "",
+        `Photographic style: ${effectiveDirection.style}. Lens look: ${effectiveDirection.lens.replace("_", " ")}.`,
         "Use the supplied numbered PRODUCT references as the authority for product details. Preserve the hero product's real construction, color, texture and visible identifying details. Use only generic unbranded secondary pieces.",
-      ].join("\n\n"),
+        effectiveDirection.negative.trim()
+          ? `Avoid: ${effectiveDirection.negative.trim()}.`
+          : "",
+      ]
+        .filter(Boolean)
+        .join("\n\n"),
     );
 
     return {
       ...resolvedFrame,
+      effectiveFocusProductId,
       openingImagePrompt,
       rearViewPrompt,
       startSource,
@@ -414,20 +464,19 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
       videoStartImageUrl:
         startSource === "primary" ? primaryImageUrl : frame.startImageUrl,
       visualDirection,
-      sheetDirection: hasExplicitDirection
-        ? frameDirectionPrompt(
-            frame,
-            products,
-            draft.productIds,
-            true,
-            true,
-            templateWardrobePrompt,
-          )
-        : "",
+      sheetDirection: frameDirectionPrompt(
+        frame,
+        products,
+        draft.productIds,
+        true,
+        true,
+        templateWardrobePrompt,
+        hasModel,
+      ),
       imagePrompt: editedStoryboardPrompt(
         draft.promptEdits,
         `start-${frame.id}`,
-        `${imagePrompt}\n\nUse panel FRAME ${index + 1} in the supplied STORYBOARD SHEET for ${isFlatLayPairFrame(frame) ? "subject framing, pose and outfit styling" : "subject framing and pose only"}. Recreate only that panel as a full-resolution image, without its number or borders. If its environment differs from the MASTER PHOTO, restore only the corresponding in-frame background region unless this frame has an EXPLICIT BACKGROUND OVERRIDE; do not restore the master's wider field of view. Product/model references establish subject details only, never the background. Do not enlarge a low-resolution panel.`,
+        `${imagePrompt}\n\nUse panel FRAME ${index + 1} in the supplied STORYBOARD SHEET for ${isFlatLayPairFrame(frame, draft.templateId) ? "subject framing, pose and outfit styling" : "subject framing and pose only"}. Recreate only that panel as a full-resolution image, without its number or borders. If its environment differs from the MASTER PHOTO, restore only the corresponding in-frame background region unless this frame has an EXPLICIT BACKGROUND OVERRIDE; do not restore the master's wider field of view. Product/model references establish subject details only, never the background. Do not enlarge a low-resolution panel.`,
       ),
       endImagePrompt: endImagePrompt
         ? editedStoryboardPrompt(
@@ -447,6 +496,8 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
   return {
     format: "evetry-storyboard" as const,
     version: 1 as const,
+    templateId: draft.templateId,
+    roomHeight: draft.roomHeight,
     ...primary,
     promptEdits: draft.promptEdits,
     sheetImageUrl: draft.sheetImageUrl,
@@ -554,10 +605,11 @@ export function storyboardSheetPrompt(board: BuiltStoryboard): string {
   const generated = [
     `Create ONE photographic STORYBOARD SHEET containing exactly ${board.frames.length} numbered panels, in reading order from left to right, top to bottom. Each panel has aspect ratio ${board.ratio}. Keep every panel rectangle fully inside the sheet; apply each shot's specified subject crop inside its panel. Label them FRAME 1 through FRAME ${board.frames.length} in the margins only.`,
     "Use the model/product reference document for MODEL identity and numbered PRODUCT details. Supply the MASTER PHOTO separately to establish the approved look; it is not included in that document. Use only supported product details.",
-    storyboardTemplateSheetPrompt(board.frames),
+    storyboardTemplateSheetPrompt(board.frames, board.templateId),
     "The MASTER PHOTO is not every panel's composition. Follow each shot brief's framing, camera angle, product focus and pose. Keep identity consistent and do not invent unseen product surfaces.",
     BACKGROUND_FRAMING_RULE,
     "BACKGROUND — ALL PANELS: Keep the MASTER PHOTO's environment, lighting, shadows and background focus within each panel's own selected crop. Different framings may show different subsets of the same setting; no panel has to show every wall, floor or object from the master. Do not move objects or change the scene to fit them in. Only a stated background override or explicit focus setting may change its specified aspect, for that panel only.",
+    roomHeightPrompt(board.roomHeight, "sheet"),
     bodyFramingPrompt(commonFraming),
     board.model.sourceType === "external"
       ? "No MODEL identity reference is included. Preserve a person only if already present in the MASTER PHOTO. If the master has no person, keep every panel free of people and body parts."
@@ -569,15 +621,16 @@ export function storyboardSheetPrompt(board: BuiltStoryboard): string {
         `Starting composition: ${frame.visual}`,
         frame.rearViewPrompt,
         storyboardTemplateWardrobePrompt(frame),
+        storyboardTemplateScalePrompt(frame, board.templateId),
         frame.backgroundReference
-          ? `Background override: ${backgroundPhotoPrompt(`FRAME ${index + 1} BACKGROUND`)}${frame.backgroundOverride?.trim() ? ` ${frame.backgroundOverride.trim()}` : ""}`
+          ? `Background override: ${backgroundPhotoPrompt(`FRAME ${index + 1} BACKGROUND`)}${frame.backgroundOverride?.trim() ? ` ${frame.backgroundOverride.trim()}` : ""}${frame.roomHeight ? ` ${roomHeightPrompt(frame.roomHeight, "frame")}` : ""}`
           : frame.backgroundOverride?.trim()
-            ? `Background override: ${frame.backgroundOverride.trim()}`
+            ? `Background override: ${frame.backgroundOverride.trim()}${frame.roomHeight ? ` ${roomHeightPrompt(frame.roomHeight, "frame")}` : ""}`
             : "",
         frame.sheetDirection,
         commonFraming ? "" : bodyFramingPrompt(frame.bodyFraming),
-        frame.focusProductId
-          ? `Focus: PRODUCT ${board.products.findIndex((p) => p.productId === frame.focusProductId) + 1}.`
+        frame.effectiveFocusProductId && !isBeforeLookTemplateFrame(frame)
+          ? `Focus: PRODUCT ${board.products.findIndex((p) => p.productId === frame.effectiveFocusProductId) + 1}.`
           : "",
       ]
         .filter(Boolean)

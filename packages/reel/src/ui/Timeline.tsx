@@ -62,7 +62,7 @@ function Playhead({ zoom }: { zoom: number }) {
     />
   );
 }
-export function Timeline({ preparingMedia = false, onTransition, onInspect }: { preparingMedia?: boolean; onTransition?: () => void; onInspect?: (kind: string) => void }) {
+export function Timeline({ preparingMedia = false, onTransition, onInspect }: { preparingMedia?: boolean; onTransition?: () => void; onInspect?: () => void }) {
   const state = useReel(
     useShallow((s) => ({
       project: s.project,
@@ -117,7 +117,7 @@ export function Timeline({ preparingMedia = false, onTransition, onInspect }: { 
   const from = Math.max(0, viewport.left - 80 - 128);
   const to = viewport.left + viewport.width - 80 + 128;
   const visibleAssets = [...new Set(project?.tracks.flatMap(track => track.clips
-    .filter(clip => clip.assetId && project?.assets.find(asset => asset.id === clip.assetId)?.kind !== "image" && (reorder || clip.start * zoom < to && (clip.start + clip.duration) * zoom > from))
+    .filter(clip => clip.assetId && (track.kind === "video" || track.kind === "audio") && (reorder || clip.start * zoom < to && (clip.start + clip.duration) * zoom > from))
     .map(clip => clip.assetId!)) ?? [])].sort();
   const media = useTimelineMedia(project?.id, visibleAssets, preparingMedia || state.playing);
   if (!project) return null;
@@ -134,7 +134,9 @@ export function Timeline({ preparingMedia = false, onTransition, onInspect }: { 
   for (const track of displayTracks) {
     const ends: number[] = [];
     for (const clip of sortedClips(track)) {
-      const available = track.kind === "element" ? ends.findIndex(end => end <= clip.start + 1e-6) : 0;
+      const available = track.kind === "element" || track.kind === "audio"
+        ? ends.findIndex(end => end <= clip.start + 1e-6)
+        : 0;
       const lane = available < 0 ? ends.length : available;
       lanes.set(clip.id, lane); ends[lane] = clip.start + clip.duration;
     }
@@ -330,7 +332,16 @@ export function Timeline({ preparingMedia = false, onTransition, onInspect }: { 
                         data-reel-clip
                         className="relative h-full min-w-0 flex-1 cursor-grab truncate px-1 text-xs"
                         aria-label={`Pilih klip ${clipLabel(clip, project)}`}
-                        onClick={() => { if (suppressClick.current) { suppressClick.current = false; return; } state.setSelectedClip(clip.id); onInspect?.(track.kind); }}
+                        onClick={() => {
+                          if (suppressClick.current) { suppressClick.current = false; return; }
+                          const { playhead } = useReel.getState();
+                          state.setPlaying(false);
+                          state.setSelectedClip(clip.id);
+                          if (playhead < clip.start || playhead >= clip.start + clip.duration) {
+                            state.setPlayhead(clip.start);
+                          }
+                          onInspect?.();
+                        }}
                         onFocus={() => state.setSelectedClip(clip.id)}
                         onPointerDown={(e) => begin(e, clip, track.id, "move")}
                         onPointerMove={move}

@@ -1,6 +1,6 @@
 /** Portable Lab JSON. Every library asset is embedded; imports always create new IDs. */
 import { z } from "zod";
-import { db } from "./projects";
+import { db, download } from "./projects";
 import {
   reelProjectSchema,
   reelSummaryData,
@@ -118,6 +118,10 @@ export async function buildReelBackup(document: ReelProject): Promise<Blob> {
   if (blob.size > MAX_REEL_BACKUP_BYTES)
     throw new Error("Cadangan maksimal 100 MB termasuk media tersemat.");
   return blob;
+}
+
+export async function downloadReelBackup(document: ReelProject): Promise<void> {
+  download(await buildReelBackup(document), `reel-${document.id.slice(0, 8)}.json`);
 }
 
 export function decodeReelBackup(value: unknown, originalId: string) {
