@@ -98,7 +98,7 @@ import {
 } from "./rear-reference";
 import { StoryboardBackgroundReference } from "./StoryboardBackgroundReference";
 import {
-  buildCaseGeminiPrompt,
+  buildAiStoryboardPrompt,
   parseAiStoryboardJson,
 } from "@evetry/core/storyboard";
 import {
@@ -1197,7 +1197,7 @@ export function StoryboardView({
         open={jsonImportOpen}
         onOpenChange={setJsonImportOpen}
         title="Susun frame dari JSON AI"
-        description="Salin prompt ke Gemini bersama foto referensi casing, lalu tempel JSON hasilnya."
+        description="Salin prompt ke AI bersama foto referensi produk, lalu tempel JSON hasilnya."
         footer={
           <Button
             onClick={() => {
@@ -1237,34 +1237,37 @@ export function StoryboardView({
         <FieldGroup>
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border p-3">
             <span className="text-sm text-muted-foreground">
-              1. Unggah foto referensi casing ke Gemini bersama prompt ini.
+              1. Unggah foto referensi produk ke AI bersama prompt ini.
             </span>
             <Button
               size="sm"
               variant="outline"
               onClick={() =>
                 void copy(
-                  buildCaseGeminiPrompt({
+                  buildAiStoryboardPrompt({
                     ratio: draft.ratio,
                     productNames: selectedProducts.map((product) => product.name),
+                    templateLabel: activeTemplate?.label,
+                    templateDescription: activeTemplate?.description,
+                    templateGuidance: activeTemplate?.aiPromptGuidance,
                   }),
-                  "gemini-case-prompt",
+                  "ai-storyboard-prompt",
                 )
               }
             >
-              {copied === "gemini-case-prompt" ? (
+              {copied === "ai-storyboard-prompt" ? (
                 <Check data-icon="inline-start" />
               ) : (
                 <Copy data-icon="inline-start" />
               )}
-              {copied === "gemini-case-prompt"
+              {copied === "ai-storyboard-prompt"
                 ? "Prompt tersalin"
-                : "Salin prompt Gemini"}
+                : "Salin prompt AI"}
             </Button>
           </div>
           <Field>
             <FieldLabel htmlFor={jsonInputId}>
-              2. Tempel JSON hasil dari Gemini
+              2. Tempel JSON hasil dari AI
             </FieldLabel>
             <Textarea
               id={jsonInputId}

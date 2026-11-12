@@ -28,51 +28,62 @@ export type AiStoryboardImportResult = {
   frames: StoryboardFrame[];
 };
 
-export function buildCaseGeminiPrompt({
+export function buildAiStoryboardPrompt({
   ratio = "9:16",
   productNames = [],
+  templateLabel,
+  templateDescription,
+  templateGuidance,
 }: {
   ratio?: string;
   productNames?: string[];
+  templateLabel?: string;
+  templateDescription?: string;
+  templateGuidance?: string;
 } = {}): string {
   const productLine = productNames.length
-    ? `Produk yang dibahas: ${productNames.join(", ")}.`
-    : "Produk yang dibahas: Phone Case dari foto referensi terlampir.";
+    ? `Produk: ${productNames.join(", ")}.`
+    : "Produk: sesuai foto referensi terlampir.";
+  const templateLine = templateLabel
+    ? `Templat storyboard: ${templateLabel}${templateDescription ? ` (${templateDescription})` : ""}.`
+    : "Susunan bebas: sesuaikan jumlah dan urutan frame dengan sisi serta fitur yang terlihat pada foto referensi.";
   return [
-    "Analisis foto referensi phone case yang saya lampirkan, lalu susun storyboard video produk berantai dalam format JSON.",
+    "Analisis foto referensi produk yang saya lampirkan, lalu susun storyboard video produk berantai dalam format JSON.",
     productLine,
+    templateLine,
     `Rasio video: ${ratio}.`,
     "",
     "ATURAN PENTING:",
-    "1. Amati sisi, warna, tekstur, material, dan fitur yang BENAR-BENAR TERLIHAT pada foto referensi (misalnya camera ring, MagSafe, kickstand, flip/wallet, bumper sudut, tombol, atau tali). Jangan mengarang fitur atau sisi yang tidak terlihat di foto.",
+    "1. Amati sisi, warna, bahan, tekstur, potongan, dan fitur yang BENAR-BENAR TERLIHAT pada foto referensi. Jangan mengarang fitur atau sisi yang tidak terlihat di foto.",
     "2. Buat alur berantai agar semua klip menyambung tanpa lompatan:",
-    '   - Frame 1: gunakan "startSource": "primary" (memakai foto awal). Jika Frame 1 hanya foto diam pembuka, pakai "keyframeMode": "image_only" dengan "visual". Jika Frame 1 langsung bergerak ke pose berikutnya, pakai "keyframeMode": "start_end" dengan "visual", "endVisual", dan "motion".',
-    '   - Frame 2 dan seterusnya: gunakan "startSource": "previous_end" dan "keyframeMode": "start_end" sehingga gambar akhir frame sebelumnya otomatis menjadi gambar awal frame ini. Untuk frame berantai, cukup isi "endVisual" (pose/sisi akhir berikutnya) dan "motion" (gerakan transisi dari frame sebelumnya).',
+    '   - Frame 1: gunakan "startSource": "primary" (memakai foto utama). Jika Frame 1 hanya foto diam pembuka, pakai "keyframeMode": "image_only" dengan "visual". Jika Frame 1 langsung bergerak ke pose berikutnya, pakai "keyframeMode": "start_end" dengan "visual", "endVisual", dan "motion".',
+    '   - Frame 2 dan seterusnya: gunakan "startSource": "previous_end" dan "keyframeMode": "start_end" sehingga gambar akhir frame sebelumnya otomatis menjadi gambar awal frame ini. Untuk frame berantai, cukup isi "endVisual" (pose/sisi akhir berikutnya) dan "motion" (gerakan transisi dari frame sebelumnya). Jika ada adegan terpisah yang butuh gambar awal baru, pakai "startSource": "derived" dengan "visual".',
     "3. Tulis isi field visual, endVisual, motion, primaryVisual, dan continuity dalam bahasa Inggris yang ringkas, jelas, dan spesifik. Judul frame (title) boleh bahasa Indonesia singkat.",
     "4. Kembalikan HANYA JSON valid tanpa penjelasan tambahan.",
+    ...(templateGuidance ? ["", "ARAHAN TEMPLAT:", templateGuidance] : []),
     "",
     "FORMAT JSON:",
     JSON.stringify(
       {
-        primaryVisual: "Clear opening shot of the phone case matching the main reference angle and surface.",
-        continuity: "Consistent lighting, case color, material texture, and clean studio surface across all clips.",
+        primaryVisual: "Clear opening shot of the product matching the main reference angle and surface.",
+        continuity: "Consistent lighting, product color, material texture, and clean setting across all clips.",
         frames: [
           {
             title: "Tampak Awal",
             startSource: "primary",
             keyframeMode: "start_end",
             seconds: 4,
-            visual: "Front/initial view of the phone case established from the main reference photo.",
-            endVisual: "The phone case slightly angled to reveal the side bumper, tactile buttons, and camera lip.",
-            motion: "Smooth slow rotation from the initial angle toward the side edge.",
+            visual: "Initial view of the product established from the main reference photo.",
+            endVisual: "The product slightly angled to highlight its silhouette, edges, or secondary visible details.",
+            motion: "Smooth slow camera or product movement from the initial angle.",
           },
           {
-            title: "Fitur Utama",
+            title: "Detail Fitur",
             startSource: "previous_end",
             keyframeMode: "start_end",
             seconds: 4,
-            endVisual: "Close view of the back/feature visible in the reference photo (e.g. camera ring, MagSafe, or stand).",
-            motion: "Continue rotating smoothly from the angled edge into the featured back detail.",
+            endVisual: "Closer view of a key feature or side clearly visible in the reference photo.",
+            motion: "Continue smoothly from the previous end pose into the highlighted detail.",
           },
         ],
       },
@@ -90,7 +101,7 @@ function stripJsonFence(raw: string): string {
 
 export function parseAiStoryboardJson(raw: string): AiStoryboardImportResult {
   const text = stripJsonFence(raw);
-  if (!text) throw new Error("Tempel JSON hasil dari Gemini terlebih dahulu.");
+  if (!text) throw new Error("Tempel JSON hasil dari AI terlebih dahulu.");
   let parsedJson: unknown;
   try {
     parsedJson = JSON.parse(text);

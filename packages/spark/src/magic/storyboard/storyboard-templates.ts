@@ -27,6 +27,7 @@ export interface StoryboardTemplate {
   id: string;
   label: string;
   description: string;
+  aiPromptGuidance?: string;
   defaults: StoryboardTemplateDefaults;
   frames: Array<Omit<StoryboardFrame, "id" | "startSource">>;
 }
@@ -274,9 +275,11 @@ const PRODUCT_TEMPLATES: StoryboardTemplate[] = [
     id: "phone-case",
     label: storyboardCatalog["phone-case"].templateTitle,
     description: "Pegang → Gerak ringan → Tampak akhir",
+    aiPromptGuidance:
+      "Fokus pada phone case yang dipegang di tangan: identifikasi fitur casing yang benar-benar terlihat di foto referensi (mis. camera cutout/bezel, bumper samping, tombol, ring MagSafe, kickstand, flip/wallet, strap, tekstur/motif). Buat Frame 1 sebagai tampilan awal/pegangan utama (startSource: primary), lalu rangkai Frame 2 dan seterusnya dengan startSource: previous_end dan keyframeMode: start_end agar perputaran/kemiringan tangan menyorot tiap fitur yang terlihat secara berkesinambungan.",
     defaults: {
       ratio: "9:16",
-      backgroundPresetId: "studio",
+      backgroundPresetId: "meja-case",
       roomHeight: "standard",
       primaryVisual:
         "Close-up of a hand naturally holding the approved phone case by its side edges at realistic scale, keeping its exterior surface and camera cutout clearly readable.",

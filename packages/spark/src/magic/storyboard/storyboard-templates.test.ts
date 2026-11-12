@@ -141,6 +141,7 @@ test("every global template pre-selects an available built-in background preset 
     { id: "studio", label: "Studio", src: "/bg/studio.jpeg", roomHeight: "standard" as const },
     { id: "ruang-tamu", label: "Ruang tamu", src: "/bg/ruang-tamu.jpeg", roomHeight: "standard" as const },
     { id: "panel-kayu", label: "Panel kayu", src: "/bg/panel-kayu.jpg", roomHeight: "tall" as const },
+    { id: "meja-case", label: "Meja minimalis", src: "/bg/meja-case.jpg", roomHeight: "standard" as const },
   ];
   const base = createStoryboard();
   for (const template of STORYBOARD_TEMPLATES) {

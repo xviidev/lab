@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { storyboardDirectionSchema } from "./storyboard-direction";
 export {
-  buildCaseGeminiPrompt,
+  buildAiStoryboardPrompt,
   parseAiStoryboardJson,
   type AiStoryboardImportResult,
 } from "./storyboard-ai-import";

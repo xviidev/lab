@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { createStoryboard, createStoryboardFrame } from "@evetry/core/storyboard";
 import type { CuratedProduct } from "@evetry/core/types";
-import { buildCaseGeminiPrompt, parseAiStoryboardJson } from "@evetry/core/storyboard";
+import { buildAiStoryboardPrompt, parseAiStoryboardJson } from "@evetry/core/storyboard";
 import { buildStoryboard, storyboardText } from "./storyboard-engine";
 
 const sampleProduct: CuratedProduct = {
@@ -22,14 +22,20 @@ const sampleProduct: CuratedProduct = {
   createdAt: "2026-11-12",
 };
 
-test("buildCaseGeminiPrompt includes ratio, product names, and chained JSON format", () => {
-  const prompt = buildCaseGeminiPrompt({
+test("buildAiStoryboardPrompt includes ratio, template context, guidance, product names, and chained JSON format", () => {
+  const prompt = buildAiStoryboardPrompt({
     ratio: "9:16",
     productNames: ["Caseflip MagSafe Armor"],
+    templateLabel: "Showcase Produk",
+    templateDescription: "Fokus sisi utama lalu fitur",
+    templateGuidance: "Sorot fitur yang terlihat pada foto referensi.",
   });
   expect(prompt).toContain("Caseflip MagSafe Armor");
+  expect(prompt).toContain("Showcase Produk");
+  expect(prompt).toContain("Sorot fitur yang terlihat pada foto referensi.");
   expect(prompt).toContain("9:16");
   expect(prompt).toContain('"startSource": "previous_end"');
+  expect(prompt.toLowerCase()).not.toContain("gemini");
 });
 
 test("parseAiStoryboardJson parses fenced JSON and normalizes chained case frames", () => {

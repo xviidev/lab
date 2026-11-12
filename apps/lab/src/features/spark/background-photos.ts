@@ -30,4 +30,10 @@ export const SPARK_BACKGROUND_PHOTOS = [
     src: "/bg/panel-kayu.jpg",
     roomHeight: "tall",
   },
+  {
+    id: "meja-case",
+    label: "Meja minimalis",
+    src: "/bg/meja-case.jpg",
+    roomHeight: "standard",
+  },
 ] as const;
