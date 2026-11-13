@@ -34,7 +34,9 @@ test("buildAiStoryboardPrompt includes ratio, template context, guidance, produc
   expect(prompt).toContain("Showcase Produk");
   expect(prompt).toContain("Sorot fitur yang terlihat pada foto referensi.");
   expect(prompt).toContain("9:16");
-  expect(prompt).toContain('"startSource": "previous_end"');
+  expect(prompt).toContain('"startSource"');
+  expect(prompt).toContain('"previous_end"');
+  expect(prompt).toContain("JSON SCHEMA:");
   expect(prompt.toLowerCase()).not.toContain("gemini");
 });
 

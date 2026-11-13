@@ -28,13 +28,76 @@ export type AiStoryboardImportResult = {
   frames: StoryboardFrame[];
 };
 
+export const AI_STORYBOARD_JSON_SCHEMA = {
+  $schema: "http://json-schema.org/draft-07/schema#",
+  title: "StoryboardPlan",
+  description: "Universal sequential video storyboard plan based on attached product reference photos.",
+  type: "object",
+  required: ["frames"],
+  properties: {
+    primaryVisual: {
+      type: "string",
+      description: "Visual composition of the master product establishing shot matching the primary reference photos.",
+    },
+    continuity: {
+      type: "string",
+      description: "Strict consistency rules across all frames: lighting, product colors, materials, textures, and clean background.",
+    },
+    frames: {
+      type: "array",
+      minItems: 1,
+      maxItems: 12,
+      description: "Ordered sequence of storyboard video clips.",
+      items: {
+        type: "object",
+        required: ["title", "visual", "motion"],
+        properties: {
+          title: {
+            type: "string",
+            description: "Short descriptive frame title (2 to 4 words).",
+          },
+          seconds: {
+            type: "integer",
+            minimum: 1,
+            maximum: 20,
+            default: 4,
+            description: "Duration of this clip in seconds.",
+          },
+          keyframeMode: {
+            type: "string",
+            enum: ["start_only", "start_end", "image_only"],
+            default: "start_only",
+            description: "Keyframe mode: 'start_only' for natural fluid motion from a single start image, 'start_end' when a specific landing pose (endVisual) is required (ideal for the closing frame), or 'image_only' for a static still.",
+          },
+          startSource: {
+            type: "string",
+            enum: ["derived", "primary", "previous_end"],
+            description: "Source for the start image: 'derived' (dedicated frame start image), 'primary' (reuses master product shot), or 'previous_end' (continues from prior frame's end pose).",
+          },
+          visual: {
+            type: "string",
+            description: "Detailed starting visual composition for this frame based on visible reference features.",
+          },
+          endVisual: {
+            type: "string",
+            description: "Target ending composition/pose (required if keyframeMode is 'start_end').",
+          },
+          motion: {
+            type: "string",
+            description: "Physical camera and subject movement instruction throughout the duration.",
+          },
+        },
+      },
+    },
+  },
+} as const;
+
 export function buildAiStoryboardPrompt({
   ratio = "9:16",
   productNames = [],
   templateLabel,
   templateDescription,
   templateGuidance,
-  frameModeEnabled = true,
 }: {
   ratio?: string;
   productNames?: string[];
@@ -44,101 +107,32 @@ export function buildAiStoryboardPrompt({
   frameModeEnabled?: boolean;
 } = {}): string {
   const productLine = productNames.length
-    ? `Produk: ${productNames.join(", ")}.`
-    : "Produk: sesuai foto referensi terlampir.";
+    ? `Products: ${productNames.join(", ")}.`
+    : "Products: As shown in the attached reference photos.";
   const templateLine = templateLabel
-    ? `Templat storyboard: ${templateLabel}${templateDescription ? ` (${templateDescription})` : ""}.`
-    : "Susunan bebas: sesuaikan jumlah dan urutan frame dengan sisi serta fitur yang terlihat pada foto referensi.";
-
-  if (!frameModeEnabled) {
-    return [
-      "Analisis SEMUA foto referensi produk yang saya lampirkan secara menyeluruh. Dilarang keras berhalusinasi atau mengarang fitur.",
-      productLine,
-      templateLine,
-      `Rasio video: ${ratio}.`,
-      "",
-      "ATURAN UTAMA (MODE FRAME NONAKTIF - LIHAT SEMUA GAMBAR):",
-      "1. Perhatikan dengan teliti SELURUH gambar referensi yang dilampirkan (detail sisi, tekstur, potongan, material, dan warna asli). Jangan mengarang komponen atau sisi yang tidak ada di referensi.",
-      "2. Buat alur video yang natural dan berkesinambungan tanpa adegan terputus.",
-      "3. Fisika Nyata: Dilarang keras menampilkan objek atau tangan melayang (no floating objects/hands). Pegangan tangan harus kuat pada tepi produk, dan produk yang diletakkan harus menempel mantap pada permukaan di bawah pengaruh gravitasi.",
-      "4. Tulis isi visual, motion, primaryVisual, dan continuity dalam bahasa Inggris yang ringkas dan akurat. Judul frame (title) dalam bahasa Indonesia.",
-      "5. Kembalikan HANYA JSON valid.",
-      ...(templateGuidance ? ["", "ARAHAN TEMPLAT:", templateGuidance] : []),
-      "",
-      "FORMAT JSON:",
-      JSON.stringify(
-        {
-          primaryVisual: "Clear establishing shot of the product matching all attached references.",
-          continuity: "Consistent lighting, materials, and colors matching the provided reference photos.",
-          frames: [
-            {
-              title: "Tampak Awal",
-              startSource: "primary",
-              keyframeMode: "start_only",
-              seconds: 4,
-              visual: "Establishing view directly supported by the attached reference photos.",
-              motion: "Smooth natural motion transitioning through the visible details.",
-            },
-          ],
-        },
-        null,
-        2,
-      ),
-    ].join("\n");
-  }
+    ? `Storyboard Template: ${templateLabel}${templateDescription ? ` (${templateDescription})` : ""}.`
+    : "Storyboard Template: Custom sequence based on visible features in reference photos.";
 
   return [
-    "Analisis foto referensi produk yang saya lampirkan, lalu susun storyboard video produk berantai dalam format JSON.",
+    "Analyze the attached product reference photos and compose a sequential video storyboard plan.",
     productLine,
     templateLine,
-    `Rasio video: ${ratio}.`,
+    `Video Aspect Ratio: ${ratio}.`,
     "",
-    "ATURAN PENTING & SKEMA FRAME TUNGGAL (MODE FRAME AKTIF):",
-    "1. Amati sisi, warna, bahan, tekstur, potongan, dan fitur yang BENAR-BENAR TERLIHAT pada foto referensi. Jangan mengarang fitur atau sisi yang tidak terlihat di foto.",
-    "2. Perhatikan gambar bahan interpolasi frame (START FRAME vs END FRAME) sebagai referensi acuan transisi agar gerakan antar-frame menyambung secara presisi tanpa lompatan.",
-    "3. Aturan Mode Frame (keyframeMode):",
-    '   - "start_only": Video di-generate dari SATU gambar awal (visual). AI video mengalirkan gerakan secara natural tanpa dipaksa mencocokkan gambar akhir.',
-    '   - "start_end": Video diinterpolasikan dari gambar awal (visual) ke gambar akhir (endVisual). Gunakan mode ini HANYA untuk frame terakhir (penutup video) agar menghasilkan pose penutup yang stabil dan terencana.',
-    '   - "image_only": Gambar diam pembuka tanpa gerakan (hanya visual).',
-    "4. Aturan Sumber Gambar Awal (startSource):",
-    '   - Frame 1: Gunakan "startSource": "derived" (atau "primary" jika persis foto utama).',
-    '   - Frame berikutnya: Gunakan "startSource": "previous_end" agar pose akhir frame sebelumnya otomatis menjadi pose awal frame ini.',
-    "5. Fisika Realistis & Dilarang Halusinasi:",
-    "   - TIDAK BOLEH ADA OBJEK/TANGAN MELAYANG (no floating components, no detached hands).",
-    "   - Pegangan tangan harus solid pada tepi produk, dan produk yang diletakkan harus menempel mantap pada permukaan meja di bawah pengaruh gravitasi.",
-    "   - Jangan mengarang tombol, motif, atau bagian belakang yang tidak tampak pada referensi.",
-    "6. Tulis isi field visual, endVisual, motion, primaryVisual, dan continuity dalam bahasa Inggris yang ringkas, presisi, dan teknis. Judul frame (title) gunakan bahasa Indonesia singkat.",
-    "7. Kembalikan HANYA JSON valid tanpa penjelasan atau markdown tambahan di luar JSON.",
-    ...(templateGuidance ? ["", "ARAHAN TEMPLAT:", templateGuidance] : []),
+    "CORE INSTRUCTIONS (STRICT ANTI-HALLUCINATION & PHYSICAL REALISM):",
+    "1. Visual Evidence Priority: Carefully inspect all attached reference photos (colors, finishes, textures, seams, buttons, and visible mechanisms). Only depict features, materials, and angles visibly supported by the references. Do NOT hallucinate or invent unseen branding, buttons, or hidden sides.",
+    "2. Natural Physics & Human Contact: Strictly enforce real-world physics and gravity. No floating objects, disconnected hands, floating phones, or phantom limbs. Any handheld interaction must firmly grip the outer bumper/edges without blocking core product design.",
+    "3. Continuity: Maintain strict consistency in subject appearance, lighting, materials, textures, and clean background across every frame.",
+    "4. Keyframe Dynamics (keyframeMode):",
+    "   - 'start_only': Video animates fluidly from a single starting frame (visual).",
+    "   - 'start_end': Video interpolates between a starting frame (visual) and a planned ending frame (endVisual). Use this for closing frames requiring a steady final hold.",
+    "   - 'image_only': Static photograph without motion.",
+    "5. Language: Write all titles, visual, endVisual, motion, primaryVisual, and continuity descriptions in concise, professional English.",
+    "6. Response: Return ONLY valid JSON adhering strictly to the JSON Schema below. Do not wrap with conversational text or markdown explanation outside the JSON.",
+    ...(templateGuidance ? ["", "TEMPLATE GUIDANCE & INSTRUCTIONS:", templateGuidance] : []),
     "",
-    "FORMAT JSON:",
-    JSON.stringify(
-      {
-        primaryVisual: "Clear opening shot of the product matching the main reference angle and surface.",
-        continuity: "Consistent lighting, product color, material texture, and clean setting across all clips.",
-        frames: [
-          {
-            title: "Tampak Awal",
-            startSource: "primary",
-            keyframeMode: "start_only",
-            seconds: 4,
-            visual: "Initial view of the product established from the main reference photo.",
-            motion: "Smooth slow camera or product movement from the initial angle.",
-          },
-          {
-            title: "Detail Fitur",
-            startSource: "previous_end",
-            keyframeMode: "start_end",
-            seconds: 4,
-            visual: "Continuing view from the previous end keyframe.",
-            endVisual: "Closer view of a key feature or side clearly visible in the reference photo.",
-            motion: "Continue smoothly from the previous end pose into the highlighted detail.",
-          },
-        ],
-      },
-      null,
-      2,
-    ),
+    "JSON SCHEMA:",
+    JSON.stringify(AI_STORYBOARD_JSON_SCHEMA, null, 2),
   ].join("\n");
 }
 
