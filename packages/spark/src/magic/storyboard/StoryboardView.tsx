@@ -1052,7 +1052,7 @@ export function StoryboardView({
                       <p className="pb-3 text-sm text-muted-foreground">
                         {activeResult.startSource === "previous_end"
                           ? `Gambar awal memakai gambar akhir Frame ${activeIndex}.`
-                          : "Gambar awal memakai foto utama."}
+                          : "Gambar awal dibuat untuk frame ini."}
                       </p>
                     )}
                     {framePrompts(activeResult).map(
@@ -1307,7 +1307,7 @@ export function StoryboardView({
               id={jsonInputId}
               rows={8}
               value={jsonImportText}
-              placeholder='{"frames":[{"title":"Tampak Awal","startSource":"primary",...}]}'
+              placeholder='{"frames":[{"title":"Tampak Awal","startSource":"derived",...}]}'
               onChange={(event) => {
                 setJsonImportText(event.target.value);
                 setJsonImportError("");

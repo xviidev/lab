@@ -382,13 +382,12 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
       templateWardrobePrompt ||
       frame.rearReference,
     );
-    const startSource: "primary" | "derived" | "previous_end" = hasOverrideStart
-      ? "derived"
-      : frame.startSource === "previous_end" && previousFrame
-        ? "previous_end"
-        : frame.startSource === "previous_end"
-          ? "primary"
-          : (frame.startSource ?? (frame.startImageUrl ? "derived" : "primary"));
+    const startSource: "derived" | "previous_end" =
+      index === 0 || hasOverrideStart
+        ? "derived"
+        : frame.startSource === "previous_end" && previousFrame
+          ? "previous_end"
+          : "derived";
     const startVisual =
       frame.visual.trim() ||
       (startSource === "previous_end" && previousFrame
@@ -500,11 +499,9 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
       startSource,
       requiresStartImage: startSource === "derived",
       videoStartImageUrl:
-        startSource === "primary"
-          ? primaryImageUrl
-          : startSource === "previous_end" && previousFrame
-            ? (previousFrame.endImageUrl ?? previousFrame.videoStartImageUrl)
-            : frame.startImageUrl,
+        startSource === "previous_end" && previousFrame
+          ? (previousFrame.endImageUrl ?? previousFrame.videoStartImageUrl)
+          : frame.startImageUrl,
       visualDirection,
       sheetDirection: frameDirectionPrompt(
         frame,
@@ -568,9 +565,7 @@ export function storyboardText(board: ReturnType<typeof buildStoryboard>) {
             : "",
           frame.requiresStartImage
             ? `PROMPT GAMBAR FRAME\n${frame.imagePrompt}`
-            : frame.startSource === "previous_end"
-              ? "GAMBAR AWAL: gunakan GAMBAR AKHIR dari klip sebelumnya, tanpa membuat ulang gambar."
-              : "GAMBAR AWAL: gunakan FOTO UTAMA yang sama, tanpa membuat ulang gambar.",
+            : "GAMBAR AWAL: gunakan GAMBAR AKHIR dari klip sebelumnya, tanpa membuat ulang gambar.",
           frame.endImagePrompt
             ? `PROMPT GAMBAR AKHIR (END FRAME)\n${frame.endImagePrompt}`
             : "",

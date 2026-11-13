@@ -128,10 +128,7 @@ export function StoryboardFrameRail({
                     </span>
                   </ToggleGroupItem>
                 );
-              const image =
-                frame.startSource !== "primary"
-                  ? frame.startImageUrl
-                  : undefined;
+              const image = frame.startImageUrl;
               const motion = getMotionPreset(frame.motionPreset);
               const selected = frame.id === value;
               return (

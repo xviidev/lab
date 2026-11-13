@@ -64,11 +64,12 @@ export function StoryboardFrameControls({
     frame.backgroundOverride?.trim() ||
     frame.backgroundReference ||
     Boolean(storyboardTemplateWardrobePrompt(frame)) ||
-    frame.rearReference
+    frame.rearReference ||
+    frameNumber === 1
       ? "derived"
-      : frame.startSource === "previous_end" && frameNumber > 1
+      : frame.startSource === "previous_end"
         ? "previous_end"
-        : (frame.startSource === "previous_end" ? "primary" : (frame.startSource ?? (frame.startImageUrl ? "derived" : "primary")));
+        : "derived";
   return (
     <SparkPanel title={`Frame ${frameNumber} · ${frame.title}`} rows>
       {openingImage && (
@@ -120,7 +121,7 @@ export function StoryboardFrameControls({
       </SparkSettingsSection>
       <SparkSettingsSection
         title="Komposisi frame"
-        summary={`${startSource === "previous_end" ? "Akhir klip sebelumnya" : startSource === "primary" ? "Foto utama" : "Gambar frame"} · ${imageOnly ? "Gambar diam" : frame.keyframeMode === "start_end" ? "Awal dan akhir" : "Gambar awal"}`}
+        summary={`${startSource === "previous_end" ? "Akhir klip sebelumnya" : "Gambar frame"} · ${imageOnly ? "Gambar diam" : frame.keyframeMode === "start_end" ? "Awal dan akhir" : "Gambar awal"}`}
       >
         {frame.rearReference && (
           <SparkChoice
@@ -159,22 +160,21 @@ export function StoryboardFrameControls({
             })
           }
         />
-        {!frame.openingImage && <SparkOptions
-          label="Gambar awal klip"
-          value={startSource}
-          options={[
-            ...(!frame.rearReference
-              ? [{ value: "primary", label: "Pakai foto utama" }]
-              : []),
-            ...(frameNumber > 1 && !frame.rearReference
-              ? [{ value: "previous_end", label: "Akhir klip sebelumnya" }]
-              : []),
-            { value: "derived", label: "Buat gambar frame" },
-          ]}
-          onChange={(value) =>
-            onChange({ startSource: value as "primary" | "derived" | "previous_end" })
-          }
-        />}
+        {!frame.openingImage && frameNumber > 1 && (
+          <SparkOptions
+            label="Gambar awal klip"
+            value={startSource}
+            options={[
+              ...(!frame.rearReference
+                ? [{ value: "previous_end", label: "Akhir klip sebelumnya" }]
+                : []),
+              { value: "derived", label: "Buat gambar frame baru" },
+            ]}
+            onChange={(value) =>
+              onChange({ startSource: value as "derived" | "previous_end" })
+            }
+          />
+        )}
         {!frame.openingImage && <SparkOptions
           label="Jenis klip"
           value={frame.keyframeMode}

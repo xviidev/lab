@@ -221,7 +221,7 @@ test("rear shots require an explicitly chosen existing photo and keep the waist-
   )!;
   const draft = selected();
   const rear = createStoryboardRearFrame(0, photo.reference, "waist_down");
-  draft.frames = [{ ...rear, startSource: "primary" }];
+  draft.frames = [{ ...rear, startSource: "derived" }];
   const restored = storyboardSchema.parse(JSON.parse(JSON.stringify(draft)));
   expect(restored.frames[0].rearReference).toEqual(photo.reference);
   const board = buildStoryboard(restored, [trousers]);
@@ -416,7 +416,7 @@ test("before wardrobe exceptions reach stills and the sheet without weakening af
     startSource: "derived",
   }));
   draft.frames[0].direction = createStoryboardDirection();
-  draft.frames[0].startSource = "primary";
+  draft.frames[0].startSource = "derived";
   const restored = storyboardSchema.parse(JSON.parse(JSON.stringify(draft)));
   const board = buildStoryboard(restored, [product]);
   const before = board.frames[0];
@@ -461,7 +461,7 @@ test("background references work externally or as optional embedded photos witho
   expect(primary.primaryPhotoPrompt).not.toContain(draft.lightingPreset);
   expect(primary.primaryPhotoPrompt).not.toContain("old studio lighting");
   draft.frames[1].backgroundReference = {};
-  draft.frames[1].startSource = "primary";
+  draft.frames[1].startSource = "derived";
   const board = buildStoryboard(draft, [product]);
   expect(board.frames[1].imagePrompt).toContain(
     "supplied FRAME 2 BACKGROUND photo",
@@ -583,14 +583,16 @@ test("new clip uploads never become the master photo and derived starts remain o
   const approved = selected();
   approved.frames[0].startSource = "derived";
   approved.frames[0].startImageUrl = "data:image/png;base64,AQ==";
-  approved.frames[1].startSource = "primary";
+  approved.frames[1].startSource = "previous_end";
   const board = buildStoryboard(approved, [product]);
   expect(board.frames[0].requiresStartImage).toBe(true);
   expect(board.frames[0].videoStartImageUrl).toBe(
     approved.frames[0].startImageUrl,
   );
   expect(board.frames[1].requiresStartImage).toBe(false);
-  expect(board.frames[1].videoStartImageUrl).toBe(approved.primaryImageUrl);
+  expect(board.frames[1].videoStartImageUrl).toBe(
+    approved.frames[0].startImageUrl,
+  );
   expect(storyboardText(board)).toContain("PROMPT GAMBAR FRAME");
 });
 
@@ -939,7 +941,7 @@ test("legacy master reuse never replaces individual shot briefs in the storyboar
   const draft = selected();
   // Earlier drafts used the master for all video starts, despite distinct visual goals.
   draft.frames.forEach((frame) => {
-    frame.startSource = "primary";
+    frame.startSource = "derived";
   });
   draft.frames[0].visual = "Full outfit, eye-level view.";
   draft.frames[1].visual = "Close-up of the visible cuff and stitching.";
@@ -1019,7 +1021,7 @@ test("a background override affects only its own frame, requires its own still a
   const primary = buildStoryboardPrimary(draft, [product]);
   draft.frames[1].backgroundOverride =
     "Red brick wall; preserve all other scene details.";
-  draft.frames[1].startSource = "primary";
+  draft.frames[1].startSource = "derived";
   draft.frames[1].keyframeMode = "start_end";
   draft.frames[1].endVisual = "Produk tetap diam.";
   const restored = storyboardSchema.parse(JSON.parse(JSON.stringify(draft)));
@@ -1138,7 +1140,7 @@ test("external generation needs no uploads or approvals and optional archives su
 test("explicit master reuse and legacy sources keep only the main product photo in references", () => {
   const draft = selected();
   draft.frames.forEach((frame) => {
-    frame.startSource = "primary";
+    frame.startSource = "derived";
   });
   const photos = [
     { id: "front", image: product.image, label: "Depan" },
@@ -1147,7 +1149,12 @@ test("explicit master reuse and legacy sources keep only the main product photo 
   const board = buildStoryboard(draft, [{ ...product, photos }]);
   expect(
     board.frames.every(
-      (frame) => frame.videoStartImageUrl === draft.primaryImageUrl,
+      (frame) => frame.videoStartImageUrl !== draft.primaryImageUrl,
+    ),
+  ).toBe(true);
+  expect(
+    board.frames.every(
+      (frame) => frame.startSource === "derived",
     ),
   ).toBe(true);
   const refs = storyboardDocumentOptions(board).references;

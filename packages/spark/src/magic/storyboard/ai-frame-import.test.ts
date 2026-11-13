@@ -73,7 +73,7 @@ test("parseAiStoryboardJson parses fenced JSON and normalizes chained case frame
   expect(parsed.frames).toHaveLength(2);
   expect(parsed.frames[0]).toMatchObject({
     title: "Pembuka",
-    startSource: "primary",
+    startSource: "derived",
     keyframeMode: "image_only",
     seconds: 2,
   });
@@ -102,7 +102,7 @@ test("chained previous_end frames reuse the previous frame end image without gen
   draft.primaryImageUrl = sampleProduct.image;
   const frame1 = createStoryboardFrame(0);
   frame1.title = "Sisi Awal";
-  frame1.startSource = "primary";
+  frame1.startSource = "derived";
   frame1.keyframeMode = "start_end";
   frame1.visual = "Front view of the phone case.";
   frame1.endVisual = "Angled side view showing raised bumper.";
@@ -125,4 +125,57 @@ test("chained previous_end frames reuse the previous frame end image without gen
   expect(board.frames[1]!.videoStartImageUrl).toBe(frame1.endImageUrl);
   expect(board.frames[1]!.endImagePrompt).toContain("previous shot's END FRAME");
   expect(storyboardText(board)).toContain("GAMBAR AKHIR dari klip sebelumnya");
+});
+
+test("user AI JSON with legacy startSource primary is normalized to derived and frame 1 requires its own start image", () => {
+  const json = JSON.stringify({
+    primaryVisual: "Vertical 9:16 studio product shot.",
+    continuity: "Maintain identical lighting.",
+    frames: [
+      {
+        title: "Firm Handheld Grip",
+        seconds: 4,
+        keyframeMode: "start_only",
+        startSource: "primary",
+        visual: "Vertical 9:16 close-up of a human hand firmly gripping the outer edges.",
+        motion: "Smooth, subtle handheld micro-movement.",
+      },
+      {
+        title: "Kickstand & Edge Tilt",
+        seconds: 4,
+        keyframeMode: "start_only",
+        startSource: "derived",
+        visual: "Vertical 9:16 medium close-up of the hand holding the lower outer edges.",
+        motion: "Gentle inward camera push-in.",
+      },
+      {
+        title: "Steady Rear Showcase",
+        seconds: 4,
+        keyframeMode: "start_end",
+        startSource: "derived",
+        visual: "Vertical 9:16 three-quarter rear angle.",
+        endVisual: "Vertical 9:16 centered, straight-on rear hero hold.",
+        motion: "Fluid, steady wrist rotation.",
+      },
+    ],
+  });
+
+  const parsed = parseAiStoryboardJson(json);
+  expect(parsed.frames[0].startSource).toBe("derived");
+  expect(parsed.frames[1].startSource).toBe("derived");
+  expect(parsed.frames[2].startSource).toBe("derived");
+
+  const draft = createStoryboard();
+  draft.productIds = [sampleProduct.id];
+  draft.model.sourceType = "external";
+  draft.model.imageUrl = null;
+  draft.primaryImageUrl = sampleProduct.image;
+  draft.frames = parsed.frames;
+
+  const board = buildStoryboard(draft, [sampleProduct]);
+  expect(board.frames[0].startSource).toBe("derived");
+  expect(board.frames[0].requiresStartImage).toBe(true);
+  expect(board.frames[0].videoStartImageUrl).toBeUndefined();
+  expect(board.frames[0].videoStartImageUrl).not.toBe(sampleProduct.image);
+  expect(board.frames[0].imagePrompt).toContain("START FRAME for shot 1");
 });

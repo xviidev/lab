@@ -4,7 +4,10 @@ import type { StoryboardFrame } from "./storyboard";
 const aiFrameSchema = z.object({
   title: z.string().trim().min(1).max(120),
   seconds: z.number().int().min(1).max(20).optional(),
-  startSource: z.enum(["primary", "derived", "previous_end"]).optional(),
+  startSource: z.preprocess(
+    (val) => (val === "primary" ? "derived" : val),
+    z.enum(["derived", "previous_end"]).optional(),
+  ),
   keyframeMode: z.enum(["start_only", "start_end", "image_only"]).optional(),
   visual: z.string().max(2000).optional(),
   endVisual: z.string().max(2000).optional(),
@@ -71,8 +74,8 @@ export const AI_STORYBOARD_JSON_SCHEMA = {
           },
           startSource: {
             type: "string",
-            enum: ["derived", "primary", "previous_end"],
-            description: "Source for the start image: 'derived' (dedicated frame start image), 'primary' (reuses master product shot), or 'previous_end' (continues from prior frame's end pose).",
+            enum: ["derived", "previous_end"],
+            description: "Origin of starting frame: 'derived' creates a standalone custom start image (ALWAYS required for frame 1), 'previous_end' continues directly from prior frame's end pose. The master photo is only an identity reference, NEVER a video keyframe.",
           },
           visual: {
             type: "string",
@@ -123,7 +126,9 @@ export function buildAiStoryboardPrompt({
     "1. Visual Evidence Priority: Carefully inspect all attached reference photos (colors, finishes, textures, seams, buttons, and visible mechanisms). Only depict features, materials, and angles visibly supported by the references. Do NOT hallucinate or invent unseen branding, buttons, or hidden sides.",
     "2. Natural Physics & Human Contact: Strictly enforce real-world physics and gravity. No floating objects, disconnected hands, floating phones, or phantom limbs. Any handheld interaction must firmly grip the outer bumper/edges without blocking core product design.",
     "3. Continuity: Maintain strict consistency in subject appearance, lighting, materials, textures, and clean background across every frame.",
-    "4. Keyframe Dynamics (keyframeMode):",
+    "4. Keyframe Dynamics & Start Source (startSource):",
+    "   - Frame 1 MUST ALWAYS use 'derived' with its own starting image (visual). The master photo (primaryVisual) is ONLY an identity and scene reference, NEVER a video keyframe.",
+    "   - Subsequent frames (Frame 2+) can use 'previous_end' (to smoothly continue from the previous frame's ending pose) or 'derived' (for a new standalone starting image).",
     "   - 'start_only': Video animates fluidly from a single starting frame (visual).",
     "   - 'start_end': Video interpolates between a starting frame (visual) and a planned ending frame (endVisual). Use this for closing frames requiring a steady final hold.",
     "   - 'image_only': Static photograph without motion.",
@@ -161,9 +166,9 @@ export function parseAiStoryboardJson(raw: string): AiStoryboardImportResult {
 
   const frames: StoryboardFrame[] = payload.frames.map((item, index) => {
     const startSource =
-      index === 0 && item.startSource === "previous_end"
-        ? "primary"
-        : (item.startSource ?? (index > 0 ? "previous_end" : "primary"));
+      index === 0
+        ? "derived"
+        : (item.startSource ?? "previous_end");
     const endVisual = item.endVisual?.trim() ?? "";
     const keyframeMode =
       item.keyframeMode ?? (endVisual ? "start_end" : "start_only");
