@@ -101,12 +101,14 @@ export function buildAiStoryboardPrompt({
   templateLabel,
   templateDescription,
   templateGuidance,
+  userInstruction,
 }: {
   ratio?: string;
   productNames?: string[];
   templateLabel?: string;
   templateDescription?: string;
   templateGuidance?: string;
+  userInstruction?: string;
   frameModeEnabled?: boolean;
 } = {}): string {
   const productLine = productNames.length
@@ -116,14 +118,24 @@ export function buildAiStoryboardPrompt({
     ? `Storyboard Template: ${templateLabel}${templateDescription ? ` (${templateDescription})` : ""}.`
     : "Storyboard Template: Custom sequence based on visible features in reference photos.";
 
+  const userInstructionSection = userInstruction?.trim()
+    ? [
+        "",
+        "USER INSTRUCTIONS & DESIRED FRAMES:",
+        userInstruction.trim(),
+        "Prioritize the user's requested sequence, actions, and framing above while strictly adhering to visual evidence and physical causality.",
+      ]
+    : [];
+
   return [
     "Analyze the attached product reference photos and compose a sequential video storyboard plan.",
     productLine,
     templateLine,
     `Video Aspect Ratio: ${ratio}.`,
+    ...userInstructionSection,
     "",
     "CORE INSTRUCTIONS (STRICT CAUSALITY & NARRATIVE CHAINING):",
-    "1. Visual Evidence & Background Discipline: Carefully inspect all attached reference photos (colors, finishes, textures, seams, buttons, and visible mechanisms). Only depict features, materials, and angles visibly supported by the references. Do NOT hallucinate unseen details, and do NOT describe or invent background scenery inside 'visual' or 'endVisual' (the background is strictly locked to the Master Photo).",
+    "1. Visual Evidence & Background Discipline: Carefully inspect all attached reference photos (colors, finishes, textures, seams, buttons, and visible mechanisms). Only depict features, materials, and angles visibly supported by the references. Do NOT hallucinate unseen details, and do NOT describe or invent background scenery inside 'visual' or 'endVisual' (the background is strictly locked to the scene reference).",
     "2. Causal Physical Action & Narrative Progression (The Narrative Chain): Every video clip must have a clear cause-and-effect physical action. NEVER depict a product feature changing state (e.g., kickstand opening, zipper opening, garment turning, box opening) without the motion explicitly describing the exact human hand/finger or mechanical action that causes it. Every frame's motion must logically bridge its starting state ('visual') to its target landing state ('endVisual').",
     "3. Continuity: Maintain strict consistency in subject appearance, lighting, materials, textures, and clean background across every frame.",
     "4. Keyframe Modes & Chaining Dynamics:",

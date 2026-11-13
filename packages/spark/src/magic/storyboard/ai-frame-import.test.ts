@@ -40,6 +40,17 @@ test("buildAiStoryboardPrompt includes ratio, template context, guidance, produc
   expect(prompt.toLowerCase()).not.toContain("gemini");
 });
 
+test("buildAiStoryboardPrompt injects user instructions and desired frame sequence", () => {
+  const prompt = buildAiStoryboardPrompt({
+    ratio: "9:16",
+    productNames: ["Caseflip MagSafe Armor"],
+    userInstruction: "Frame 1 pegang casing, Frame 2 buka kickstand kamera logamnya",
+  });
+  expect(prompt).toContain("USER INSTRUCTIONS & DESIRED FRAMES:");
+  expect(prompt).toContain("Frame 1 pegang casing, Frame 2 buka kickstand kamera logamnya");
+  expect(prompt).toContain("Prioritize the user's requested sequence");
+});
+
 test("parseAiStoryboardJson parses fenced JSON and normalizes chained case frames", () => {
   const raw = [
     "```json",

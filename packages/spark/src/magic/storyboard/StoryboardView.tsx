@@ -206,7 +206,12 @@ export function StoryboardView({
   const [jsonImportOpen, setJsonImportOpen] = useState(false);
   const [jsonImportText, setJsonImportText] = useState("");
   const [jsonImportError, setJsonImportError] = useState("");
+  const [jsonUserInstruction, setJsonUserInstruction] = useMagicState<string>(
+    "ai-frame-user-instruction",
+    "",
+  );
   const jsonInputId = useId();
+  const jsonUserInstructionId = useId();
   const [pendingTemplateId, setPendingTemplateId] = useState<string | null>(
     null,
   );
@@ -1279,9 +1284,21 @@ export function StoryboardView({
         }
       >
         <FieldGroup>
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border p-3">
-            <span className="text-sm text-muted-foreground">
-              1. Unggah foto referensi produk ke AI bersama prompt ini.
+          <Field>
+            <FieldLabel htmlFor={jsonUserInstructionId}>
+              1. Instruksi atau alur frame yang diinginkan (opsional)
+            </FieldLabel>
+            <Textarea
+              id={jsonUserInstructionId}
+              rows={3}
+              value={jsonUserInstruction}
+              placeholder="Contoh: Frame 1 pegang casing, Frame 2 buka kickstand kamera logamnya, Frame 3 letakkan berdiri di atas meja..."
+              onChange={(event) => setJsonUserInstruction(event.target.value)}
+            />
+          </Field>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border p-3 bg-muted/40">
+            <span className="text-xs text-muted-foreground">
+              Salin prompt ini ke AI (ChatGPT, Claude, Gemini, dll.) bersama foto produk.
             </span>
             <Button
               size="sm"
@@ -1294,6 +1311,7 @@ export function StoryboardView({
                     templateLabel: activeTemplate?.label,
                     templateDescription: activeTemplate?.description,
                     templateGuidance: activeTemplate?.aiPromptGuidance,
+                    userInstruction: jsonUserInstruction,
                   }),
                   "ai-storyboard-prompt",
                 )
