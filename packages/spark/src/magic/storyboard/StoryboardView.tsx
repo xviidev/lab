@@ -71,6 +71,7 @@ import {
 } from "./storyboard-engine";
 import { PromptResult } from "./StoryboardPromptResult";
 import { StoryboardFrameImages } from "./StoryboardFrameImages";
+import { StoryboardFrameInterpolationCard } from "./StoryboardFrameInterpolationCard";
 import { StoryboardReferenceRow } from "./StoryboardReferenceRow";
 import { StoryboardFrameRail } from "./StoryboardFrameRail";
 import { StoryboardFrameControls } from "./StoryboardFrameControls";
@@ -1054,6 +1055,15 @@ export function StoryboardView({
                     )}
                   </div>
                 </SparkPanel>
+                {activeResult.keyframeMode === "start_end" && (
+                  <StoryboardFrameInterpolationCard
+                    startImageUrl={activeResult.videoStartImageUrl}
+                    endImageUrl={activeResult.endImageUrl}
+                    frameIndex={activeIndex}
+                    seconds={activeResult.seconds}
+                    onError={setNotice}
+                  />
+                )}
                 <StoryboardFrameImages
                   key={activeResult.id}
                   frame={activeResult}
