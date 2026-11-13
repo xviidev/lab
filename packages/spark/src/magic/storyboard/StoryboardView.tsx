@@ -937,11 +937,11 @@ export function StoryboardView({
               </div>
               <div className="flex items-center justify-between rounded-lg border border-border bg-muted/20 px-3 py-2.5">
                 <div className="flex flex-col pr-3">
-                  <span className="text-sm font-medium">Mode Frame (Interpolasi)</span>
+                  <span className="text-sm font-medium">Mode Frame (Slot Awal & Akhir)</span>
                   <span className="text-xs text-muted-foreground">
                     {frameModeEnabled
-                      ? "Aktif: Video diinterpolasikan antar frame (Start & End Frame)."
-                      : "Nonaktif: Prompt video meminta melihat semua foto lampiran agar tidak halusinasi (tanpa interpolasi)."}
+                      ? "Aktif: Model video mendukung slot gambar awal & akhir (gambar interpolasi gabungan tidak diperlukan)."
+                      : "Nonaktif: Model video hanya menerima 1 gambar acuan — gambar interpolasi gabungan (Start & End) dibuat untuk dilampirkan agar AI tidak halusinasi."}
                   </span>
                 </div>
                 <Switch
@@ -982,11 +982,11 @@ export function StoryboardView({
           <section className="flex min-w-0 flex-col gap-4">
             <div className="flex items-center justify-between rounded-lg border border-border bg-card p-3 shadow-2xs">
               <div className="flex flex-col pr-3">
-                <span className="text-sm font-medium">Mode Frame (Interpolasi)</span>
+                <span className="text-sm font-medium">Mode Frame (Slot Awal & Akhir)</span>
                 <span className="text-xs text-muted-foreground">
                   {frameModeEnabled
-                    ? "Aktif: Video diinterpolasikan antar frame (Start & End Frame)."
-                    : "Nonaktif: Prompt video meminta melihat semua foto lampiran agar tidak halusinasi (tanpa interpolasi)."}
+                    ? "Aktif: Model video mendukung slot gambar awal & akhir (gambar interpolasi gabungan tidak diperlukan)."
+                    : "Nonaktif: Model video hanya menerima 1 gambar acuan — gambar interpolasi gabungan (Start & End) dibuat untuk dilampirkan agar AI tidak halusinasi."}
                 </span>
               </div>
               <Switch
@@ -1286,11 +1286,11 @@ export function StoryboardView({
         <FieldGroup>
           <div className="flex items-center justify-between rounded-md border border-border bg-muted/30 px-3 py-2">
             <div className="flex flex-col pr-3">
-              <span className="text-sm font-medium">Mode Frame Tunggal & Interpolasi</span>
+              <span className="text-sm font-medium">Mode Frame (Slot Awal & Akhir)</span>
               <span className="text-xs text-muted-foreground">
                 {frameModeEnabled
-                  ? "Aktif: AI membaca frame berantai dan acuan interpolasi."
-                  : "Nonaktif: AI mengamati SEMUA foto referensi yang dilampirkan agar tidak berhalusinasi."}
+                  ? "Aktif: Model video mendukung slot gambar awal & akhir (gambar interpolasi gabungan tidak diperlukan)."
+                  : "Nonaktif: Model video hanya menerima 1 gambar acuan (AI melihat lampiran agar tidak halusinasi)."}
               </span>
             </div>
             <Switch

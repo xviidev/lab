@@ -117,7 +117,11 @@ export function StoryboardFrameImages({
   const interpolationKey = `${interpolationStart ?? ""}_${interpolationEnd ?? ""}_${frame.keyframeMode}_${frameModeEnabled}`;
 
   useEffect(() => {
-    if (!frameModeEnabled || !interpolationStart || !interpolationEnd) {
+    // Mode frame aktif = model video sudah mendukung slot start/end frame bawaan,
+    // sehingga lembar komposit interpolasi manual tidak diperlukan.
+    // Mode frame nonaktif = model video hanya menerima 1 gambar acuan,
+    // sehingga lembar komposit (START FRAME & END FRAME) dibuat untuk dilampirkan.
+    if (frameModeEnabled || !interpolationStart || !interpolationEnd) {
       setInterpolationSheet("");
       return;
     }
@@ -246,8 +250,8 @@ export function StoryboardFrameImages({
         </div>
       )}
 
-      {/* Frame Interpolation Result in original ProductReferenceResult UI */}
-      {frameModeEnabled && interpolationSheet && (
+      {/* Frame Interpolation Result in original ProductReferenceResult UI (hanya saat mode frame nonaktif) */}
+      {!frameModeEnabled && interpolationSheet && (
         <div className="flex min-w-0 flex-col gap-2 pt-2 border-t border-border">
           <h4 className="text-sm font-medium">Gambar interpolasi</h4>
           <ProductReferenceResult
