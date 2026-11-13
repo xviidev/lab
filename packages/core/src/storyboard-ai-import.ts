@@ -75,7 +75,7 @@ export const AI_STORYBOARD_JSON_SCHEMA = {
           startSource: {
             type: "string",
             enum: ["derived", "previous_end"],
-            description: "Origin of starting frame: 'derived' creates a standalone custom start image (ALWAYS required for frame 1), 'previous_end' continues directly from prior frame's end pose. The master photo is only an identity reference, NEVER a video keyframe.",
+            description: "Origin of starting frame: 'derived' creates a standalone custom start image (ALWAYS required for frame 1, for chained transitions, and for clean jump-cuts or independent looks). Note: Only use 'previous_end' if the preceding frame used 'start_end' with an explicit end keyframe. The master photo is only an identity reference, NEVER a video keyframe.",
           },
           visual: {
             type: "string",
@@ -131,6 +131,7 @@ export function buildAiStoryboardPrompt({
     "   - 'start_only' (Style Hold): Use when frames represent different looks, outfits, or flat lays with changing styles. Each frame will hold its own look throughout the shot without morphing or transforming.",
     "   - 'start_end': Use when a single shot has its own internal start and end poses independent of other shots.",
     "   - 'image_only': Static photograph without motion.",
+    "   - Note on startSource: Use 'derived' for Frame 1, for chained transitions (chain_to_next), and for clean jump-cuts between independent looks. Only use 'previous_end' if the preceding frame explicitly used 'start_end' (with an explicit target end visual).",
     "5. Language: Write all titles, visual, endVisual, motion, primaryVisual, and continuity descriptions in concise, professional English.",
     "6. Response: Return ONLY valid JSON adhering strictly to the JSON Schema below. Do not wrap with conversational text or markdown explanation outside the JSON.",
     ...(templateGuidance ? ["", "TEMPLATE GUIDANCE & INSTRUCTIONS:", templateGuidance] : []),
