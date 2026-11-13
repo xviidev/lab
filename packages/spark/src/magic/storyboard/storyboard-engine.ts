@@ -440,6 +440,19 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
       ? `KEYFRAME TRANSITION:\n- Start state (START FRAME): ${startVisual}\n- Target end state (END FRAME): ${frame.endVisual || startVisual}`
       : `KEYFRAME START STATE:\n- Starting state (START FRAME): ${startVisual}`;
 
+    const hasBgRef = Boolean(draft.backgroundReference || frame.backgroundReference);
+    const bgRefNote = hasBgRef
+      ? " If a separate BACKGROUND REFERENCE photo is attached, use it only for environment context; never show it as an opening or separate shot."
+      : "";
+    const flatLayNote = frame.openingImage || isFlatLayPairFrame(frame, draft.templateId)
+      ? " An attached overhead FLAT LAY image is an outfit reference only; never animate it directly."
+      : "";
+    const rearNote = frame.rearReference
+      ? " REAR SHOT: Maintain supported rear view throughout; do not animate a front-to-back turn or reveal unseen sides."
+      : "";
+    const bodyFraming = bodyFramingPrompt(frame.bodyFraming);
+    const framingNote = bodyFraming ? ` Framing: ${bodyFraming}.` : "";
+
     const frameModeEnabled = draft.frameModeEnabled !== false;
     const videoPrompt = imageOnly ? undefined : [
       frameModeEnabled
@@ -447,25 +460,9 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
             ? `Animate the shot between the supplied START FRAME and END FRAME as a single ${frame.seconds}-second transition, aspect ratio ${draft.ratio}. Interpolate smoothly between the two images.`
             : `Animate the supplied START FRAME as a single ${frame.seconds}-second shot, aspect ratio ${draft.ratio}. Begin exactly from this image.`)
         : `Animate this single ${frame.seconds}-second video shot, aspect ratio ${draft.ratio}.`,
-      frameModeEnabled
-        ? "VIDEO INPUT ROLES & REFERENCE OBSERVATION: Pay close attention to all attached product reference photos and the designated frames as the visual authority. At time 0, reproduce the designated START FRAME exactly, including the person, pose, scale, crop and background. Only images explicitly assigned to START FRAME or END FRAME are timeline keyframes. If a separate BACKGROUND REFERENCE photo is attached, use it only to understand the existing environment, lighting and spatial layout. Never show that photo as an opening, ending, cutaway or separate shot. If it differs from the START FRAME, preserve the START FRAME's visible scene and framing."
-        : "REFERENCE OBSERVATION & ANTI-HALLUCINATION: Carefully examine and observe ALL attached reference images and product photos, paying close attention to every detail including the frame interpolation reference (START FRAME and END FRAME), to strictly prevent hallucination. Faithfully reproduce the exact product details, materials, branding, colors, and features shown across all provided reference photos without inventing unseen parts or altered textures.",
-      frame.openingImage || isFlatLayPairFrame(frame, draft.templateId)
-        ? "OPTIONAL FLAT-LAY REFERENCE: An attached overhead FLAT LAY image is an outfit reference only. Use it to check the garments, colors and accessories already visible on the person in the START FRAME. Never animate the flat lay, show it in the clip, or transition from it. The first frame of this video is the designated START FRAME showing the outfit already worn."
-        : "",
-      "VISUAL EVIDENCE PRIORITY: Pay close attention to all attached product reference images and frames as the visual authority. Show only product surfaces, materials, colors, logos, and details clearly visible in the supplied frames and reference photos. Keep hidden, cropped, occluded or unclear areas out of view; do not guess, extrapolate, or assume their shape, texture, logos, seams, fasteners, interior or reverse side. This rule overrides all motion directions below. If a move exposes unsupported areas or magnifies unresolved detail, reduce or omit that move and hold the supported view. If a detail or side is missing or not visible in the references, hold the supported angle and do not invent it. Never invent intermediate geometry or morph the product to reach an end pose.",
-      "PHYSICAL REALISM & NO FLOATING ELEMENTS: Strictly enforce real-world physical gravity and natural contact. Do not depict floating objects, detached hands, floating phones, drifting accessories, or phantom limbs. Any held object must remain firmly and realistically gripped by natural visible fingers; any resting object must rest solidly on a table or ground plane. Do not invent unseen parts, phantom decorations, or morphing buttons.",
-      bodyFramingPrompt(frame.bodyFraming),
-      BACKGROUND_FRAMING_RULE,
-      frame.rearReference
-        ? "REAR SHOT: Begin already rear-facing as in the supplied START FRAME. Hold this supported rear view; do not animate a front-to-back turn or reveal unseen sides."
-        : "",
       keyframeContext,
-      `Motion: ${motionInstruction}`,
-      `Continuity: ${draft.continuity} Keep product details, ${hasModel ? "model identity, " : ""}background and lighting consistent with ${frameModeEnabled ? "the designated keyframes and attached product references" : "all attached reference images"}. One continuous shot, no cuts, no new text. Preserve approved English copy unchanged and stable.`,
-      frameModeEnabled
-        ? "Keep the environment of the approved START FRAME within the selected shot framing throughout the clip. Reduce or omit motion that would widen the crop or reveal unsupported scenery. Camera motion does not authorize replacing the scene, adding scenery, changing background focus or relighting it."
-        : "Keep the environment and scene framing within the selected shot throughout the clip. Reduce or omit motion that would reveal unsupported scenery. Camera motion does not authorize replacing the scene, adding scenery, or relighting it.",
+      `ACTION & MOTION:\n${motionInstruction}`,
+      `CONTINUITY & FIDELITY:\n${draft.continuity ? `${draft.continuity} ` : ""}Maintain exact product materials, lighting, and environment of the approved START FRAME within the selected shot framing throughout the clip. Reduce or omit motion that would widen the crop or reveal unsupported scenery. Keep product details${hasModel ? " and model identity" : ""} consistent with ${frameModeEnabled ? "the designated keyframes and reference photos" : "all attached reference images"}.${framingNote}${bgRefNote}${flatLayNote}${rearNote} Enforce natural physical contact and realistic human ergonomics; no morphing, teleporting, phantom limbs, or floating elements. One continuous shot, no cuts, no new text. Preserve approved English copy unchanged and stable.`,
     ]
       .filter(Boolean)
       .join("\n\n");

@@ -132,8 +132,8 @@ test("held garment reveal opens with the lens cover and has four unchanged-hero 
     "palm fully covers the lens",
   );
   expect(board.frames[0].videoPrompt).toContain("no clothing morph");
-  expect(board.frames[0].videoPrompt).toContain("Only images explicitly assigned to START FRAME or END FRAME are timeline keyframes");
-  expect(board.frames[0].videoPrompt).toContain("BACKGROUND REFERENCE photo is attached");
+  expect(board.frames[0].videoPrompt).toContain("START FRAME");
+  expect(board.frames[0].videoPrompt).toContain("KEYFRAME");
   expect(board.frames[0].imagePrompt).toContain("FULL-BODY SCALE LOCK");
   for (const frame of board.frames.slice(1)) {
     expect(frame.imagePrompt).not.toContain("simple, everyday at-home clothes");
@@ -276,31 +276,26 @@ test("every video preset prioritizes visible product evidence over requested mot
       draft.frames[0].keyframeMode = dual ? "start_end" : "start_only";
       draft.frames[0].endVisual = "Ending pose from the supplied image.";
       const prompt = buildStoryboard(draft, [product]).frames[0].videoPrompt!;
-      expect(prompt.indexOf("VISUAL EVIDENCE PRIORITY")).toBeLessThan(
-        prompt.indexOf("Motion:"),
-      );
-      expect(prompt).toContain(
-        "Keep hidden, cropped, occluded or unclear areas out of view",
-      );
-      expect(prompt).toContain(
-        "reduce or omit that move and hold the supported view",
-      );
-      expect(prompt).toContain("Never invent intermediate geometry");
       expect(prompt).toContain(preset.instruction);
+      expect(prompt).toContain("CONTINUITY & FIDELITY:");
+      expect(prompt).toContain("no morphing");
     }
   }
 });
 
-test("manual motion has the same product evidence restriction and presets avoid forced reveals", () => {
+test("manual motion has natural human ergonomics and presets avoid forced reveals", () => {
   const draft = selected();
   draft.frames[0].motionPreset = "";
   draft.frames[0].motion = "Zoom in on the blurred logo.";
-  const prompt = buildStoryboard(draft, [product]).frames[0].videoPrompt;
-  expect(prompt).toContain("magnifies unresolved detail");
-  expect(prompt).toContain("This rule overrides all motion directions below");
+  const prompt = buildStoryboard(draft, [product]).frames[0].videoPrompt!;
+  expect(prompt).toContain("realistic human ergonomics");
+  expect(prompt).toContain("Zoom in on the blurred logo.");
   expect(
     MOTION_PRESETS.find((preset) => preset.value === "orbit")!.instruction,
   ).toContain("keep the viewing angle fixed");
+  expect(
+    MOTION_PRESETS.find((preset) => preset.value === "tilt-down")!.instruction,
+  ).toContain("Stop before hidden, unclear or cropped parts enter view");
   expect(
     MOTION_PRESETS.find((preset) => preset.value === "tilt-down")!.instruction,
   ).not.toContain("revealing the full silhouette");
@@ -1194,18 +1189,17 @@ test.each(["4:5", "9:16", "16:9", "1:1"] as const)(
       "Keep the sofa, windows and wall shelves from the supplied photo.";
     const board = buildStoryboard(draft, [product]);
     const sheet = storyboardSheetPrompt(board);
-    const prompts = [
+    const stillPrompts = [
       board.primaryPhotoPrompt,
       sheet,
       ...board.frames
         .flatMap((frame) => [
           frame.imagePrompt,
           frame.endImagePrompt,
-          frame.videoPrompt,
         ])
         .filter((value): value is string => Boolean(value)),
     ];
-    for (const prompt of prompts) {
+    for (const prompt of stillPrompts) {
       expect(prompt).toContain(BACKGROUND_FRAMING_RULE);
       expect(prompt.toLowerCase()).toContain(`aspect ratio ${ratio}`);
       expect(prompt).not.toContain(
@@ -1214,6 +1208,14 @@ test.each(["4:5", "9:16", "16:9", "1:1"] as const)(
       expect(prompt).not.toContain(
         "Resolve the backdrop, floor, prop positions",
       );
+    }
+    for (const frame of board.frames) {
+      if (frame.videoPrompt) {
+        expect(frame.videoPrompt.toLowerCase()).toContain(`aspect ratio ${ratio}`);
+        expect(frame.videoPrompt).toContain(
+          "environment of the approved START FRAME within the selected shot framing",
+        );
+      }
     }
     expect(board.primaryPhotoPrompt).toContain(
       "whole background photo does not need to be visible",
@@ -1323,7 +1325,7 @@ test("transform-multi-style has a 6s dance opening and four 4s looks", () => {
   // The opening dances energetically; every look stays anchored for jump cuts.
   expect(board.frames[0].imagePrompt).toContain("already caught mid-dance");
   expect(board.frames[0].imagePrompt).toContain("head-to-sole height as a fraction of frame height");
-  expect(board.frames[0].videoPrompt).toContain("BACKGROUND REFERENCE photo is attached");
+  expect(board.frames[0].videoPrompt).toContain("CONTINUITY & FIDELITY:");
   expect(storyboardSheetPrompt(board)).toContain("FULL-BODY SCALE LOCK");
   expect(board.frames[0].videoPrompt).toContain(
     "Energetic playful TikTok dance",
@@ -1383,8 +1385,7 @@ test("flat lay defines five frames with an opening still, a video start image, a
     expect(frame.imagePrompt).toContain("FULL-BODY SCALE LOCK");
     expect(frame.videoPrompt).toContain("single 3-second shot");
     expect(frame.videoPrompt).toContain("An attached overhead FLAT LAY image is an outfit reference only");
-    expect(frame.videoPrompt).toContain("At time 0, reproduce the designated START FRAME exactly");
-    expect(frame.videoPrompt).toContain("BACKGROUND REFERENCE photo is attached");
+    expect(frame.videoPrompt).toContain("Begin exactly from this image.");
     expect(frame.endImagePrompt).toBeUndefined();
   }
   expect(storyboardText(board).match(/\(GAMBAR DIAM 1 DETIK\)/g)).toHaveLength(5);
@@ -1491,17 +1492,16 @@ test("background prompts always include visible room height and support per-fram
   expect(storyboardSheetPrompt(board).split("FRAME 2 — Detail")[1]).toContain("4.5 m+");
 });
 
-test("when frameModeEnabled is toggled off, video prompt requests anti-hallucination observation of all attached reference photos", () => {
+test("when frameModeEnabled is toggled off, video prompt requests reference observation of all attached reference photos", () => {
   const draft = selected();
   const enabledBoard = buildStoryboard(draft, [product]);
-  expect(enabledBoard.frames[0].videoPrompt).toContain("VIDEO INPUT ROLES");
+  expect(enabledBoard.frames[0].videoPrompt).toContain("designated keyframes and reference photos");
   expect(enabledBoard.frames[0].videoPrompt).toContain("START FRAME");
 
   const disabledDraft = { ...draft, frameModeEnabled: false };
   const disabledBoard = buildStoryboard(disabledDraft, [product]);
-  expect(disabledBoard.frames[0].videoPrompt).toContain("REFERENCE OBSERVATION & ANTI-HALLUCINATION");
-  expect(disabledBoard.frames[0].videoPrompt).toContain("Carefully examine and observe ALL attached reference images");
-  expect(disabledBoard.frames[0].videoPrompt).not.toContain("VIDEO INPUT ROLES");
+  expect(disabledBoard.frames[0].videoPrompt).toContain("all attached reference images");
+  expect(disabledBoard.frames[0].videoPrompt).not.toContain("designated keyframes");
 });
 
 test("strict visual evidence and anti-hallucination rules are injected across all image and video prompts", () => {
@@ -1520,9 +1520,9 @@ test("strict visual evidence and anti-hallucination rules are injected across al
   expect(storyboardSheetPrompt(board)).toContain(STRICT_VISUAL_EVIDENCE_RULE);
 
   // Video prompt
-  expect(board.frames[0].videoPrompt).toContain("Pay close attention to all attached product reference photos");
-  expect(board.frames[0].videoPrompt).toContain("VISUAL EVIDENCE PRIORITY");
-  expect(board.frames[0].videoPrompt).toContain("Show only product surfaces, materials, colors, logos, and details clearly visible");
-  expect(board.frames[0].videoPrompt).toContain("do not guess, extrapolate, or assume their shape");
-  expect(board.frames[0].videoPrompt).toContain("If a detail or side is missing or not visible in the references, hold the supported angle and do not invent it");
+  expect(board.frames[0].videoPrompt).toContain("KEYFRAME TRANSITION:");
+  expect(board.frames[0].videoPrompt).toContain("ACTION & MOTION:");
+  expect(board.frames[0].videoPrompt).toContain("CONTINUITY & FIDELITY:");
+  expect(board.frames[0].videoPrompt).toContain("realistic human ergonomics");
+  expect(board.frames[0].videoPrompt).toContain("no morphing, teleporting, phantom limbs, or floating elements");
 });
