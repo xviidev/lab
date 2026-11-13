@@ -121,7 +121,7 @@ function framePrompts(
     {
       kind: "start",
       title: frame.keyframeMode === "image_only" ? "Prompt gambar" : "Prompt gambar awal",
-      text: frame.requiresStartImage ? frame.imagePrompt : undefined,
+      text: frame.imagePrompt,
     },
     { kind: "end", title: "Prompt gambar akhir", text: frame.endImagePrompt },
     { kind: "video", title: "Prompt video", text: frame.videoPrompt },

@@ -101,7 +101,7 @@ export function buildAiStoryboardPrompt({
     '   - "start_end": Video diinterpolasikan dari gambar awal (visual) ke gambar akhir (endVisual). Gunakan mode ini HANYA untuk frame terakhir (penutup video) agar menghasilkan pose penutup yang stabil dan terencana.',
     '   - "image_only": Gambar diam pembuka tanpa gerakan (hanya visual).',
     "4. Aturan Sumber Gambar Awal (startSource):",
-    '   - Frame 1: Gunakan "startSource": "primary" (menggunakan foto referensi utama produk).',
+    '   - Frame 1: Gunakan "startSource": "derived" (atau "primary" jika persis foto utama).',
     '   - Frame berikutnya: Gunakan "startSource": "previous_end" agar pose akhir frame sebelumnya otomatis menjadi pose awal frame ini.',
     "5. Fisika Realistis & Dilarang Halusinasi:",
     "   - TIDAK BOLEH ADA OBJEK/TANGAN MELAYANG (no floating components, no detached hands).",

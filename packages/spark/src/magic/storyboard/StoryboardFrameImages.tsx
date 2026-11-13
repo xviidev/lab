@@ -211,17 +211,15 @@ export function StoryboardFrameImages({
               )}
             />
           )}
-          {frame.requiresStartImage && (
-            <StoryboardImageUpload
-              label={
-                frame.startImageUrl ? "Ganti gambar awal" : "Unggah gambar awal"
-              }
-              onError={onError}
-              onImage={(startImageUrl) =>
-                onChange({ startImageUrl, imageApprovalSignature: undefined })
-              }
-            />
-          )}
+          <StoryboardImageUpload
+            label={
+              frame.startImageUrl ? "Ganti gambar awal" : "Unggah gambar awal"
+            }
+            onError={onError}
+            onImage={(startImageUrl) =>
+              onChange({ startImageUrl, imageApprovalSignature: undefined })
+            }
+          />
         </div>
       )}
 
