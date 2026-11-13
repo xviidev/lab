@@ -276,7 +276,7 @@ const PRODUCT_TEMPLATES: StoryboardTemplate[] = [
     label: storyboardCatalog["phone-case"].templateTitle,
     description: "Pegang → Gerak ringan → Tampak akhir",
     aiPromptGuidance:
-      "Focus on the phone case held in hand: identify features truly visible in the reference photos (e.g., camera cutout/bezel, side bumper, buttons, MagSafe ring, kickstand, textures/branding). Create a realistic video motion flow: Frame 1 and 2 focus on fluid natural motion from the starting image (keyframeMode: 'start_only'). ONLY the final closing frame uses keyframeMode: 'start_end' with an endVisual for a steady final front-facing hold. Enforce a firm hand grip on the outer edges with zero floating parts.",
+      "Focus on the phone case held naturally in hand: identify features truly visible in the reference photos (e.g., camera cutout/bezel, side bumper, buttons, MagSafe ring, kickstand, textures/branding). Compose concise, high-signal descriptions. Frame 1 and 2 focus on fluid natural motion from the starting image (keyframeMode: 'start_only'). ONLY the final closing frame uses keyframeMode: 'start_end' with an endVisual for a steady final hold. Adapt naturally to the interaction: if showing a kickstand or movable part, ensure natural action (e.g. thumb gently lifting it or showing it already deployed); never have parts open or morph by themselves. Maintain clean natural grip on the outer edges.",
     defaults: {
       ratio: "9:16",
       backgroundPresetId: "meja-case",

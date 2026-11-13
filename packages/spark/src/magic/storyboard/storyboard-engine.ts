@@ -161,6 +161,7 @@ export function buildStoryboardPrimary(
   );
   const primaryPhotoPrompt = [
     `Create ONE standalone photorealistic MASTER PHOTO. Aspect ratio ${draft.ratio}. No grid, storyboard panels or watermark.`,
+    `MASTER PHOTO COMPOSITION: ${primaryShot.visual}`,
     BACKGROUND_FRAMING_RULE,
     identity,
     STRICT_VISUAL_EVIDENCE_RULE,
@@ -181,7 +182,6 @@ export function buildStoryboardPrimary(
     facts,
     `Shared setting: ${sharedSetting}\nContinuity: ${draft.continuity}`,
     primaryDirection,
-    `MASTER PHOTO COMPOSITION: ${primaryShot.visual}`,
     primaryShot.focusProductId
       ? `Focus primarily on PRODUCT ${draft.productIds.indexOf(primaryShot.focusProductId) + 1}.`
       : "",
@@ -397,6 +397,7 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
       throw new Error(`Adegan ${frame.title}: isi komposisi gambar awal.`);
     const imagePrompt = [
       `Create ONE standalone photorealistic START FRAME for shot ${index + 1}. Aspect ratio ${draft.ratio}. ${imageRestrictions}`,
+      `CHANGE FROM MASTER PHOTO — ${frame.title}: ${startVisual}`,
       scaleInstruction
         ? "PRIMARY SCENE REFERENCE: Use the separate MASTER PHOTO for subject identity and the visible environment. Follow the full-body scale lock for the crop. The model/product reference document does not contain the MASTER PHOTO."
         : anchorInstruction,
@@ -408,7 +409,6 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
       scaleInstruction,
       templateWardrobePrompt,
       frame.openingImage?.referenceInstruction ? `OPENING IMAGE REFERENCE: ${frame.openingImage.referenceInstruction}` : "",
-      `CHANGE FROM MASTER PHOTO — ${frame.title}: ${startVisual}`,
       visualDirection,
       ...(focusDirective ? [focusDirective] : []),
     ]
@@ -418,6 +418,7 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
     const endImagePrompt = isDual
       ? [
           `Create ONE standalone photorealistic image for the END FRAME of shot ${index + 1} of ${draft.frames.length}. Aspect ratio ${draft.ratio}. ${imageRestrictions}`,
+          `ACTION / END POSE — ${frame.title}: ${frame.endVisual || startVisual}`,
           anchorInstruction,
           BACKGROUND_FRAMING_RULE,
           STRICT_VISUAL_EVIDENCE_RULE,
@@ -428,13 +429,16 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
           startSource === "previous_end"
             ? "Also supply the previous shot's END FRAME as this shot's START FRAME to guide the continuous transition from it; it does not replace the PRIMARY SCENE REFERENCE."
             : "Also supply this shot's START FRAME to guide the pose transition; it does not replace the PRIMARY SCENE REFERENCE.",
-          `ACTION / END POSE — ${frame.title}: ${frame.endVisual || startVisual}`,
           visualDirection,
           ...(focusDirective ? [focusDirective] : []),
         ]
           .filter(Boolean)
           .join("\n\n")
       : undefined;
+
+    const keyframeContext = isDual
+      ? `KEYFRAME TRANSITION:\n- Start state (START FRAME): ${startVisual}\n- Target end state (END FRAME): ${frame.endVisual || startVisual}`
+      : `KEYFRAME START STATE:\n- Starting state (START FRAME): ${startVisual}`;
 
     const frameModeEnabled = draft.frameModeEnabled !== false;
     const videoPrompt = imageOnly ? undefined : [
@@ -456,6 +460,7 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
       frame.rearReference
         ? "REAR SHOT: Begin already rear-facing as in the supplied START FRAME. Hold this supported rear view; do not animate a front-to-back turn or reveal unseen sides."
         : "",
+      keyframeContext,
       `Motion: ${motionInstruction}`,
       `Continuity: ${draft.continuity} Keep product details, ${hasModel ? "model identity, " : ""}background and lighting consistent with ${frameModeEnabled ? "the designated keyframes and attached product references" : "all attached reference images"}. One continuous shot, no cuts, no new text. Preserve approved English copy unchanged and stable.`,
       frameModeEnabled

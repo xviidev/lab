@@ -79,7 +79,7 @@ export const AI_STORYBOARD_JSON_SCHEMA = {
           },
           visual: {
             type: "string",
-            description: "Detailed starting visual composition for this frame based on visible reference features.",
+            description: "Concise, high-signal visual composition for this frame based on visible reference features (subject, natural grip, visible details, lighting).",
           },
           endVisual: {
             type: "string",
@@ -87,7 +87,7 @@ export const AI_STORYBOARD_JSON_SCHEMA = {
           },
           motion: {
             type: "string",
-            description: "Physical camera and subject movement instruction throughout the duration.",
+            description: "Physical camera and subject movement instruction. Be concise, direct, and describe realistic, high-signal actions bridging the start and end poses naturally without boilerplate.",
           },
         },
       },
@@ -124,7 +124,7 @@ export function buildAiStoryboardPrompt({
     "",
     "CORE INSTRUCTIONS (STRICT ANTI-HALLUCINATION & PHYSICAL REALISM):",
     "1. Visual Evidence Priority: Carefully inspect all attached reference photos (colors, finishes, textures, seams, buttons, and visible mechanisms). Only depict features, materials, and angles visibly supported by the references. Do NOT hallucinate or invent unseen branding, buttons, or hidden sides.",
-    "2. Natural Physics & Human Contact: Strictly enforce real-world physics and gravity. No floating objects, disconnected hands, floating phones, or phantom limbs. Any handheld interaction must firmly grip the outer bumper/edges without blocking core product design.",
+    "2. Natural Physics, High Signal & Real Actions: Enforce real-world physics and natural ergonomics without forcing artificial constraints. Adapt naturally: if an action involves 1 hand, describe natural one-handed finger movements (e.g., thumb lifts a kickstand, wrist rotates); if it naturally requires 2 hands, describe the second hand assisting. If any movable part (kickstand, flap, lid, zipper) moves, the 'motion' MUST describe the specific natural hand/finger action operating it; never let mechanical components deploy or morph by themselves.",
     "3. Continuity: Maintain strict consistency in subject appearance, lighting, materials, textures, and clean background across every frame.",
     "4. Keyframe Dynamics & Start Source (startSource):",
     "   - Frame 1 MUST ALWAYS use 'derived' with its own starting image (visual). The master photo (primaryVisual) is ONLY an identity and scene reference, NEVER a video keyframe.",
