@@ -109,11 +109,10 @@ export function frameDirectionPrompt(
       direction.lighting &&
       `Per-frame lighting override: ${direction.lighting}. Preserve true product colors and consistent light direction unless this shot explicitly changes the setup.`,
     isSheetPanel ? "" : productInstructions,
-    !sharedScene &&
-      !templateWardrobePrompt &&
-      "Continuity lock: preserve product SKU, color, pattern, material, quantity, body identity, hand anatomy and environmental geometry across the start image, end image and animated clip. Style changes apply only where explicitly requested for this shot.",
     `Avoid: distorted anatomy, duplicated products, altered logos, melted textures, redesigned clothes, invented accessories, unintended crop${sharedScene ? "" : ", conflicting light directions"}${direction.negative.trim() ? `; ${direction.negative}` : ""}.`,
-    isSheetPanel ? "" : ENGLISH_IMAGE_TEXT_RULES,
+    isSheetPanel || direction.textMode !== "english"
+      ? ""
+      : ENGLISH_IMAGE_TEXT_RULES,
     text,
   ]
     .filter(Boolean)

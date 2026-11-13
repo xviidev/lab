@@ -69,7 +69,7 @@ function frameBackgroundPrompt(
         : "Inherit its background focus. Do not blur it.";
   return override?.trim()
     ? `EXPLICIT BACKGROUND OVERRIDE — THIS FRAME ONLY: ${override.trim()}\nApply only this specified background change. Preserve all other scene details from the MASTER PHOTO. This override does not apply to other frames.\n${roomHeightPrompt(roomHeight, "frame")}`
-    : `BACKGROUND LOCK — THIS FRAME: Retain the MASTER PHOTO's environment only where it falls within this shot's selected crop. Preserve the visible region's surfaces, object placement, colors, light direction and shadows. ${focus} Keep off-frame objects out of view; their presence in the master is not a requirement to show them in this shot. Do not replace, rearrange, relight or redesign the retained region. Do not use backgrounds from model/product reference photos. Shot titles, composition briefs, styles and motion presets do not authorize changing the scene. Only a dedicated EXPLICIT BACKGROUND OVERRIDE for this frame may replace it.\n${roomHeightPrompt(roomHeight, "frame-lock")}`;
+    : `BACKGROUND LOCK — THIS FRAME: Retain the MASTER PHOTO's environment only where it falls within this shot's selected crop. Preserve visible surfaces, object placement, colors, and shadows. ${focus} Keep off-frame objects out of view; do not replace or redesign the retained region.\n${roomHeightPrompt(roomHeight, "frame-lock")}`;
 }
 
 export function editedStoryboardPrompt(
@@ -527,7 +527,7 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
       imagePrompt: editedStoryboardPrompt(
         draft.promptEdits,
         `start-${frame.id}`,
-        `${imagePrompt}\n\nUse panel FRAME ${index + 1} in the supplied STORYBOARD SHEET for ${isFlatLayPairFrame(frame, draft.templateId) ? "subject framing, pose and outfit styling" : "subject framing and pose only"}. Recreate only that panel as a full-resolution image, without its number or borders. If its environment differs from the MASTER PHOTO, restore only the corresponding in-frame background region unless this frame has an EXPLICIT BACKGROUND OVERRIDE; do not restore the master's wider field of view. Product/model references establish subject details only, never the background. Do not enlarge a low-resolution panel.`,
+        `${imagePrompt}\n\nUse panel FRAME ${index + 1} in the supplied STORYBOARD SHEET for ${isFlatLayPairFrame(frame, draft.templateId) ? "subject framing, pose and outfit styling" : "subject framing and pose only"}. Recreate only that panel as a full-resolution image, without borders or labels. If its environment differs from the MASTER PHOTO, restore only the corresponding in-frame background region unless this frame has an EXPLICIT BACKGROUND OVERRIDE; do not restore the master's wider field of view.`,
       ),
       endImagePrompt: endImagePrompt
         ? editedStoryboardPrompt(
