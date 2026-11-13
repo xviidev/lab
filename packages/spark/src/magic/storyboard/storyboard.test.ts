@@ -16,6 +16,7 @@ import {
   storyboardText,
   storyboardDocumentOptions,
   storyboardSheetPrompt,
+  STRICT_VISUAL_EVIDENCE_RULE,
 } from "./storyboard-engine";
 import { MODEL_PRESETS, currentModel } from "../model-presets";
 import { MOTION_PRESETS } from "./motion-presets";
@@ -1494,4 +1495,27 @@ test("when frameModeEnabled is toggled off, video prompt requests anti-hallucina
   expect(disabledBoard.frames[0].videoPrompt).toContain("REFERENCE OBSERVATION & ANTI-HALLUCINATION");
   expect(disabledBoard.frames[0].videoPrompt).toContain("Carefully examine and observe ALL attached reference images");
   expect(disabledBoard.frames[0].videoPrompt).not.toContain("VIDEO INPUT ROLES");
+});
+
+test("strict visual evidence and anti-hallucination rules are injected across all image and video prompts", () => {
+  const draft = selected();
+  draft.frames[0].keyframeMode = "start_end";
+  draft.frames[0].endVisual = "Closing hold facing camera.";
+  const board = buildStoryboard(draft, [product]);
+
+  // Image prompts
+  expect(board.primaryPhotoPrompt).toContain(STRICT_VISUAL_EVIDENCE_RULE);
+  expect(board.primaryPhotoPrompt).toContain("STRICT VISUAL EVIDENCE & ZERO GUESSWORK");
+  expect(board.primaryPhotoPrompt).toContain("Depict ONLY product features, colors, materials, seams, and details");
+  expect(board.primaryPhotoPrompt).toContain("Do NOT extrapolate, guess, or assume unseen product geometry");
+  expect(board.frames[0].imagePrompt).toContain(STRICT_VISUAL_EVIDENCE_RULE);
+  expect(board.frames[0].endImagePrompt).toContain(STRICT_VISUAL_EVIDENCE_RULE);
+  expect(storyboardSheetPrompt(board)).toContain(STRICT_VISUAL_EVIDENCE_RULE);
+
+  // Video prompt
+  expect(board.frames[0].videoPrompt).toContain("Pay close attention to all attached product reference photos");
+  expect(board.frames[0].videoPrompt).toContain("VISUAL EVIDENCE PRIORITY");
+  expect(board.frames[0].videoPrompt).toContain("Show only product surfaces, materials, colors, logos, and details clearly visible");
+  expect(board.frames[0].videoPrompt).toContain("do not guess, extrapolate, or assume their shape");
+  expect(board.frames[0].videoPrompt).toContain("If a detail or side is missing or not visible in the references, hold the supported angle and do not invent it");
 });
