@@ -935,21 +935,6 @@ export function StoryboardView({
                   Susun dari JSON AI
                 </Button>
               </div>
-              <div className="flex items-center justify-between rounded-lg border border-border bg-muted/20 px-3 py-2.5">
-                <div className="flex flex-col pr-3">
-                  <span className="text-sm font-medium">Mode Frame (Slot Awal & Akhir)</span>
-                  <span className="text-xs text-muted-foreground">
-                    {frameModeEnabled
-                      ? "Aktif: Model video mendukung slot gambar awal & akhir (gambar interpolasi gabungan tidak diperlukan)."
-                      : "Nonaktif: Model video hanya menerima 1 gambar acuan — gambar interpolasi gabungan (Start & End) dibuat untuk dilampirkan agar AI tidak halusinasi."}
-                  </span>
-                </div>
-                <Switch
-                  checked={frameModeEnabled}
-                  onCheckedChange={(checked) => patch({ frameModeEnabled: checked })}
-                  aria-label="Toggle Mode Frame"
-                />
-              </div>
             </SparkPanel>
             <StoryboardFrameControls
               backgroundPhotos={backgroundPhotos}
@@ -1284,26 +1269,9 @@ export function StoryboardView({
         }
       >
         <FieldGroup>
-          <div className="flex items-center justify-between rounded-md border border-border bg-muted/30 px-3 py-2">
-            <div className="flex flex-col pr-3">
-              <span className="text-sm font-medium">Mode Frame (Slot Awal & Akhir)</span>
-              <span className="text-xs text-muted-foreground">
-                {frameModeEnabled
-                  ? "Aktif: Model video mendukung slot gambar awal & akhir (gambar interpolasi gabungan tidak diperlukan)."
-                  : "Nonaktif: Model video hanya menerima 1 gambar acuan (AI melihat lampiran agar tidak halusinasi)."}
-              </span>
-            </div>
-            <Switch
-              checked={frameModeEnabled}
-              onCheckedChange={(checked) => patch({ frameModeEnabled: checked })}
-              aria-label="Toggle mode frame"
-            />
-          </div>
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border p-3">
             <span className="text-sm text-muted-foreground">
-              {frameModeEnabled
-                ? "1. Unggah foto referensi produk ke AI bersama prompt mode frame ini."
-                : "1. Unggah SEMUA foto referensi produk ke AI bersama prompt ini."}
+              1. Unggah foto referensi produk ke AI bersama prompt ini.
             </span>
             <Button
               size="sm"
@@ -1316,7 +1284,6 @@ export function StoryboardView({
                     templateLabel: activeTemplate?.label,
                     templateDescription: activeTemplate?.description,
                     templateGuidance: activeTemplate?.aiPromptGuidance,
-                    frameModeEnabled,
                   }),
                   "ai-storyboard-prompt",
                 )
