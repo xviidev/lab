@@ -47,9 +47,9 @@ export const sparkTools = [
     path: "/spark/interpolasi-frame",
     slug: "interpolasi-frame",
     name: "Interpolasi Frame",
-    description: "Unggah gambar frame awal & akhir untuk panduan transisi video.",
+    description: "Unggah gambar frame awal & akhir menjadi gambar bahan penjelas.",
     icon: Clapperboard,
-    detail: "Bahan Frame · Prompt Transisi",
+    detail: "Bahan Frame Awal & Akhir",
     steps: 2,
   },
 ] as const;

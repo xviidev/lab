@@ -1,12 +1,8 @@
 import { useMagicState } from "../../magic-state";
 import { WorkflowFooter, WorkflowSteps, type WorkflowStep } from "../../workflow";
-import {
-  buildFrameInterpolationVideoPrompt,
-  type FrameInterpolationRatio,
-} from "@evetry/core/frame-interpolation";
 import { Button } from "@evetry/ui/components/ui/button";
 import { Badge } from "@evetry/ui/components/ui/badge";
-import { SparkPanel, SparkTextField, SparkUpload } from "@evetry/ui/mobile";
+import { SparkPanel, SparkUpload } from "@evetry/ui/mobile";
 import {
   Check,
   Copy,
@@ -14,17 +10,11 @@ import {
   Image as ImageIcon,
   Trash2,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const STEPS: WorkflowStep[] = [
-  { label: "Bahan Frame", description: "Frame awal & akhir" },
-  { label: "Hasil & Prompt", description: "Panduan interpolasi" },
-];
-
-const RATIO_OPTIONS: Array<{ id: FrameInterpolationRatio; label: string }> = [
-  { id: "9:16", label: "9:16 (Vertikal)" },
-  { id: "16:9", label: "16:9 (Horizontal)" },
-  { id: "1:1", label: "1:1 (Persegi)" },
+  { label: "Bahan Frame", description: "Pilih frame awal & akhir" },
+  { label: "Gambar Komposit", description: "Gambar penjelas frame" },
 ];
 
 function fileToDataUrl(file: File): Promise<string> {
@@ -33,6 +23,95 @@ function fileToDataUrl(file: File): Promise<string> {
     reader.onload = () => resolve(reader.result as string);
     reader.onerror = () => reject(new Error("Gagal membaca file gambar."));
     reader.readAsDataURL(file);
+  });
+}
+
+async function renderCompositeBlob(
+  startSrc: string,
+  endSrc: string,
+): Promise<{ blob: Blob; dataUrl: string }> {
+  const img1 = new Image();
+  const img2 = new Image();
+  img1.crossOrigin = "anonymous";
+  img2.crossOrigin = "anonymous";
+
+  await Promise.all([
+    new Promise<void>((res, rej) => {
+      img1.onload = () => res();
+      img1.onerror = () => rej(new Error("Gagal memuat frame awal."));
+      img1.src = startSrc;
+    }),
+    new Promise<void>((res, rej) => {
+      img2.onload = () => res();
+      img2.onerror = () => rej(new Error("Gagal memuat frame akhir."));
+      img2.src = endSrc;
+    }),
+  ]);
+
+  const targetHeight = 1200;
+  const aspect1 = img1.width / img1.height;
+  const aspect2 = img2.width / img2.height;
+  const w1 = Math.round(targetHeight * aspect1);
+  const w2 = Math.round(targetHeight * aspect2);
+  const gap = 32;
+  const headerHeight = 90;
+  const paddingBottom = 24;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = w1 + w2 + gap + 48;
+  canvas.height = targetHeight + headerHeight + paddingBottom;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Gagal inisialisasi canvas.");
+
+  // Dark studio backdrop
+  ctx.fillStyle = "#090d16";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const startX = 24;
+  const endX = startX + w1 + gap;
+  const contentY = headerHeight;
+
+  // Draw images
+  ctx.drawImage(img1, startX, contentY, w1, targetHeight);
+  ctx.drawImage(img2, endX, contentY, w2, targetHeight);
+
+  // Borders around images
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
+  ctx.strokeRect(startX, contentY, w1, targetHeight);
+  ctx.strokeRect(endX, contentY, w2, targetHeight);
+
+  // Label 1: START FRAME
+  ctx.fillStyle = "#2563eb"; // Blue
+  ctx.beginPath();
+  ctx.roundRect(startX, 24, Math.min(w1, 320), 48, 8);
+  ctx.fill();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 24px system-ui, -apple-system, sans-serif";
+  ctx.textBaseline = "middle";
+  ctx.fillText("1. START FRAME (AWAL)", startX + 16, 48);
+
+  // Label 2: END FRAME
+  ctx.fillStyle = "#059669"; // Emerald
+  ctx.beginPath();
+  ctx.roundRect(endX, 24, Math.min(w2, 320), 48, 8);
+  ctx.fill();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText("2. END FRAME (AKHIR)", endX + 16, 48);
+
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) {
+          reject(new Error("Gagal menghasilkan blob gambar."));
+          return;
+        }
+        resolve({ blob, dataUrl: canvas.toDataURL("image/png") });
+      },
+      "image/png",
+    );
   });
 }
 
@@ -49,35 +128,13 @@ export function FrameInterpolationView({ onBack }: { onBack?: () => void } = {})
     "FrameInterpolationView.endImage",
     () => "",
   );
-  const [seconds, setSeconds] = useMagicState<number>(
-    "FrameInterpolationView.seconds",
-    () => 4,
-  );
-  const [ratio, setRatio] = useMagicState<FrameInterpolationRatio>(
-    "FrameInterpolationView.ratio",
-    () => "9:16",
-  );
-  const [subjectContext, setSubjectContext] = useMagicState<string>(
-    "FrameInterpolationView.subjectContext",
-    () => "",
-  );
-  const [motionDescription, setMotionDescription] = useMagicState<string>(
-    "FrameInterpolationView.motionDescription",
-    () => "",
-  );
+
+  const [compositeUrl, setCompositeUrl] = useState<string>("");
+  const compositeBlobRef = useRef<Blob | null>(null);
 
   const [copied, setCopied] = useState(false);
-  const [downloadingComposite, setDownloadingComposite] = useState(false);
+  const [generating, setGenerating] = useState(false);
   const [error, setError] = useState("");
-
-  const videoPrompt = useMemo(() => {
-    return buildFrameInterpolationVideoPrompt({
-      seconds,
-      ratio,
-      subjectContext,
-      motionDescription,
-    });
-  }, [seconds, ratio, subjectContext, motionDescription]);
 
   const handleStartUpload = async (files: File[]) => {
     const file = files[0];
@@ -103,87 +160,61 @@ export function FrameInterpolationView({ onBack }: { onBack?: () => void } = {})
     }
   };
 
-  const copyPrompt = async () => {
+  useEffect(() => {
+    if (!startImage || !endImage) {
+      setCompositeUrl("");
+      compositeBlobRef.current = null;
+      return;
+    }
+
+    let isMounted = true;
+    setGenerating(true);
+    renderCompositeBlob(startImage, endImage)
+      .then(({ blob, dataUrl }) => {
+        if (!isMounted) return;
+        compositeBlobRef.current = blob;
+        setCompositeUrl(dataUrl);
+        setError("");
+      })
+      .catch((err) => {
+        if (!isMounted) return;
+        setError(err instanceof Error ? err.message : "Gagal merender gambar komposit.");
+      })
+      .finally(() => {
+        if (isMounted) setGenerating(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [startImage, endImage]);
+
+  const copyImage = async () => {
+    if (!compositeBlobRef.current) return;
     try {
-      await navigator.clipboard.writeText(videoPrompt);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-      setError("");
+      if (typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
+        await navigator.clipboard.write([
+          new ClipboardItem({ "image/png": compositeBlobRef.current }),
+        ]);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+        setError("");
+      } else {
+        throw new Error("Clipboard gambar tidak didukung browser ini.");
+      }
     } catch {
-      setError("Gagal menyalin teks secara otomatis. Silakan salin manual.");
+      // Fallback: trigger download if clipboard copy is rejected by browser permission
+      downloadImage();
+      setError("Gambar tidak bisa disalin langsung di browser ini. File telah otomatis diunduh.");
     }
   };
 
-  const downloadComposite = async () => {
-    if (!startImage || !endImage) return;
-    setDownloadingComposite(true);
-    try {
-      const img1 = new Image();
-      const img2 = new Image();
-      img1.crossOrigin = "anonymous";
-      img2.crossOrigin = "anonymous";
-
-      await Promise.all([
-        new Promise<void>((res, rej) => {
-          img1.onload = () => res();
-          img1.onerror = () => rej(new Error("Gagal render frame awal."));
-          img1.src = startImage;
-        }),
-        new Promise<void>((res, rej) => {
-          img2.onload = () => res();
-          img2.onerror = () => rej(new Error("Gagal render frame akhir."));
-          img2.src = endImage;
-        }),
-      ]);
-
-      const canvas = document.createElement("canvas");
-      const targetHeight = 1280;
-      const aspect1 = img1.width / img1.height;
-      const aspect2 = img2.width / img2.height;
-      const w1 = Math.round(targetHeight * aspect1);
-      const w2 = Math.round(targetHeight * aspect2);
-      const gap = 24;
-      const headerHeight = 80;
-
-      canvas.width = w1 + w2 + gap;
-      canvas.height = targetHeight + headerHeight;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) throw new Error("Gagal inisialisasi canvas.");
-
-      // Background
-      ctx.fillStyle = "#0f172a";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      // Draw frames
-      ctx.drawImage(img1, 0, headerHeight, w1, targetHeight);
-      ctx.drawImage(img2, w1 + gap, headerHeight, w2, targetHeight);
-
-      // Draw Labels
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "bold 28px sans-serif";
-      ctx.textBaseline = "middle";
-
-      // Label 1
-      ctx.fillStyle = "#2563eb";
-      ctx.fillRect(16, 18, 280, 44);
-      ctx.fillStyle = "#ffffff";
-      ctx.fillText("1. START FRAME (00:00)", 28, 40);
-
-      // Label 2
-      ctx.fillStyle = "#059669";
-      ctx.fillRect(w1 + gap + 16, 18, 280, 44);
-      ctx.fillStyle = "#ffffff";
-      ctx.fillText(`2. END FRAME (00:0${seconds})`, w1 + gap + 28, 40);
-
-      const a = document.createElement("a");
-      a.href = canvas.toDataURL("image/jpeg", 0.95);
-      a.download = `interpolasi-frame-${Date.now()}.jpg`;
-      a.click();
-    } catch {
-      setError("Gagal membuat gambar komposit frame.");
-    } finally {
-      setDownloadingComposite(false);
-    }
+  const downloadImage = () => {
+    if (!compositeUrl) return;
+    const a = document.createElement("a");
+    a.href = compositeUrl;
+    a.download = `bahan-frame-awal-akhir-${Date.now()}.png`;
+    a.click();
   };
 
   const canProceed = Boolean(startImage && endImage);
@@ -210,18 +241,18 @@ export function FrameInterpolationView({ onBack }: { onBack?: () => void } = {})
           {currentStep === 0 && (
             <div className="space-y-6">
               <SparkPanel
-                title="Input Bahan Frame"
-                description="Unggah dua gambar acuan: satu sebagai gambar frame awal (waktu 00:00) dan satu sebagai gambar frame akhir."
+                title="Bahan Frame Awal & Akhir"
+                description="Masukkan dua gambar saja: satu gambar sebagai frame awal dan satu gambar sebagai frame akhir."
               >
                 <div className="grid gap-6 md:grid-cols-2">
                   {/* Start Frame */}
                   <div className="flex flex-col space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-sm font-medium">1. Frame Awal (Start)</span>
-                      <Badge variant="secondary">00:00</Badge>
+                      <span className="text-sm font-semibold">1. Gambar Frame Awal</span>
+                      <Badge className="bg-blue-600">START FRAME</Badge>
                     </div>
                     {startImage ? (
-                      <div className="relative aspect-[9/16] max-h-80 w-full overflow-hidden rounded-lg border bg-muted">
+                      <div className="relative aspect-[9/16] max-h-96 w-full overflow-hidden rounded-lg border bg-muted">
                         <img
                           src={startImage}
                           alt="Frame Awal"
@@ -239,7 +270,7 @@ export function FrameInterpolationView({ onBack }: { onBack?: () => void } = {})
                     ) : (
                       <SparkUpload
                         label="Unggah Frame Awal"
-                        description="JPG, PNG, WEBP · Posisi/sudut awal"
+                        description="JPG, PNG, WEBP · Sudut / pose awal"
                         accept="image/png,image/jpeg,image/webp"
                         onFiles={handleStartUpload}
                         icon={<ImageIcon />}
@@ -250,11 +281,11 @@ export function FrameInterpolationView({ onBack }: { onBack?: () => void } = {})
                   {/* End Frame */}
                   <div className="flex flex-col space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-sm font-medium">2. Frame Akhir (End)</span>
-                      <Badge variant="secondary">00:0{seconds}</Badge>
+                      <span className="text-sm font-semibold">2. Gambar Frame Akhir</span>
+                      <Badge className="bg-emerald-600">END FRAME</Badge>
                     </div>
                     {endImage ? (
-                      <div className="relative aspect-[9/16] max-h-80 w-full overflow-hidden rounded-lg border bg-muted">
+                      <div className="relative aspect-[9/16] max-h-96 w-full overflow-hidden rounded-lg border bg-muted">
                         <img
                           src={endImage}
                           alt="Frame Akhir"
@@ -272,7 +303,7 @@ export function FrameInterpolationView({ onBack }: { onBack?: () => void } = {})
                     ) : (
                       <SparkUpload
                         label="Unggah Frame Akhir"
-                        description="JPG, PNG, WEBP · Posisi/sudut akhir"
+                        description="JPG, PNG, WEBP · Sudut / pose akhir"
                         accept="image/png,image/jpeg,image/webp"
                         onFiles={handleEndUpload}
                         icon={<ImageIcon />}
@@ -281,150 +312,61 @@ export function FrameInterpolationView({ onBack }: { onBack?: () => void } = {})
                   </div>
                 </div>
               </SparkPanel>
-
-              <SparkPanel
-                title="Pengaturan Transisi"
-                description="Sesuaikan durasi klip dan arah gerakan agar video generator menginterpolasikan transisi secara realistis."
-              >
-                <div className="space-y-4">
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div>
-                      <span className="text-xs font-semibold text-muted-foreground">
-                        Durasi Video
-                      </span>
-                      <div className="mt-1 flex gap-2">
-                        {[3, 4, 5, 6].map((sec) => (
-                          <Button
-                            key={sec}
-                            type="button"
-                            size="sm"
-                            variant={seconds === sec ? "default" : "outline"}
-                            onClick={() => setSeconds(sec)}
-                          >
-                            {sec}s
-                          </Button>
-                        ))}
-                      </div>
-                    </div>
-                    <div>
-                      <span className="text-xs font-semibold text-muted-foreground">
-                        Rasio Video
-                      </span>
-                      <div className="mt-1 flex gap-2">
-                        {RATIO_OPTIONS.map((opt) => (
-                          <Button
-                            key={opt.id}
-                            type="button"
-                            size="sm"
-                            variant={ratio === opt.id ? "default" : "outline"}
-                            onClick={() => setRatio(opt.id)}
-                          >
-                            {opt.label}
-                          </Button>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-
-                  <SparkTextField
-                    label="Konteks Subjek / Produk (Opsional)"
-                    value={subjectContext}
-                    onChange={(val) => setSubjectContext(val)}
-                    placeholder="Contoh: Phone case minimalis dipegang satu tangan di depan rak toko gadget"
-                  />
-
-                  <SparkTextField
-                    label="Deskripsi Gerakan / Transisi (Opsional)"
-                    value={motionDescription}
-                    onChange={(val) => setMotionDescription(val)}
-                    placeholder="Contoh: Perputaran tangan perlahan 15 derajat ke kanan untuk menyorot sisi kamera dan tombol"
-                  />
-                </div>
-              </SparkPanel>
             </div>
           )}
 
           {currentStep === 1 && (
             <div className="space-y-6">
               <SparkPanel
-                title="Bahan Visual Frame"
-                description="Dua frame yang telah ditandai secara eksplisit perannya untuk dimasukkan ke generator video."
+                title="Gambar Penjelas Frame Awal & Akhir"
+                description="Gambar komposit yang menjelaskan secara visual mana frame awal dan mana frame akhir. Siap disalin atau diunduh untuk dimasukkan ke AI generator."
               >
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="flex flex-col space-y-2 rounded-lg border p-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                        Peran: START FRAME
-                      </span>
-                      <Badge className="bg-blue-600">00:00</Badge>
-                    </div>
-                    <div className="relative aspect-[9/16] max-h-96 w-full overflow-hidden rounded bg-black/5">
+                {generating ? (
+                  <div className="flex h-64 items-center justify-center rounded-lg border bg-muted/40 text-sm text-muted-foreground">
+                    Sedang menyusun gambar komposit frame…
+                  </div>
+                ) : compositeUrl ? (
+                  <div className="space-y-4">
+                    <div className="overflow-hidden rounded-xl border bg-black/90 p-2 shadow-sm">
                       <img
-                        src={startImage}
-                        alt="Start Frame"
-                        className="h-full w-full object-contain"
+                        src={compositeUrl}
+                        alt="Bahan Frame Awal dan Akhir"
+                        className="max-h-[70vh] w-full rounded object-contain"
                       />
                     </div>
-                  </div>
 
-                  <div className="flex flex-col space-y-2 rounded-lg border p-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                        Peran: END FRAME
-                      </span>
-                      <Badge className="bg-emerald-600">00:0{seconds}</Badge>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <Button
+                        type="button"
+                        onClick={copyImage}
+                        size="lg"
+                        className="gap-2"
+                      >
+                        {copied ? (
+                          <>
+                            <Check className="h-5 w-5" />
+                            Gambar Tersalin!
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-5 w-5" />
+                            Salin Gambar
+                          </>
+                        )}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={downloadImage}
+                        size="lg"
+                        className="gap-2"
+                      >
+                        <Download className="h-5 w-5" />
+                        Unduh Gambar (.PNG)
+                      </Button>
                     </div>
-                    <div className="relative aspect-[9/16] max-h-96 w-full overflow-hidden rounded bg-black/5">
-                      <img
-                        src={endImage}
-                        alt="End Frame"
-                        className="h-full w-full object-contain"
-                      />
-                    </div>
                   </div>
-                </div>
-
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={downloadComposite}
-                    disabled={downloadingComposite}
-                  >
-                    <Download className="mr-2 h-4 w-4" />
-                    {downloadingComposite
-                      ? "Menyiapkan Komposit…"
-                      : "Unduh Gambar Komposit Berdampingan"}
-                  </Button>
-                </div>
-              </SparkPanel>
-
-              <SparkPanel
-                title="Prompt Video Interpolasi"
-                description="Instruksi terstruktur untuk AI video generator (Luma, Kling, Runway, Hailuo, Sora) dengan aturan anti-melayang dan anti-halusinasi yang ketat."
-              >
-                <div className="space-y-3">
-                  <div className="relative rounded-md border bg-muted/50 p-4 font-mono text-xs leading-relaxed text-foreground">
-                    <pre className="whitespace-pre-wrap">{videoPrompt}</pre>
-                  </div>
-                  <Button
-                    type="button"
-                    onClick={copyPrompt}
-                    className="w-full sm:w-auto"
-                  >
-                    {copied ? (
-                      <>
-                        <Check className="mr-2 h-4 w-4" />
-                        Tersalin!
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="mr-2 h-4 w-4" />
-                        Salin Prompt Video
-                      </>
-                    )}
-                  </Button>
-                </div>
+                ) : null}
               </SparkPanel>
             </div>
           )}
@@ -442,7 +384,7 @@ export function FrameInterpolationView({ onBack }: { onBack?: () => void } = {})
             ? () => setCurrentStep(1)
             : undefined
         }
-        nextLabel="Lihat Bahan & Prompt"
+        nextLabel="Lihat Gambar Frame"
         nextDisabled={!canProceed}
       />
     </div>
