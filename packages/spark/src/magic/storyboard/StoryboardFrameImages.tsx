@@ -11,8 +11,8 @@ import { useEffect, useRef, useState } from "react";
 async function renderFrameInterpolationSheet(
   startSrc: string,
   endSrc: string,
-  startLabel: string,
-  endLabel: string,
+  startLabel = "START FRAME",
+  endLabel = "END FRAME",
 ): Promise<string> {
   const img1 = new Image();
   const img2 = new Image();
@@ -64,19 +64,23 @@ async function renderFrameInterpolationSheet(
   ctx.strokeStyle = "#10b981";
   ctx.strokeRect(endX, contentY, w2, targetHeight);
 
-  // Label 1: Start
-  ctx.fillStyle = "#2563eb";
-  ctx.fillRect(startX, 18, Math.min(w1, 340), 40);
-  ctx.fillStyle = "#ffffff";
   ctx.font = "bold 20px system-ui, -apple-system, sans-serif";
   ctx.textBaseline = "middle";
-  ctx.fillText(startLabel, startX + 14, 38);
+  const badgePad = 16;
+  const startBadgeWidth = Math.min(w1, Math.round(ctx.measureText(startLabel).width + badgePad * 2));
+  const endBadgeWidth = Math.min(w2, Math.round(ctx.measureText(endLabel).width + badgePad * 2));
 
-  // Label 2: End / Target
-  ctx.fillStyle = "#10b981";
-  ctx.fillRect(endX, 18, Math.min(w2, 340), 40);
+  // Label 1: Start Frame
+  ctx.fillStyle = "#2563eb";
+  ctx.fillRect(startX, 18, startBadgeWidth, 40);
   ctx.fillStyle = "#ffffff";
-  ctx.fillText(endLabel, endX + 14, 38);
+  ctx.fillText(startLabel, startX + badgePad, 38);
+
+  // Label 2: End Frame
+  ctx.fillStyle = "#10b981";
+  ctx.fillRect(endX, 18, endBadgeWidth, 40);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText(endLabel, endX + badgePad, 38);
 
   return canvas.toDataURL("image/png");
 }
@@ -109,9 +113,6 @@ export function StoryboardFrameImages({
       ? frame.endImageUrl
       : nextVideoStartImageUrl;
 
-  const isChainedNext =
-    frame.keyframeMode !== "start_end" && Boolean(nextFrame);
-
   const [interpolationSheet, setInterpolationSheet] = useState<string>("");
   const interpolationKey = `${interpolationStart ?? ""}_${interpolationEnd ?? ""}_${frame.keyframeMode}_${frameModeEnabled}`;
 
@@ -122,16 +123,12 @@ export function StoryboardFrameImages({
     }
 
     let active = true;
-    const startLabel = `1. START: FRAME ${index + 1} (AWAL)`;
-    const endLabel = isChainedNext
-      ? `2. NEXT: FRAME ${index + 2} (AWAL)`
-      : `2. END: FRAME ${index + 1} (AKHIR)`;
 
     renderFrameInterpolationSheet(
       interpolationStart,
       interpolationEnd,
-      startLabel,
-      endLabel,
+      "START FRAME",
+      "END FRAME",
     )
       .then((dataUrl) => {
         if (active) setInterpolationSheet(dataUrl);
@@ -147,8 +144,6 @@ export function StoryboardFrameImages({
     interpolationKey,
     interpolationStart,
     interpolationEnd,
-    index,
-    isChainedNext,
     frameModeEnabled,
     onError,
   ]);
@@ -254,11 +249,7 @@ export function StoryboardFrameImages({
       {/* Frame Interpolation Result in original ProductReferenceResult UI */}
       {frameModeEnabled && interpolationSheet && (
         <div className="flex min-w-0 flex-col gap-2 pt-2 border-t border-border">
-          <h4 className="text-sm font-medium">
-            {isChainedNext
-              ? `Gambar interpolasi (Frame ${index + 1} ➔ Frame ${index + 2})`
-              : `Gambar interpolasi (Awal ➔ Akhir Frame ${index + 1})`}
-          </h4>
+          <h4 className="text-sm font-medium">Gambar interpolasi</h4>
           <ProductReferenceResult
             sheet={interpolationSheet}
             imageLabel="gambar interpolasi"
