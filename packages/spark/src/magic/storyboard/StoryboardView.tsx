@@ -124,7 +124,16 @@ function framePrompts(
       text: frame.imagePrompt,
     },
     { kind: "end", title: "Prompt gambar akhir", text: frame.endImagePrompt },
-    { kind: "video", title: frame.keyframeMode === "start_end" ? "Prompt video interpolasi" : "Prompt video", text: frame.videoPrompt },
+    {
+      kind: "video",
+      title:
+        frame.keyframeMode === "chain_to_next"
+          ? "Prompt video interpolasi (Rantai transisi)"
+          : frame.keyframeMode === "start_end"
+            ? "Prompt video interpolasi"
+            : "Prompt video (Bertahan di gaya ini)",
+      text: frame.videoPrompt,
+    },
   ].flatMap(({ kind, title, text }) =>
     text ? [{ kind, title, text, key: `${kind}-${frame.id}` }] : [],
   );
@@ -942,6 +951,7 @@ export function StoryboardView({
               frame={activeFrame}
               products={selectedProducts}
               frameNumber={activeIndex + 1}
+              isLastFrame={activeIndex === draft.frames.length - 1}
               onError={setNotice}
               previousDirection={draft.frames[activeIndex - 1]?.direction}
               primaryDirection={primaryShot.direction}

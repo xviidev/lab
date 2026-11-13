@@ -58,7 +58,7 @@ export const storyboardFrameSchema = z.object({
   seconds: z.number().int().min(1).max(20),
   motionPreset: z.string().max(200).default(""),
   focusProductId: z.string().nullable().default(null),
-  keyframeMode: z.enum(["start_only", "start_end", "image_only"]).default("start_only"),
+  keyframeMode: z.enum(["start_only", "start_end", "chain_to_next", "image_only"]).default("start_only"),
   openingImage: z.object({
     title: z.string().min(1).max(120),
     visual: z.string().trim().min(1).max(2000),

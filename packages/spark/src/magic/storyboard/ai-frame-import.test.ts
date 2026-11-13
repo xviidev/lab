@@ -179,3 +179,60 @@ test("user AI JSON with legacy startSource primary is normalized to derived and 
   expect(board.frames[0].videoStartImageUrl).not.toBe(sampleProduct.image);
   expect(board.frames[0].imagePrompt).toContain("START FRAME for shot 1");
 });
+
+test("chain_to_next generates interpolation prompt targeting next frame visual and normalizes last frame", () => {
+  const json = JSON.stringify({
+    primaryVisual: "Vertical 9:16 studio product shot.",
+    continuity: "Maintain identical studio lighting.",
+    frames: [
+      {
+        title: "Closed Kickstand Grip",
+        seconds: 4,
+        keyframeMode: "chain_to_next",
+        visual: "Hand firmly gripping the dark-gray phone case with the silver kickstand closed flat.",
+        motion: "Thumb gently reaches up and flicks open the brushed silver kickstand ring on the camera bezel.",
+      },
+      {
+        title: "Open Kickstand Deployed",
+        seconds: 4,
+        keyframeMode: "chain_to_next",
+        visual: "Hand holding the phone case with the metallic camera kickstand fully open at a 60-degree angle.",
+        motion: "Rest the phone case onto the light wooden tabletop using the kickstand as support.",
+      },
+      {
+        title: "Tabletop Steady Hold",
+        seconds: 4,
+        keyframeMode: "chain_to_next", // Last frame should be normalized!
+        visual: "The phone case standing stably on the desk supported by the open kickstand.",
+        motion: "Slow, elegant camera pull-back showcasing the complete setup.",
+      },
+    ],
+  });
+
+  const parsed = parseAiStoryboardJson(json);
+  expect(parsed.frames[0].keyframeMode).toBe("chain_to_next");
+  expect(parsed.frames[1].keyframeMode).toBe("chain_to_next");
+  expect(parsed.frames[2].keyframeMode).toBe("start_only"); // Normalized from chain_to_next on last frame
+
+  const draft = createStoryboard();
+  draft.productIds = [sampleProduct.id];
+  draft.model.sourceType = "external";
+  draft.model.imageUrl = null;
+  draft.primaryImageUrl = sampleProduct.image;
+  draft.frames = parsed.frames;
+
+  const board = buildStoryboard(draft, [sampleProduct]);
+
+  // Frame 1: chain_to_next
+  expect(board.frames[0].endImagePrompt).toBeUndefined(); // Uses Frame 2's start image instead
+  expect(board.frames[0].videoPrompt).toContain("Animate the shot between the supplied START FRAME and END FRAME");
+  expect(board.frames[0].videoPrompt).toContain("Interpolate smoothly between the two images, executing the physical action that bridges them.");
+  expect(board.frames[0].videoPrompt).toContain("KEYFRAME TRANSITION (CHAINED ACTION):");
+  expect(board.frames[0].videoPrompt).toContain("Hand holding the phone case with the metallic camera kickstand fully open"); // Frame 2 visual
+  expect(storyboardText(board)).toContain("PROMPT VIDEO INTERPOLASI");
+
+  // Frame 3: start_only (Style Hold)
+  expect(board.frames[2].videoPrompt).toContain("Animate the supplied START FRAME as a single 4-second shot");
+  expect(board.frames[2].videoPrompt).toContain("STYLE HOLD: Preserve this exact styling, product materials, lighting, and environment");
+  expect(board.frames[2].videoPrompt).toContain("KEYFRAME START STATE (STYLE HOLD):");
+});

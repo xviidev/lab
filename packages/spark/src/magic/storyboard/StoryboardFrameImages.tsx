@@ -105,13 +105,16 @@ export function StoryboardFrameImages({
   const openingImage = frame.openingImage;
 
   // Determine interpolation pair
-  // 1. If start_end (e.g. Frame 3), interpolate current start -> current end
-  // 2. If start_only with a next frame (e.g. Frame 1 -> Frame 2), interpolate current start -> next frame start
+  // 1. If start_end (e.g. self-contained start/end): interpolate current start -> current end
+  // 2. If chain_to_next (continuous sequence): interpolate current start -> next frame start
+  // 3. If start_only (Style Hold) or image_only: no interpolation pair
   const interpolationStart = frame.videoStartImageUrl;
   const interpolationEnd =
     frame.keyframeMode === "start_end"
       ? frame.endImageUrl
-      : nextVideoStartImageUrl;
+      : frame.keyframeMode === "chain_to_next"
+        ? nextVideoStartImageUrl
+        : undefined;
 
   const [interpolationSheet, setInterpolationSheet] = useState<string>("");
   const interpolationKey = `${interpolationStart ?? ""}_${interpolationEnd ?? ""}_${frame.keyframeMode}_${frameModeEnabled}`;

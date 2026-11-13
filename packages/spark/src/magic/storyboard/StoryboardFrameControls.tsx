@@ -41,6 +41,7 @@ export function StoryboardFrameControls({
   onApplyAll,
   onError,
   frameNumber,
+  isLastFrame = false,
   backgroundPhotos = [],
 }: {
   frame: StoryboardFrame;
@@ -54,6 +55,7 @@ export function StoryboardFrameControls({
   onApplyAll: (direction: StoryboardDirection) => void;
   onError: (message: string) => void;
   frameNumber: number;
+  isLastFrame?: boolean;
   backgroundPhotos?: readonly StoryboardBackgroundPhoto[];
 }) {
   const frame = resolveStoryboardFrameBriefs(savedFrame);
@@ -121,7 +123,7 @@ export function StoryboardFrameControls({
       </SparkSettingsSection>
       <SparkSettingsSection
         title="Komposisi frame"
-        summary={`${startSource === "previous_end" ? "Akhir klip sebelumnya" : "Gambar frame"} · ${imageOnly ? "Gambar diam" : frame.keyframeMode === "start_end" ? "Awal dan akhir" : "Gambar awal"}`}
+        summary={`${startSource === "previous_end" ? "Akhir klip sebelumnya" : "Gambar frame"} · ${imageOnly ? "Gambar diam" : frame.keyframeMode === "chain_to_next" ? "Rantai transisi" : frame.keyframeMode === "start_end" ? "Awal dan akhir" : "Bertahan di gaya ini"}`}
       >
         {frame.rearReference && (
           <SparkChoice
@@ -179,8 +181,11 @@ export function StoryboardFrameControls({
           label="Jenis klip"
           value={frame.keyframeMode}
           options={[
-            { value: "start_end", label: "Gambar awal dan akhir (Rantai transisi)" },
-            { value: "start_only", label: "Hanya gambar awal" },
+            ...(!isLastFrame
+              ? [{ value: "chain_to_next", label: "Bersambung ke frame berikutnya (Rantai transisi)" }]
+              : []),
+            { value: "start_only", label: "Bertahan di gaya ini (Tanpa morphing)" },
+            { value: "start_end", label: "Awal & akhir mandiri di klip ini" },
             { value: "image_only", label: "Gambar diam" },
           ]}
           onChange={(value) =>
@@ -203,7 +208,7 @@ export function StoryboardFrameControls({
           <SparkTextField
             label="Pose atau komposisi akhir"
             value={frame.endVisual}
-            placeholder="Target pose akhir, atau kosongkan untuk otomatis menyambung ke frame berikutnya"
+            placeholder="Target pose akhir pada klip ini"
             maxLength={2000}
             multiline
             onChange={(endVisual) => onChange({ endVisual })}

@@ -322,7 +322,9 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
         ? `Focus primarily on PRODUCT ${focusContext + 1} (${contexts[focusContext].productName}) in this frame. Preserve other approved visible products in place without introducing new background objects.`
         : null;
 
-    const isDual = frame.keyframeMode === "start_end";
+    const isChainToNext =
+      frame.keyframeMode === "chain_to_next" && Boolean(nextSavedFrame);
+    const isDual = frame.keyframeMode === "start_end" || isChainToNext;
     let rearViewPrompt = "";
     if (frame.rearReference) {
       const productIndex = contexts.findIndex(
@@ -396,9 +398,9 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
         : "");
     if (!startVisual)
       throw new Error(`Adegan ${frame.title}: isi komposisi gambar awal.`);
-    const targetEndVisual =
-      frame.endVisual.trim() ||
-      (nextSavedFrame?.visual.trim() ?? startVisual);
+    const targetEndVisual = isChainToNext
+      ? (nextSavedFrame?.visual.trim() || frame.endVisual.trim() || startVisual)
+      : (frame.endVisual.trim() || (nextSavedFrame?.visual.trim() ?? startVisual));
     const imagePrompt = [
       `Create ONE standalone photorealistic START FRAME for shot ${index + 1}. Aspect ratio ${draft.ratio}. ${imageRestrictions}`,
       `CHANGE FROM MASTER PHOTO — ${frame.title}: ${startVisual}`,
@@ -419,7 +421,7 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
       .filter(Boolean)
       .join("\n\n");
 
-    const endImagePrompt = isDual
+    const endImagePrompt = (frame.keyframeMode === "start_end")
       ? [
           `Create ONE standalone photorealistic image for the END FRAME of shot ${index + 1} of ${draft.frames.length}. Aspect ratio ${draft.ratio}. ${imageRestrictions}`,
           `ACTION / END POSE — ${frame.title}: ${targetEndVisual || startVisual}`,
@@ -441,8 +443,10 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
       : undefined;
 
     const keyframeContext = isDual
-      ? `KEYFRAME TRANSITION:\n- Start state (START FRAME): ${startVisual}\n- Target end state (END FRAME): ${targetEndVisual || startVisual}`
-      : `KEYFRAME START STATE:\n- Starting state (START FRAME): ${startVisual}`;
+      ? (isChainToNext
+          ? `KEYFRAME TRANSITION (CHAINED ACTION):\n- Starting state (START FRAME): ${startVisual}\n- Target landing state (END FRAME): ${targetEndVisual || startVisual}`
+          : `KEYFRAME TRANSITION:\n- Start state (START FRAME): ${startVisual}\n- Target end state (END FRAME): ${targetEndVisual || startVisual}`)
+      : `KEYFRAME START STATE (STYLE HOLD):\n- Active look (START FRAME): ${startVisual}`;
 
     const hasBgRef = Boolean(draft.backgroundReference || frame.backgroundReference);
     const bgRefNote = hasBgRef
@@ -461,12 +465,14 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
     const videoPrompt = imageOnly ? undefined : [
       frameModeEnabled
         ? (isDual
-            ? `Animate the shot between the supplied START FRAME and END FRAME as a single ${frame.seconds}-second transition, aspect ratio ${draft.ratio}. Interpolate smoothly between the two images.`
+            ? (isChainToNext
+                ? `Animate the shot between the supplied START FRAME and END FRAME as a single ${frame.seconds}-second transition, aspect ratio ${draft.ratio}. Interpolate smoothly between the two images, executing the physical action that bridges them.`
+                : `Animate the shot between the supplied START FRAME and END FRAME as a single ${frame.seconds}-second transition, aspect ratio ${draft.ratio}. Interpolate smoothly between the two images.`)
             : `Animate the supplied START FRAME as a single ${frame.seconds}-second shot, aspect ratio ${draft.ratio}. Begin exactly from this image.`)
         : `Animate this single ${frame.seconds}-second video shot, aspect ratio ${draft.ratio}.`,
       keyframeContext,
       `ACTION & MOTION:\n${motionInstruction}`,
-      `CONTINUITY & FIDELITY:\n${draft.continuity ? `${draft.continuity} ` : ""}Maintain exact product materials, lighting, and environment of the approved START FRAME within the selected shot framing throughout the clip. Reduce or omit motion that would widen the crop or reveal unsupported scenery. Keep product details${hasModel ? " and model identity" : ""} consistent with ${frameModeEnabled ? "the designated keyframes and reference photos" : "all attached reference images"}.${framingNote}${bgRefNote}${flatLayNote}${rearNote} Enforce natural physical contact and realistic human ergonomics; no morphing, teleporting, phantom limbs, or floating elements. One continuous shot, no cuts, no new text. Preserve approved English copy unchanged and stable.`,
+      `CONTINUITY & FIDELITY:\n${draft.continuity ? `${draft.continuity} ` : ""}${frame.keyframeMode === "start_only" ? "STYLE HOLD: Preserve this exact styling, product materials, lighting, and environment of the approved START FRAME within the selected shot framing throughout the clip. Absolutely no clothing morphing, outfit transformation, or unintended state changes within this shot; keep movement natural, continuous, and grounded on this single look. " : "Maintain exact product materials, lighting, and environment of the approved START FRAME within the selected shot framing throughout the clip. "}Reduce or omit motion that would widen the crop or reveal unsupported scenery. Keep product details${hasModel ? " and model identity" : ""} consistent with ${frameModeEnabled ? "the designated keyframes and reference photos" : "all attached reference images"}.${framingNote}${bgRefNote}${flatLayNote}${rearNote} Enforce natural physical contact and realistic human ergonomics; no morphing, teleporting, phantom limbs, or floating elements. One continuous shot, no cuts, no new text. Preserve approved English copy unchanged and stable.`,
     ]
       .filter(Boolean)
       .join("\n\n");
@@ -583,7 +589,7 @@ export function storyboardText(board: ReturnType<typeof buildStoryboard>) {
             ? `PROMPT GAMBAR AKHIR (END FRAME)\n${frame.endImagePrompt}`
             : "",
           frame.videoPrompt
-            ? `PROMPT VIDEO${frame.keyframeMode === "start_end" ? " INTERPOLASI" : ""} (${frame.seconds} DETIK)\n${frame.videoPrompt}`
+            ? `PROMPT VIDEO${frame.keyframeMode === "start_end" || frame.keyframeMode === "chain_to_next" ? " INTERPOLASI" : ""} (${frame.seconds} DETIK)\n${frame.videoPrompt}`
             : `GAMBAR DIAM (${frame.seconds} DETIK)`,
         ]
           .filter(Boolean)

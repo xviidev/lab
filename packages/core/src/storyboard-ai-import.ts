@@ -8,7 +8,7 @@ const aiFrameSchema = z.object({
     (val) => (val === "primary" ? "derived" : val),
     z.enum(["derived", "previous_end"]).optional(),
   ),
-  keyframeMode: z.enum(["start_only", "start_end", "image_only"]).optional(),
+  keyframeMode: z.enum(["chain_to_next", "start_only", "start_end", "image_only"]).optional(),
   visual: z.string().max(2000).optional(),
   endVisual: z.string().max(2000).optional(),
   motion: z.string().max(2000).optional(),
@@ -68,9 +68,9 @@ export const AI_STORYBOARD_JSON_SCHEMA = {
           },
           keyframeMode: {
             type: "string",
-            enum: ["start_end", "start_only", "image_only"],
-            default: "start_end",
-            description: "Keyframe mode: 'start_end' (default and recommended for sequential video clips connecting from a starting state to a distinct target landing state), 'start_only' (for open-ended fluid motion without a distinct milestone end pose), or 'image_only' (for static still photos).",
+            enum: ["chain_to_next", "start_only", "start_end", "image_only"],
+            default: "chain_to_next",
+            description: "Keyframe mode: 'chain_to_next' (recommended for continuous sequential action/transitions where this frame's ending state bridges directly into the start image of the next frame), 'start_only' (crucial for independent looks/outfits or flat lays with changing styles where each shot must HOLD on its own look without morphing), 'start_end' (for an isolated action with distinct start and end poses within this single shot), or 'image_only' (for static still photos).",
           },
           startSource: {
             type: "string",
@@ -126,11 +126,10 @@ export function buildAiStoryboardPrompt({
     "1. Visual Evidence Priority: Carefully inspect all attached reference photos (colors, finishes, textures, seams, buttons, and visible mechanisms). Only depict features, materials, and angles visibly supported by the references. Do NOT hallucinate or invent unseen branding, buttons, or hidden sides.",
     "2. Causal Physical Action & Narrative Progression (The Narrative Chain): Every video clip must have a clear cause-and-effect physical action. NEVER depict a product feature changing state (e.g., kickstand opening, zipper opening, garment turning, box opening) without the motion explicitly describing the exact human hand/finger or mechanical action that causes it. Every frame's motion must logically bridge its starting state ('visual') to its target landing state ('endVisual').",
     "3. Continuity: Maintain strict consistency in subject appearance, lighting, materials, textures, and clean background across every frame.",
-    "4. Sequential Keyframe Dynamics & Narrative Chaining:",
-    "   - In a commercial video storyboard, consecutive clips connect visual milestones. Frame 1 starts from its own starting image ('derived').",
-    "   - Subsequent frames (Frame 2+) continue from the prior clip's ending state ('previous_end') or start a new scene ('derived').",
-    "   - For sequential clips demonstrating product features or transitions, use keyframeMode: 'start_end' with defined 'visual' and 'endVisual' so the video prompt accurately guides interpolation between start and end states.",
-    "   - 'start_only': Video animates fluidly from a single starting frame (visual) without a planned target landing state.",
+    "4. Keyframe Modes & Chaining Dynamics:",
+    "   - 'chain_to_next': Use for continuous sequences of the same subject/scene where Frame N's action flows directly into Frame N+1's starting visual. The motion prompt must describe the physical transition between Frame N and Frame N+1.",
+    "   - 'start_only' (Style Hold): Use when frames represent different looks, outfits, or flat lays with changing styles. Each frame will hold its own look throughout the shot without morphing or transforming.",
+    "   - 'start_end': Use when a single shot has its own internal start and end poses independent of other shots.",
     "   - 'image_only': Static photograph without motion.",
     "5. Language: Write all titles, visual, endVisual, motion, primaryVisual, and continuity descriptions in concise, professional English.",
     "6. Response: Return ONLY valid JSON adhering strictly to the JSON Schema below. Do not wrap with conversational text or markdown explanation outside the JSON.",
@@ -170,8 +169,12 @@ export function parseAiStoryboardJson(raw: string): AiStoryboardImportResult {
         ? "derived"
         : (item.startSource ?? "previous_end");
     const endVisual = item.endVisual?.trim() ?? "";
-    const keyframeMode =
+    const rawKeyframeMode =
       item.keyframeMode ?? (endVisual ? "start_end" : "start_only");
+    const keyframeMode =
+      index === payload.frames.length - 1 && rawKeyframeMode === "chain_to_next"
+        ? (endVisual ? "start_end" : "start_only")
+        : rawKeyframeMode;
     const visual = item.visual?.trim() ?? "";
     const motion = item.motion?.trim() ?? "";
 
