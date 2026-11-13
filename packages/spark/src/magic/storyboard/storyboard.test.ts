@@ -311,9 +311,12 @@ test("manual motion has the same product evidence restriction and presets avoid 
 test("all current template instructions are English and have source-bounded motion", () => {
   for (const template of STORYBOARD_TEMPLATES) {
     for (const frame of template.frames) {
-      const instructions = frame.keyframeMode === "image_only"
-        ? [frame.visual]
-        : [frame.visual, frame.motion, frame.endVisual];
+      const instructions =
+        frame.keyframeMode === "image_only"
+          ? [frame.visual]
+          : frame.keyframeMode === "start_only"
+            ? [frame.visual, frame.motion]
+            : [frame.visual, frame.motion, frame.endVisual];
       for (const text of instructions) {
         expect(text.trim().length).toBeGreaterThan(0);
         expect(text).not.toMatch(

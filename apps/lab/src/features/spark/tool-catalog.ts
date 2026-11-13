@@ -42,16 +42,6 @@ export const sparkTools = [
     detail: "Siapkan · Susun · Hasil",
     steps: 3,
   },
-  {
-    id: "frame-interpolation",
-    path: "/spark/interpolasi-frame",
-    slug: "interpolasi-frame",
-    name: "Interpolasi Frame",
-    description: "Unggah gambar frame awal & akhir menjadi gambar bahan penjelas.",
-    icon: Clapperboard,
-    detail: "Bahan Frame Awal & Akhir",
-    steps: 2,
-  },
 ] as const;
 export type SparkTool = (typeof sparkTools)[number];
 export function sparkToolForPath(pathname: string) {

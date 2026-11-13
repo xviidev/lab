@@ -83,11 +83,6 @@ const Storyboard = lazy(() =>
     default: module.StoryboardView,
   })),
 );
-const FrameInterpolation = lazy(() =>
-  import("@evetry/spark/interpolasi-frame").then((module) => ({
-    default: module.FrameInterpolationView,
-  })),
-);
 function SparkTools({
   workspace,
   pathname,
@@ -114,8 +109,6 @@ function SparkTools({
             <Clean {...props} />
           ) : tool === "storyboard" ? (
             <Storyboard {...props} backgroundPhotos={SPARK_BACKGROUND_PHOTOS} />
-          ) : tool === "frame-interpolation" ? (
-            <FrameInterpolation />
           ) : (
             <section className="spark-launchpad">
               <div className="spark-intro">
