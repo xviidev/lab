@@ -179,8 +179,8 @@ export function StoryboardFrameControls({
           label="Jenis klip"
           value={frame.keyframeMode}
           options={[
-            { value: "start_only", label: "Dari gambar awal" },
-            { value: "start_end", label: "Gambar awal dan akhir" },
+            { value: "start_end", label: "Gambar awal dan akhir (Rantai transisi)" },
+            { value: "start_only", label: "Hanya gambar awal" },
             { value: "image_only", label: "Gambar diam" },
           ]}
           onChange={(value) =>
@@ -203,6 +203,7 @@ export function StoryboardFrameControls({
           <SparkTextField
             label="Pose atau komposisi akhir"
             value={frame.endVisual}
+            placeholder="Target pose akhir, atau kosongkan untuk otomatis menyambung ke frame berikutnya"
             maxLength={2000}
             multiline
             onChange={(endVisual) => onChange({ endVisual })}

@@ -255,6 +255,7 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
     savedFrame: Storyboard["frames"][number],
     index: number,
     previousFrame?: PreviousBuiltFrame,
+    nextSavedFrame?: Storyboard["frames"][number],
   ) {
     const resolvedFrame = resolveStoryboardFrameBriefs(savedFrame);
     const templateWardrobePrompt =
@@ -395,6 +396,9 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
         : "");
     if (!startVisual)
       throw new Error(`Adegan ${frame.title}: isi komposisi gambar awal.`);
+    const targetEndVisual =
+      frame.endVisual.trim() ||
+      (nextSavedFrame?.visual.trim() ?? startVisual);
     const imagePrompt = [
       `Create ONE standalone photorealistic START FRAME for shot ${index + 1}. Aspect ratio ${draft.ratio}. ${imageRestrictions}`,
       `CHANGE FROM MASTER PHOTO — ${frame.title}: ${startVisual}`,
@@ -418,7 +422,7 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
     const endImagePrompt = isDual
       ? [
           `Create ONE standalone photorealistic image for the END FRAME of shot ${index + 1} of ${draft.frames.length}. Aspect ratio ${draft.ratio}. ${imageRestrictions}`,
-          `ACTION / END POSE — ${frame.title}: ${frame.endVisual || startVisual}`,
+          `ACTION / END POSE — ${frame.title}: ${targetEndVisual || startVisual}`,
           anchorInstruction,
           BACKGROUND_FRAMING_RULE,
           STRICT_VISUAL_EVIDENCE_RULE,
@@ -437,7 +441,7 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
       : undefined;
 
     const keyframeContext = isDual
-      ? `KEYFRAME TRANSITION:\n- Start state (START FRAME): ${startVisual}\n- Target end state (END FRAME): ${frame.endVisual || startVisual}`
+      ? `KEYFRAME TRANSITION:\n- Start state (START FRAME): ${startVisual}\n- Target end state (END FRAME): ${targetEndVisual || startVisual}`
       : `KEYFRAME START STATE:\n- Starting state (START FRAME): ${startVisual}`;
 
     const hasBgRef = Boolean(draft.backgroundReference || frame.backgroundReference);
@@ -535,7 +539,14 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
   }
   const frames: Array<ReturnType<typeof buildSingleFrame>> = [];
   for (const [index, savedFrame] of draft.frames.entries()) {
-    frames.push(buildSingleFrame(savedFrame, index, frames[index - 1]));
+    frames.push(
+      buildSingleFrame(
+        savedFrame,
+        index,
+        frames[index - 1],
+        draft.frames[index + 1],
+      ),
+    );
   }
 
   return {

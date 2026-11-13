@@ -124,7 +124,7 @@ function framePrompts(
       text: frame.imagePrompt,
     },
     { kind: "end", title: "Prompt gambar akhir", text: frame.endImagePrompt },
-    { kind: "video", title: "Prompt video", text: frame.videoPrompt },
+    { kind: "video", title: frame.keyframeMode === "start_end" ? "Prompt video interpolasi" : "Prompt video", text: frame.videoPrompt },
   ].flatMap(({ kind, title, text }) =>
     text ? [{ kind, title, text, key: `${kind}-${frame.id}` }] : [],
   );
