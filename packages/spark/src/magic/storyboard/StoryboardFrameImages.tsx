@@ -6,27 +6,163 @@ import {
   storyboardImageFilename,
 } from "./StoryboardImageUpload";
 import type { buildStoryboard } from "./storyboard-engine";
+import { useEffect, useRef, useState } from "react";
+
+async function renderFrameInterpolationSheet(
+  startSrc: string,
+  endSrc: string,
+  startLabel: string,
+  endLabel: string,
+): Promise<string> {
+  const img1 = new Image();
+  const img2 = new Image();
+  img1.crossOrigin = "anonymous";
+  img2.crossOrigin = "anonymous";
+
+  await Promise.all([
+    new Promise<void>((res, rej) => {
+      img1.onload = () => res();
+      img1.onerror = () => rej(new Error("Gagal memuat gambar awal."));
+      img1.src = startSrc;
+    }),
+    new Promise<void>((res, rej) => {
+      img2.onload = () => res();
+      img2.onerror = () => rej(new Error("Gagal memuat gambar akhir."));
+      img2.src = endSrc;
+    }),
+  ]);
+
+  const targetHeight = 1000;
+  const aspect1 = img1.width / img1.height;
+  const aspect2 = img2.width / img2.height;
+  const w1 = Math.round(targetHeight * aspect1);
+  const w2 = Math.round(targetHeight * aspect2);
+  const gap = 24;
+  const headerHeight = 72;
+  const padding = 20;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = w1 + w2 + gap + (padding * 2);
+  canvas.height = targetHeight + headerHeight + padding;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Gagal inisialisasi canvas.");
+
+  ctx.fillStyle = "#090d16";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const startX = padding;
+  const endX = startX + w1 + gap;
+  const contentY = headerHeight;
+
+  ctx.drawImage(img1, startX, contentY, w1, targetHeight);
+  ctx.drawImage(img2, endX, contentY, w2, targetHeight);
+
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = "#2563eb";
+  ctx.strokeRect(startX, contentY, w1, targetHeight);
+
+  ctx.strokeStyle = "#10b981";
+  ctx.strokeRect(endX, contentY, w2, targetHeight);
+
+  // Label 1: Start
+  ctx.fillStyle = "#2563eb";
+  ctx.fillRect(startX, 18, Math.min(w1, 340), 40);
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 20px system-ui, -apple-system, sans-serif";
+  ctx.textBaseline = "middle";
+  ctx.fillText(startLabel, startX + 14, 38);
+
+  // Label 2: End / Target
+  ctx.fillStyle = "#10b981";
+  ctx.fillRect(endX, 18, Math.min(w2, 340), 40);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText(endLabel, endX + 14, 38);
+
+  return canvas.toDataURL("image/png");
+}
 
 export function StoryboardFrameImages({
   frame,
   index,
+  nextFrame,
+  nextVideoStartImageUrl,
+  frameModeEnabled = true,
   onChange,
   onError,
 }: {
   frame: ReturnType<typeof buildStoryboard>["frames"][number];
   index: number;
+  nextFrame?: StoryboardFrame;
+  nextVideoStartImageUrl?: string;
+  frameModeEnabled?: boolean;
   onChange: (change: Partial<StoryboardFrame>) => void;
   onError: (message: string) => void;
 }) {
   const openingImage = frame.openingImage;
+
+  // Determine interpolation pair
+  // 1. If start_end (e.g. Frame 3), interpolate current start -> current end
+  // 2. If start_only with a next frame (e.g. Frame 1 -> Frame 2), interpolate current start -> next frame start
+  const interpolationStart = frame.videoStartImageUrl;
+  const interpolationEnd =
+    frame.keyframeMode === "start_end"
+      ? frame.endImageUrl
+      : nextVideoStartImageUrl;
+
+  const isChainedNext =
+    frame.keyframeMode !== "start_end" && Boolean(nextFrame);
+
+  const [interpolationSheet, setInterpolationSheet] = useState<string>("");
+  const interpolationKey = `${interpolationStart ?? ""}_${interpolationEnd ?? ""}_${frame.keyframeMode}_${frameModeEnabled}`;
+
+  useEffect(() => {
+    if (!frameModeEnabled || !interpolationStart || !interpolationEnd) {
+      setInterpolationSheet("");
+      return;
+    }
+
+    let active = true;
+    const startLabel = `1. START: FRAME ${index + 1} (AWAL)`;
+    const endLabel = isChainedNext
+      ? `2. NEXT: FRAME ${index + 2} (AWAL)`
+      : `2. END: FRAME ${index + 1} (AKHIR)`;
+
+    renderFrameInterpolationSheet(
+      interpolationStart,
+      interpolationEnd,
+      startLabel,
+      endLabel,
+    )
+      .then((dataUrl) => {
+        if (active) setInterpolationSheet(dataUrl);
+      })
+      .catch((err) => {
+        if (active) onError(err instanceof Error ? err.message : "Gagal merender interpolasi frame.");
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [
+    interpolationKey,
+    interpolationStart,
+    interpolationEnd,
+    index,
+    isChainedNext,
+    frameModeEnabled,
+    onError,
+  ]);
+
   if (
     !openingImage &&
     !frame.videoStartImageUrl &&
     !frame.requiresStartImage &&
     frame.startSource !== "previous_end" &&
-    !frame.endImagePrompt
+    !frame.endImagePrompt &&
+    !interpolationSheet
   )
     return null;
+
   return (
     <SparkPanel title="Arsip frame" description="Opsional">
       {openingImage && (
@@ -36,17 +172,29 @@ export function StoryboardFrameImages({
             <ProductReferenceResult
               sheet={openingImage.imageUrl}
               imageLabel={openingImage.title}
-              filename={storyboardImageFilename(openingImage.imageUrl, `frame-${index + 1}-pembuka`)}
+              filename={storyboardImageFilename(
+                openingImage.imageUrl,
+                `frame-${index + 1}-pembuka`,
+              )}
             />
           )}
           <StoryboardImageUpload
-            label={openingImage.imageUrl ? "Ganti gambar pembuka" : "Unggah gambar pembuka"}
+            label={
+              openingImage.imageUrl
+                ? "Ganti gambar pembuka"
+                : "Unggah gambar pembuka"
+            }
             onError={onError}
-            onImage={(imageUrl) => onChange({ openingImage: { ...openingImage, imageUrl } })}
+            onImage={(imageUrl) =>
+              onChange({ openingImage: { ...openingImage, imageUrl } })
+            }
           />
         </div>
       )}
-      {(frame.videoStartImageUrl || frame.requiresStartImage || frame.startSource === "previous_end") && (
+
+      {(frame.videoStartImageUrl ||
+        frame.requiresStartImage ||
+        frame.startSource === "previous_end") && (
         <div className="flex min-w-0 flex-col gap-2">
           <h4 className="text-sm font-medium">Gambar awal</h4>
           {!frame.videoStartImageUrl && frame.startSource === "previous_end" && (
@@ -77,6 +225,7 @@ export function StoryboardFrameImages({
           )}
         </div>
       )}
+
       {frame.endImagePrompt && (
         <div className="flex min-w-0 flex-col gap-2">
           <h4 className="text-sm font-medium">Gambar akhir</h4>
@@ -98,6 +247,22 @@ export function StoryboardFrameImages({
             onImage={(endImageUrl) =>
               onChange({ endImageUrl, imageApprovalSignature: undefined })
             }
+          />
+        </div>
+      )}
+
+      {/* Frame Interpolation Result in original ProductReferenceResult UI */}
+      {frameModeEnabled && interpolationSheet && (
+        <div className="flex min-w-0 flex-col gap-2 pt-2 border-t border-border">
+          <h4 className="text-sm font-medium">
+            {isChainedNext
+              ? `Gambar interpolasi (Frame ${index + 1} ➔ Frame ${index + 2})`
+              : `Gambar interpolasi (Awal ➔ Akhir Frame ${index + 1})`}
+          </h4>
+          <ProductReferenceResult
+            sheet={interpolationSheet}
+            imageLabel="gambar interpolasi"
+            filename={`interpolasi-frame-${index + 1}.png`}
           />
         </div>
       )}

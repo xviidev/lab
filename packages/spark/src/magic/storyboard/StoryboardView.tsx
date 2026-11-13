@@ -35,6 +35,7 @@ import { download } from "@evetry/core/projects";
 import { composeModelPhoto } from "@evetry/core/images/model-photo";
 import { Alert } from "@evetry/ui/components/ui/alert";
 import { Button } from "@evetry/ui/components/ui/button";
+import { Switch } from "@evetry/ui/components/ui/switch";
 import {
   ToggleGroup,
   ToggleGroupItem,
@@ -71,7 +72,6 @@ import {
 } from "./storyboard-engine";
 import { PromptResult } from "./StoryboardPromptResult";
 import { StoryboardFrameImages } from "./StoryboardFrameImages";
-import { StoryboardFrameInterpolationCard } from "./StoryboardFrameInterpolationCard";
 import { StoryboardReferenceRow } from "./StoryboardReferenceRow";
 import { StoryboardFrameRail } from "./StoryboardFrameRail";
 import { StoryboardFrameControls } from "./StoryboardFrameControls";
@@ -1073,19 +1073,13 @@ export function StoryboardView({
                     )}
                   </div>
                 </SparkPanel>
-                {activeResult.keyframeMode === "start_end" && (
-                  <StoryboardFrameInterpolationCard
-                    startImageUrl={activeResult.videoStartImageUrl}
-                    endImageUrl={activeResult.endImageUrl}
-                    frameIndex={activeIndex}
-                    seconds={activeResult.seconds}
-                    onError={setNotice}
-                  />
-                )}
                 <StoryboardFrameImages
                   key={activeResult.id}
                   frame={activeResult}
                   index={activeIndex}
+                  nextFrame={draft.frames[activeIndex + 1]}
+                  nextVideoStartImageUrl={result.board?.frames[activeIndex + 1]?.videoStartImageUrl}
+                  frameModeEnabled={aiFrameMode}
                   onChange={(change) => updateFrame(activeResult.id, change)}
                   onError={setNotice}
                 />
@@ -1264,7 +1258,7 @@ export function StoryboardView({
       >
         <FieldGroup>
           <div className="flex items-center justify-between rounded-md border border-border bg-muted/30 px-3 py-2">
-            <div className="flex flex-col">
+            <div className="flex flex-col pr-3">
               <span className="text-sm font-medium">Mode Frame Tunggal & Interpolasi</span>
               <span className="text-xs text-muted-foreground">
                 {aiFrameMode
@@ -1272,14 +1266,11 @@ export function StoryboardView({
                   : "Nonaktif: AI mengamati SEMUA foto referensi yang dilampirkan agar tidak berhalusinasi."}
               </span>
             </div>
-            <Button
-              type="button"
-              size="sm"
-              variant={aiFrameMode ? "default" : "outline"}
-              onClick={() => setAiFrameMode(!aiFrameMode)}
-            >
-              {aiFrameMode ? "Mode Frame: Aktif" : "Mode Frame: Nonaktif"}
-            </Button>
+            <Switch
+              checked={aiFrameMode}
+              onCheckedChange={(checked) => setAiFrameMode(checked)}
+              aria-label="Toggle mode frame"
+            />
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border p-3">
             <span className="text-sm text-muted-foreground">
