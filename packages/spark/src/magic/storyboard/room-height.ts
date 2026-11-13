@@ -66,7 +66,7 @@ export function roomHeightPrompt(
 ): string {
   const option = getRoomHeightOption(value);
   if (context === "frame-lock") {
-    return `VISIBLE ROOM HEIGHT: Preserve the MASTER PHOTO's ${option.shortScale} and human-to-wall vertical scale within this frame's selected crop. Do not shrink the subject or zoom out past the crop just to reveal the ceiling.`;
+    return `VISIBLE ROOM HEIGHT: Preserve ${option.shortScale} and human-to-wall vertical scale within this frame's selected crop. Do not shrink the subject or zoom out past the crop just to reveal the ceiling.`;
   }
   if (context === "sheet") {
     return `VISIBLE ROOM HEIGHT — ALL PANELS: Preserve a consistent ${option.shortScale} and vertical wall-to-floor scale relative to the subject across every panel, applying only each panel's chosen crop.`;

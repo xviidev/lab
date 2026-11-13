@@ -455,7 +455,7 @@ export const STORYBOARD_TEMPLATES: StoryboardTemplate[] = [
       return {
         ...shot(
           `Mix & Match ${look}`,
-          `FLAT LAY REVEAL — LOOK ${look}: Show the referenced person head to toe, already wearing the exact outfit from Tata Datar ${look}. ${outfit} If supplied, use that flat-lay photo as the authority for the coordinated outfit. Keep the hero's color, construction, fit and coverage unchanged. Keep identity, grooming, centered standing mark, camera, lighting and setting consistent with the MASTER PHOTO across all five worn looks.`,
+          `FLAT LAY REVEAL — LOOK ${look}: Show the referenced person head to toe, already wearing the exact outfit from Tata Datar ${look}. ${outfit} If supplied, use that flat-lay photo as the authority for the coordinated outfit. Keep the hero's color, construction, fit and coverage unchanged. Keep identity, grooming, centered standing mark, camera, lighting and setting consistent with the scene reference across all five worn looks.`,
           "Begin in a confident pose and make one quick, grounded weight shift on the same mark. Keep the hero product visible and the camera fixed. Use a separate edit between looks.",
           "Hold the complete styled outfit on the same mark with the hero product clearly visible.",
           "full_body",
@@ -466,7 +466,7 @@ export const STORYBOARD_TEMPLATES: StoryboardTemplate[] = [
           title: `Tata Datar ${look}`,
           visual: `FLAT LAY PRESENTATION — LOOK ${look}: Top-down 90-degree overhead photograph of the first selected hero product laid flat alongside the complete outfit for Mix & Match ${look}. ${outfit} Keep the hero product's full silhouette, fabric, construction and identifying details clearly visible. Use a clean neutral tabletop or plain linen surface with soft overhead lighting. No person, hands, body parts or mannequin.`,
           seconds: 1,
-          referenceInstruction: `If the separately supplied Tata Datar ${look} image is available, match its garments, footwear and colors. Follow the MASTER PHOTO for person identity and environment.`,
+          referenceInstruction: `If the separately supplied Tata Datar ${look} image is available, match its garments, footwear and colors. Follow the scene reference for person identity and environment.`,
         },
       };
     }),
@@ -691,7 +691,7 @@ export const STORYBOARD_TEMPLATES: StoryboardTemplate[] = [
       },
       shot(
         "Confident Full Look",
-        "AFTER LOOK: Head-to-toe view of the same person wearing the approved selected-product outfit from the MASTER PHOTO, with neatly arranged hair and a poised, confident stance. Preserve the actual face, body proportions, haircut, hair length and color. Match every catalogue garment's fit, colors and construction exactly.",
+        "AFTER LOOK: Head-to-toe view of the same person wearing the approved selected-product outfit from the scene reference, with neatly arranged hair and a poised, confident stance. Preserve the actual face, body proportions, haircut, hair length and color. Match every catalogue garment's fit, colors and construction exactly.",
         "A small controlled weight shift; no large spin or unsupported product view.",
         "Hold a confident full-body pose with the same outfit fully readable.",
         "full_body",
@@ -751,7 +751,7 @@ export const STORYBOARD_TEMPLATES: StoryboardTemplate[] = [
 // Saved storyboards can still contain the retired opening shot.
 const legacyHoldOpening = shot(
   "Hold the Hero Garment",
-  `HOLD INTRO: The same referenced person stands centered facing the fixed camera and presents the first selected hero garment. ${HERO_GARMENT_SUPPORT} Keep the referenced front and identifying details readable through natural folds. The hero garment is held, not worn or duplicated. Wear plain neutral unbranded base clothes. Preserve identity, grooming, background and lighting from the MASTER PHOTO.`,
+  `HOLD INTRO: The same referenced person stands centered facing the fixed camera and presents the first selected hero garment. ${HERO_GARMENT_SUPPORT} Keep the referenced front and identifying details readable through natural folds. The hero garment is held, not worn or duplicated. Wear plain neutral unbranded base clothes. Preserve identity, grooming, background and lighting from the scene reference.`,
   "Maintain visible support at the hanger hook or the hand grip throughout. Allow a tiny hand adjustment and let the fabric settle naturally under gravity. Keep the referenced front readable without stretching or turning the garment.",
   "Keep the garment visibly supported in the same presentation, with its natural drape and the person on the same mark.",
   "full_body", 4, "start_only",
@@ -882,7 +882,7 @@ export function storyboardTemplateScalePrompt(
     )
   )
     return "";
-  return "FULL-BODY SCALE LOCK: Use the same full-body MASTER PHOTO as the scale anchor for every look. If the master is cropped, use the separately supplied approved full-body SCALE REFERENCE from this same scene. Keep the same camera height, distance, focal length, crop and floor line. Place the feet on the same floor mark and match the anchor's head-to-sole height as a fraction of frame height in a neutral standing pose. Preserve the person's actual proportions. Allow natural changes from bent knees, hairstyle and shoes; do not zoom or rescale the person to compensate. Use the background only for scene geometry, never to infer a new subject size.";
+  return "FULL-BODY SCALE LOCK: Use the same full-body reference image as the scale anchor for every look. If the reference is cropped, use the separately supplied approved full-body SCALE REFERENCE from this same scene. Keep the same camera height, distance, focal length, crop and floor line. Place the feet on the same floor mark and match the anchor's head-to-sole height as a fraction of frame height in a neutral standing pose. Preserve the person's actual proportions. Allow natural changes from bent knees, hairstyle and shoes; do not zoom or rescale the person to compensate. Use the background only for scene geometry, never to infer a new subject size.";
 }
 const legacyCoverVisual = `HOLD INTRO TRANSITION: The same person in the same neutral base clothes presents the same first selected hero garment with one hand. Match the support shown in the opening when that image is supplied. ${HERO_GARMENT_SUPPORT} The free hand is already raised, open palm facing the lens. Match the previous shot's centered mark, fixed camera, background and light. The garment is held, not worn or duplicated.`;
 
@@ -894,20 +894,20 @@ export function storyboardTemplateWardrobePrompt(
 ): string {
   const holdFrameIndex = holdFrames.findIndex((stock) => stock.visual === frame.visual);
   if (holdFrameIndex >= 0) {
-    const priority = "HERO PRESENTATION PRIORITY: The first selected PRODUCT is the hero garment; its references remain authoritative in every shot. Follow this shot's explicit held-versus-worn presentation. Only generic unbranded secondary garments may vary as described. Never redesign, recolor or replace the hero product. Preserve person identity and shared scene. The MASTER PHOTO outfit does not override these explicit presentation and secondary styling directions.";
+    const priority = "HERO PRESENTATION PRIORITY: The first selected PRODUCT is the hero garment; its references remain authoritative in every shot. Follow this shot's explicit held-versus-worn presentation. Only generic unbranded secondary garments may vary as described. Never redesign, recolor or replace the hero product. Preserve person identity and shared scene. The initial reference outfit does not override these explicit presentation and secondary styling directions.";
     return holdFrameIndex < 2
       ? `${priority} While presenting the held garment, the person wears simple, everyday at-home clothes in neutral colors, such as a plain relaxed T-shirt with comfortable lounge pants or shorts that respect their established coverage. Keep the same home outfit through the lens-cover transition. Keep the styling casual and unstyled.`
       : priority;
   }
   if (multiStyleFrames.slice(1).some((stock) => stock.visual === frame.visual) ||
       flatLayFrames.some((stock) => stock.keyframeMode === "start_only" && stock.visual === frame.visual))
-    return "HERO STYLING PRIORITY: Use the first selected PRODUCT as the hero and preserve it exactly. Vary only generic unbranded secondary pieces as directed for this look. Keep the MASTER PHOTO's identity and scene while following this shot's secondary styling.";
+    return "HERO STYLING PRIORITY: Use the first selected PRODUCT as the hero and preserve it exactly. Vary only generic unbranded secondary pieces as directed for this look. Keep the scene reference's identity and environment while following this shot's secondary styling.";
   const glowUpOpenings =
     STORYBOARD_TEMPLATES.find((template) => template.id === "glow-up")?.frames.slice(0, 2) ?? [];
   const multiStyleOpenings = multiStyleFrames.slice(0, 1);
   const openings = [...glowUpOpenings, ...multiStyleOpenings];
   if (!openings.some((opening) => opening.visual === frame.visual)) return "";
-  return "WARDROBE EXCEPTION — BEFORE LOOK ONLY: Follow this frame's explicit mismatched casual clothing, reading glasses, messy hair, and candid at-home grooming brief instead of the MASTER PHOTO outfit. The before clothes are generic, unbranded non-catalogue clothing, not altered versions of the selected products. Keep the same person, face, body proportions, haircut, hair length and color. Only clothing choice, glasses, color coordination, hair arrangement, and natural unstyled before grooming may differ. The selected PRODUCT references remain authoritative for AFTER frames only.";
+  return "WARDROBE EXCEPTION — BEFORE LOOK ONLY: Follow this frame's explicit mismatched casual clothing, reading glasses, messy hair, and candid at-home grooming brief instead of the approved reference outfit. The before clothes are generic, unbranded non-catalogue clothing, not altered versions of the selected products. Keep the same person, face, body proportions, haircut, hair length and color. Only clothing choice, glasses, color coordination, hair arrangement, and natural unstyled before grooming may differ. The selected PRODUCT references remain authoritative for AFTER frames only.";
 }
 
 export function isBeforeLookTemplateFrame(

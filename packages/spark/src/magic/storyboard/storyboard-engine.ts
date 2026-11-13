@@ -36,7 +36,7 @@ export const STRICT_VISUAL_EVIDENCE_RULE =
   "STRICT VISUAL EVIDENCE & ZERO GUESSWORK: Pay close attention to all attached product reference photos as the visual authority. Depict ONLY product features, colors, materials, seams, and details that are clearly and explicitly visible in the references. Do NOT extrapolate, guess, or assume unseen product geometry, hidden sides, inner mechanisms, or unverified branding. If an area or detail is not clearly established by the reference images, keep it strictly occluded or cropped out of frame rather than hallucinating its appearance.";
 
 function backgroundPhotoPrompt(name: string): string {
-  return `Use the separately supplied ${name} photo as the environment reference within the selected subject framing. Use only the source-supported region that naturally falls inside the crop; the whole background photo does not need to be visible. Preserve that region's surfaces, relative object placement and lighting. Transfer only the background; do not copy people, products, text or logos from that photo. Integrate the approved subject with matching scale, contact shadows and perspective. Do not invent unseen scenery.`;
+  return `Use the separately supplied ${name} photo as the environment reference within the selected subject framing. Use only the source-supported region that naturally falls inside the crop; the whole background photo does not need to be visible. Preserve that region's surfaces, relative object placement and lighting. Keep off-frame objects out of view; do not replace or redesign the retained region. Transfer only the background; do not copy people, products, text or logos from that photo. Integrate the approved subject with matching scale, contact shadows and perspective. Do not invent unseen scenery.`;
 }
 
 function frameRearShotType(frame: Storyboard["frames"][number]): string {
@@ -58,9 +58,15 @@ function frameBackgroundPrompt(
   depth?: string,
   photoName?: string,
   roomHeight?: StoryboardRoomHeight,
+  isGlobalPhoto?: boolean,
 ): string {
-  if (photoName)
-    return `EXPLICIT BACKGROUND OVERRIDE — THIS FRAME ONLY: ${backgroundPhotoPrompt(photoName)}${override?.trim() ? `\nAdditional background direction: ${override.trim()}` : ""}\n${roomHeightPrompt(roomHeight, "frame")}`;
+  if (photoName) {
+    const isOverride = !isGlobalPhoto;
+    const prefix = isOverride
+      ? "EXPLICIT BACKGROUND OVERRIDE — THIS FRAME ONLY: "
+      : "BACKGROUND REFERENCE — THIS FRAME: ";
+    return `${prefix}${backgroundPhotoPrompt(photoName)}${override?.trim() ? `\nAdditional background direction: ${override.trim()}` : ""}\n${roomHeightPrompt(roomHeight, isOverride ? "frame" : "frame-lock")}`;
+  }
   const focus =
     depth === "shallow"
       ? "This frame explicitly requests shallow focus; apply that focus change only, keeping the same background geometry, objects and colors."
@@ -68,8 +74,8 @@ function frameBackgroundPrompt(
         ? "This frame explicitly requests deep focus; apply that focus change only, keeping the same background geometry, objects and colors."
         : "Inherit its background focus. Do not blur it.";
   return override?.trim()
-    ? `EXPLICIT BACKGROUND OVERRIDE — THIS FRAME ONLY: ${override.trim()}\nApply only this specified background change. Preserve all other scene details from the MASTER PHOTO. This override does not apply to other frames.\n${roomHeightPrompt(roomHeight, "frame")}`
-    : `BACKGROUND LOCK — THIS FRAME: Retain the MASTER PHOTO's environment only where it falls within this shot's selected crop. Preserve visible surfaces, object placement, colors, and shadows. ${focus} Keep off-frame objects out of view; do not replace or redesign the retained region.\n${roomHeightPrompt(roomHeight, "frame-lock")}`;
+    ? `EXPLICIT BACKGROUND OVERRIDE — THIS FRAME ONLY: ${override.trim()}\nApply only this specified background change. Preserve all other scene details. This override does not apply to other frames.\n${roomHeightPrompt(roomHeight, "frame")}`
+    : `BACKGROUND LOCK — THIS FRAME: Retain the established environment only where it falls within this shot's selected crop. Preserve visible surfaces, object placement, colors, and shadows. ${focus} Keep off-frame objects out of view; do not replace or redesign the retained region.\n${roomHeightPrompt(roomHeight, "frame-lock")}`;
 }
 
 export function editedStoryboardPrompt(
@@ -356,7 +362,7 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
       const tag = included
         ? `PRODUCT ${productIndex + 1}${selection?.length ? ` · ${included.viewLabel}` : ""}`
         : `PRODUCT ${productIndex + 1} REAR REFERENCE ${photoNumber}`;
-      rearViewPrompt = `REAR VIEW PRIORITY: Use ${tag} as the authority for this product's back, overriding any front-facing pose or composition instruction. Preserve its actual rear pockets, seams, labels, silhouette and fabric. Start already in the rear-facing pose; this is a separate shot, not a front-to-back turn. Other outfit items may show their back only if separately supported, otherwise crop them out. Preserve the MASTER PHOTO scene; never copy the reference photo's background.`;
+      rearViewPrompt = `REAR VIEW PRIORITY: Use ${tag} as the authority for this product's back, overriding any front-facing pose or composition instruction. Preserve its actual rear pockets, seams, labels, silhouette and fabric. Start already in the rear-facing pose; this is a separate shot, not a front-to-back turn. Other outfit items may show their back only if separately supported, otherwise crop them out. Preserve the scene environment; never copy the reference photo's background.`;
     }
 
     const scaleInstruction = storyboardTemplateScalePrompt(
@@ -364,17 +370,30 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
       draft.templateId,
     );
     const effectiveRoomHeight = frame.roomHeight ?? draft.roomHeight;
-    const anchorInstruction =
-      "PRIMARY SCENE REFERENCE: Use the MASTER PHOTO supplied as a separate image as the visual authority for subject identity and the retained environment. It does not define this shot's crop or require its whole background to be shown. The model/product reference document does not contain the MASTER PHOTO.";
+    const hasBgPhoto = Boolean(
+      frame.backgroundReference || draft.backgroundReference,
+    );
+    const bgPhotoName = frame.backgroundReference
+      ? `FRAME ${index + 1} BACKGROUND`
+      : draft.backgroundReference
+        ? "BACKGROUND REFERENCE"
+        : undefined;
+    const isGlobalPhoto = Boolean(
+      draft.backgroundReference && !frame.backgroundReference,
+    );
+    const anchorInstruction = hasBgPhoto
+      ? "PRIMARY SCENE REFERENCE: Use the separately supplied BACKGROUND REFERENCE photo as the environment authority within this shot's selected crop. Use the attached PRODUCT reference photos as the visual authority for product identity and details. The selected crop takes priority over background visibility."
+      : "PRIMARY SCENE REFERENCE: Use the designated scene setting for the environment within this shot's selected crop. Use the attached PRODUCT reference photos as the visual authority for product identity and details. The selected crop takes priority over background visibility.";
     const continuityLock = [
       templateWardrobePrompt
         ? "Keep person identity as the PRIMARY SCENE REFERENCE; apply only this template brief's explicit clothing, hair arrangement and pose changes. Background instructions remain unchanged."
-        : "Keep person identity and product details as the PRIMARY SCENE REFERENCE. Apply the requested subject pose and framing without inventing unseen product surfaces. The selected crop takes priority over background visibility; preserve the environment within the retained region rather than copying the master's entire composition.",
+        : "Keep person identity and product details as the PRIMARY SCENE REFERENCE. Apply the requested subject pose and framing without inventing unseen product surfaces. The selected crop takes priority over background visibility; preserve the environment within the retained region rather than copying the entire reference background composition.",
       frameBackgroundPrompt(
         frame.backgroundOverride,
         effectiveDirection.depth,
-        frame.backgroundReference ? `FRAME ${index + 1} BACKGROUND` : undefined,
+        bgPhotoName,
         effectiveRoomHeight,
+        isGlobalPhoto,
       ),
     ].join("\n\n");
 
@@ -404,12 +423,12 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
     const imagePrompt = [
       `Create ONE standalone photorealistic START FRAME for shot ${index + 1}. Aspect ratio ${draft.ratio}. ${imageRestrictions}`,
       scaleInstruction
-        ? "PRIMARY SCENE REFERENCE: Use the separate MASTER PHOTO for subject identity and the visible environment. Follow the full-body scale lock for the crop. The model/product reference document does not contain the MASTER PHOTO."
+        ? "PRIMARY SCENE REFERENCE: Follow the full-body scale lock for the crop. Use the attached PRODUCT reference photos for product identity and details, and the reference environment for scene geometry. The model/product reference document establishes subject details only."
         : anchorInstruction,
       BACKGROUND_FRAMING_RULE,
       STRICT_VISUAL_EVIDENCE_RULE,
       continuityLock,
-      `CHANGE FROM MASTER PHOTO — ${frame.title}: ${startVisual}`,
+      `FRAME COMPOSITION — ${frame.title}: ${startVisual}`,
       rearViewPrompt,
       bodyFramingPrompt(frame.bodyFraming),
       scaleInstruction,
@@ -527,7 +546,7 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
       imagePrompt: editedStoryboardPrompt(
         draft.promptEdits,
         `start-${frame.id}`,
-        `${imagePrompt}\n\nUse panel FRAME ${index + 1} in the supplied STORYBOARD SHEET for ${isFlatLayPairFrame(frame, draft.templateId) ? "subject framing, pose and outfit styling" : "subject framing and pose only"}. Recreate only that panel as a full-resolution image, without borders or labels. If its environment differs from the MASTER PHOTO, restore only the corresponding in-frame background region unless this frame has an EXPLICIT BACKGROUND OVERRIDE; do not restore the master's wider field of view.`,
+        `${imagePrompt}\n\nUse panel FRAME ${index + 1} in the supplied STORYBOARD SHEET for ${isFlatLayPairFrame(frame, draft.templateId) ? "subject framing, pose and outfit styling" : "subject framing and pose only"}. Recreate only that panel as a full-resolution image, without borders or labels. If its environment differs from the scene reference, restore only the corresponding in-frame background region unless this frame has an EXPLICIT BACKGROUND OVERRIDE; do not restore a wider field of view.`,
       ),
       endImagePrompt: endImagePrompt
         ? editedStoryboardPrompt(

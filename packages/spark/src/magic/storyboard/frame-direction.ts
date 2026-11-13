@@ -57,7 +57,7 @@ export function frameDirectionPrompt(
     balanced: sharedScene
       ? "keep the selected product details clear"
       : lockEnvironment
-        ? "keep subject details clear; inherit background focus from the MASTER PHOTO"
+        ? "keep subject details clear; inherit background focus from the scene reference"
         : "balanced depth of field, subject clear and background softly separated",
     shallow:
       "shallow depth of field, keep the chosen product detail sharply focused",

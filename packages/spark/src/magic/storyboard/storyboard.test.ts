@@ -634,9 +634,8 @@ test("one approved scene reference survives reordering and portable backups with
       (reference) => reference.src === draft.primaryImageUrl,
     ),
   ).toBe(false);
-  expect(board.frames[0].imagePrompt).toContain(
-    "MASTER PHOTO supplied as a separate image",
-  );
+  expect(board.frames[0].imagePrompt).toContain("PRIMARY SCENE REFERENCE");
+  expect(board.frames[0].imagePrompt).not.toContain("MASTER PHOTO");
   expect(JSON.parse(JSON.stringify(board)).frames[1].startImageUrl).toBe(
     "data:image/png;base64,Ag==",
   );
@@ -666,7 +665,7 @@ test("master photo is independent of unfinished clips and video prompts do not r
     expect(frame.videoStartImageUrl).toBeUndefined();
     expect(frame.requiresStartImage).toBe(true);
     expect(frame.imagePrompt).toContain(
-      "visual authority for subject identity and the retained environment",
+      "visual authority for product identity and details",
     );
     expect(frame.imagePrompt).not.toContain("Shared setting:");
     expect(frame.videoPrompt!.length).toBeLessThan(
@@ -692,7 +691,7 @@ test("each storyboard image and video prompt addresses one frame in the current 
   const board = buildStoryboard(draft, [product]);
   expect(board.frames[0].title).toBe("Penutup");
   expect(board.frames[0].imagePrompt).toContain(
-    "CHANGE FROM MASTER PHOTO — Penutup",
+    "FRAME COMPOSITION — Penutup",
   );
   expect(board.frames[0].imagePrompt).toContain("ONE standalone");
   expect(board.frames[0].videoPrompt).toContain("single 8-second shot");
@@ -1068,7 +1067,7 @@ test("default focus inherits the master; an explicitly selected frame focus chan
     "background softly separated",
   );
   expect(normal.frames[0].imagePrompt).toContain(
-    "inherit background focus from the MASTER PHOTO",
+    "inherit background focus from the scene reference",
   );
   draft.frames[0].direction.depth = "shallow";
   const explicit = buildStoryboard(draft, [product]);
