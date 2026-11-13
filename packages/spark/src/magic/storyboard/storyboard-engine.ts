@@ -403,13 +403,13 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
       : (frame.endVisual.trim() || (nextSavedFrame?.visual.trim() ?? startVisual));
     const imagePrompt = [
       `Create ONE standalone photorealistic START FRAME for shot ${index + 1}. Aspect ratio ${draft.ratio}. ${imageRestrictions}`,
-      `CHANGE FROM MASTER PHOTO — ${frame.title}: ${startVisual}`,
       scaleInstruction
         ? "PRIMARY SCENE REFERENCE: Use the separate MASTER PHOTO for subject identity and the visible environment. Follow the full-body scale lock for the crop. The model/product reference document does not contain the MASTER PHOTO."
         : anchorInstruction,
       BACKGROUND_FRAMING_RULE,
       STRICT_VISUAL_EVIDENCE_RULE,
       continuityLock,
+      `CHANGE FROM MASTER PHOTO — ${frame.title}: ${startVisual}`,
       rearViewPrompt,
       bodyFramingPrompt(frame.bodyFraming),
       scaleInstruction,
@@ -424,11 +424,11 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
     const endImagePrompt = (frame.keyframeMode === "start_end")
       ? [
           `Create ONE standalone photorealistic image for the END FRAME of shot ${index + 1} of ${draft.frames.length}. Aspect ratio ${draft.ratio}. ${imageRestrictions}`,
-          `ACTION / END POSE — ${frame.title}: ${targetEndVisual || startVisual}`,
           anchorInstruction,
           BACKGROUND_FRAMING_RULE,
           STRICT_VISUAL_EVIDENCE_RULE,
           continuityLock,
+          `ACTION / END POSE — ${frame.title}: ${targetEndVisual || startVisual}`,
           rearViewPrompt,
           bodyFramingPrompt(frame.bodyFraming),
           templateWardrobePrompt,
