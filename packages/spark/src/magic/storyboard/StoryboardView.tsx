@@ -239,10 +239,7 @@ export function StoryboardView({
     };
   }, [backgroundPhotos, draft]);
   const [copied, setCopied] = useState("");
-  const [aiFrameMode, setAiFrameMode] = useMagicState<boolean>(
-    "storyboard-ai-frame-mode",
-    true,
-  );
+  const frameModeEnabled = draft.frameModeEnabled !== false;
   const [copiedFramePrompts, setCopiedFramePrompts] = useMagicState<
     Record<string, string>
   >("copied-frame-prompts", {});
@@ -938,6 +935,21 @@ export function StoryboardView({
                   Susun dari JSON AI
                 </Button>
               </div>
+              <div className="flex items-center justify-between rounded-lg border border-border bg-muted/20 px-3 py-2.5">
+                <div className="flex flex-col pr-3">
+                  <span className="text-sm font-medium">Mode Frame (Interpolasi)</span>
+                  <span className="text-xs text-muted-foreground">
+                    {frameModeEnabled
+                      ? "Aktif: Video diinterpolasikan antar frame (Start & End Frame)."
+                      : "Nonaktif: Prompt video meminta melihat semua foto lampiran agar tidak halusinasi (tanpa interpolasi)."}
+                  </span>
+                </div>
+                <Switch
+                  checked={frameModeEnabled}
+                  onCheckedChange={(checked) => patch({ frameModeEnabled: checked })}
+                  aria-label="Toggle Mode Frame"
+                />
+              </div>
             </SparkPanel>
             <StoryboardFrameControls
               backgroundPhotos={backgroundPhotos}
@@ -968,6 +980,21 @@ export function StoryboardView({
 
         {currentStep === 2 && primary.value && (
           <section className="flex min-w-0 flex-col gap-4">
+            <div className="flex items-center justify-between rounded-lg border border-border bg-card p-3 shadow-2xs">
+              <div className="flex flex-col pr-3">
+                <span className="text-sm font-medium">Mode Frame (Interpolasi)</span>
+                <span className="text-xs text-muted-foreground">
+                  {frameModeEnabled
+                    ? "Aktif: Video diinterpolasikan antar frame (Start & End Frame)."
+                    : "Nonaktif: Prompt video meminta melihat semua foto lampiran agar tidak halusinasi (tanpa interpolasi)."}
+                </span>
+              </div>
+              <Switch
+                checked={frameModeEnabled}
+                onCheckedChange={(checked) => patch({ frameModeEnabled: checked })}
+                aria-label="Toggle Mode Frame"
+              />
+            </div>
             {result.board && activeResult && (
               <ToggleGroup
                 variant="outline"
@@ -1079,7 +1106,7 @@ export function StoryboardView({
                   index={activeIndex}
                   nextFrame={draft.frames[activeIndex + 1]}
                   nextVideoStartImageUrl={result.board?.frames[activeIndex + 1]?.videoStartImageUrl}
-                  frameModeEnabled={aiFrameMode}
+                  frameModeEnabled={frameModeEnabled}
                   onChange={(change) => updateFrame(activeResult.id, change)}
                   onError={setNotice}
                 />
@@ -1261,20 +1288,20 @@ export function StoryboardView({
             <div className="flex flex-col pr-3">
               <span className="text-sm font-medium">Mode Frame Tunggal & Interpolasi</span>
               <span className="text-xs text-muted-foreground">
-                {aiFrameMode
+                {frameModeEnabled
                   ? "Aktif: AI membaca frame berantai dan acuan interpolasi."
                   : "Nonaktif: AI mengamati SEMUA foto referensi yang dilampirkan agar tidak berhalusinasi."}
               </span>
             </div>
             <Switch
-              checked={aiFrameMode}
-              onCheckedChange={(checked) => setAiFrameMode(checked)}
+              checked={frameModeEnabled}
+              onCheckedChange={(checked) => patch({ frameModeEnabled: checked })}
               aria-label="Toggle mode frame"
             />
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border p-3">
             <span className="text-sm text-muted-foreground">
-              {aiFrameMode
+              {frameModeEnabled
                 ? "1. Unggah foto referensi produk ke AI bersama prompt mode frame ini."
                 : "1. Unggah SEMUA foto referensi produk ke AI bersama prompt ini."}
             </span>
@@ -1289,7 +1316,7 @@ export function StoryboardView({
                     templateLabel: activeTemplate?.label,
                     templateDescription: activeTemplate?.description,
                     templateGuidance: activeTemplate?.aiPromptGuidance,
-                    frameModeEnabled: aiFrameMode,
+                    frameModeEnabled,
                   }),
                   "ai-storyboard-prompt",
                 )

@@ -1482,3 +1482,16 @@ test("background prompts always include visible room height and support per-fram
   expect(storyboardSheetPrompt(board)).toContain("3.5–4.0 m");
   expect(storyboardSheetPrompt(board).split("FRAME 2 — Detail")[1]).toContain("4.5 m+");
 });
+
+test("when frameModeEnabled is toggled off, video prompt requests anti-hallucination observation of all attached reference photos", () => {
+  const draft = selected();
+  const enabledBoard = buildStoryboard(draft, [product]);
+  expect(enabledBoard.frames[0].videoPrompt).toContain("VIDEO INPUT ROLES");
+  expect(enabledBoard.frames[0].videoPrompt).toContain("START FRAME");
+
+  const disabledDraft = { ...draft, frameModeEnabled: false };
+  const disabledBoard = buildStoryboard(disabledDraft, [product]);
+  expect(disabledBoard.frames[0].videoPrompt).toContain("REFERENCE OBSERVATION & ANTI-HALLUCINATION");
+  expect(disabledBoard.frames[0].videoPrompt).toContain("Carefully examine and observe ALL attached reference images");
+  expect(disabledBoard.frames[0].videoPrompt).not.toContain("VIDEO INPUT ROLES");
+});

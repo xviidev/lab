@@ -113,6 +113,7 @@ export const storyboardSchema = z.object({
     .max(12)
     .refine((ids) => new Set(ids).size === ids.length),
   ratio: z.enum(["9:16", "16:9", "1:1", "4:5"]),
+  frameModeEnabled: z.boolean().default(true),
   roomHeight: storyboardRoomHeightSchema.default("standard"),
   settingPreset: z.string().max(500).default(""),
   lightingPreset: z.string().max(500).default(""),
@@ -202,6 +203,7 @@ export function createStoryboard(): Storyboard {
     primaryShot: createStoryboardPrimaryShot(),
     productIds: [],
     ratio: "9:16",
+    frameModeEnabled: true,
     roomHeight: "standard",
     settingPreset:
       "clean white seamless studio backdrop with an uncluttered floor and no props",
