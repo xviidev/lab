@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@evetry/ui/components/ui/button";
 import { Badge } from "@evetry/ui/components/ui/badge";
-import { SparkPanel } from "@evetry/ui/mobile";
 import { Check, Copy, Download, Layers } from "lucide-react";
 
 async function renderCompositeBlob(
@@ -195,16 +194,7 @@ export function StoryboardFrameInterpolationCard({
   }, [startImageUrl, endImageUrl, frameIndex, seconds, onError]);
 
   if (!startImageUrl || !endImageUrl) {
-    return (
-      <SparkPanel
-        title="Bahan Interpolasi Frame"
-        description={`Frame ${frameIndex + 1} memakai mode awal & akhir. Unggah foto gambar awal dan gambar akhir di panel Arsip Frame di bawah untuk menghasilkan bahan visual interpolasi AI.`}
-      >
-        <div className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">
-          Belum lengkap: Pastikan gambar awal dan gambar akhir pada frame ini sudah terisi.
-        </div>
-      </SparkPanel>
-    );
+    return null;
   }
 
   const copyImage = async () => {
@@ -234,56 +224,57 @@ export function StoryboardFrameInterpolationCard({
   };
 
   return (
-    <SparkPanel
-      title="Bahan Gambar Interpolasi AI"
-      description={`Gambar penjelas frame awal & akhir untuk memandu AI video generator pada Frame ${frameIndex + 1}.`}
-    >
-      <div className="space-y-4">
-        {generating ? (
-          <div className="flex h-48 items-center justify-center rounded-lg border bg-muted/40 text-sm text-muted-foreground">
-            Sedang menyusun gambar komposit frame…
-          </div>
-        ) : compositeUrl ? (
-          <>
-            <div className="overflow-hidden rounded-xl border bg-black p-2 shadow-sm">
-              <img
-                src={compositeUrl}
-                alt={`Interpolasi Frame ${frameIndex + 1}`}
-                className="max-h-[60vh] w-full rounded object-contain"
-              />
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                onClick={copyImage}
-                className="gap-2"
-              >
-                {copied ? (
-                  <>
-                    <Check className="h-4 w-4" />
-                    Gambar Interpolasi Tersalin!
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-4 w-4" />
-                    Salin Gambar Interpolasi
-                  </>
-                )}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={downloadImage}
-                className="gap-2"
-              >
-                <Download className="h-4 w-4" />
-                Unduh Gambar (.PNG)
-              </Button>
-            </div>
-          </>
-        ) : null}
+    <div className="flex flex-col gap-2 rounded-lg border bg-muted/20 p-3">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+          <Layers className="h-3.5 w-3.5 text-blue-500" />
+          <span>Bahan Gambar Interpolasi AI</span>
+        </div>
+        <Badge variant="outline" className="text-[10px]">
+          Start & End
+        </Badge>
       </div>
-    </SparkPanel>
+
+      <div className="overflow-hidden rounded border bg-black/90 p-1">
+        <img
+          src={compositeUrl}
+          alt={`Interpolasi Frame ${frameIndex + 1}`}
+          className="h-28 w-full rounded object-contain"
+        />
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <Button
+          type="button"
+          size="sm"
+          onClick={copyImage}
+          disabled={generating || !compositeUrl}
+          className="h-8 gap-1.5 text-xs"
+        >
+          {copied ? (
+            <>
+              <Check className="h-3.5 w-3.5" />
+              Tersalin
+            </>
+          ) : (
+            <>
+              <Copy className="h-3.5 w-3.5" />
+              Salin Gambar
+            </>
+          )}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={downloadImage}
+          disabled={generating || !compositeUrl}
+          className="h-8 gap-1.5 text-xs"
+        >
+          <Download className="h-3.5 w-3.5" />
+          Unduh PNG
+        </Button>
+      </div>
+    </div>
   );
 }

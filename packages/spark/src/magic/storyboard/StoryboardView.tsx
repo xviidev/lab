@@ -239,6 +239,10 @@ export function StoryboardView({
     };
   }, [backgroundPhotos, draft]);
   const [copied, setCopied] = useState("");
+  const [aiFrameMode, setAiFrameMode] = useMagicState<boolean>(
+    "storyboard-ai-frame-mode",
+    true,
+  );
   const [copiedFramePrompts, setCopiedFramePrompts] = useMagicState<
     Record<string, string>
   >("copied-frame-prompts", {});
@@ -1041,16 +1045,30 @@ export function StoryboardView({
                     )}
                     {framePrompts(activeResult).map(
                       ({ kind, title, text, key }) => (
-                        <PromptResult
-                          key={key}
-                          compact
-                          kind={kind === "video" ? "video" : "image"}
-                          title={title}
-                          prompt={text}
-                          onCopy={() => void copy(text, key)}
-                          onChange={(value) => savePrompt(key, value)}
-                          copied={copied === key}
-                        />
+                        <div key={key} className="space-y-1.5 pt-2">
+                          <PromptResult
+                            compact
+                            kind={kind === "video" ? "video" : "image"}
+                            title={title}
+                            prompt={text}
+                            onCopy={() => void copy(text, key)}
+                            onChange={(value) => savePrompt(key, value)}
+                            copied={copied === key}
+                          />
+                          {activeIndex < draft.frames.length - 1 && kind === "video" && (
+                            <div className="flex justify-end pr-1">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="h-7 text-xs text-muted-foreground hover:text-foreground"
+                                onClick={() => goToResultFrame(activeIndex + 1)}
+                              >
+                                Bersambung ke Frame {activeIndex + 2} <ArrowRight className="ml-1 h-3.5 w-3.5" />
+                              </Button>
+                            </div>
+                          )}
+                        </div>
                       ),
                     )}
                   </div>
@@ -1245,9 +1263,29 @@ export function StoryboardView({
         }
       >
         <FieldGroup>
+          <div className="flex items-center justify-between rounded-md border border-border bg-muted/30 px-3 py-2">
+            <div className="flex flex-col">
+              <span className="text-sm font-medium">Mode Frame Tunggal & Interpolasi</span>
+              <span className="text-xs text-muted-foreground">
+                {aiFrameMode
+                  ? "Aktif: AI membaca frame berantai dan acuan interpolasi."
+                  : "Nonaktif: AI mengamati SEMUA foto referensi yang dilampirkan agar tidak berhalusinasi."}
+              </span>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant={aiFrameMode ? "default" : "outline"}
+              onClick={() => setAiFrameMode(!aiFrameMode)}
+            >
+              {aiFrameMode ? "Mode Frame: Aktif" : "Mode Frame: Nonaktif"}
+            </Button>
+          </div>
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border p-3">
             <span className="text-sm text-muted-foreground">
-              1. Unggah foto referensi produk ke AI bersama prompt ini.
+              {aiFrameMode
+                ? "1. Unggah foto referensi produk ke AI bersama prompt mode frame ini."
+                : "1. Unggah SEMUA foto referensi produk ke AI bersama prompt ini."}
             </span>
             <Button
               size="sm"
@@ -1260,6 +1298,7 @@ export function StoryboardView({
                     templateLabel: activeTemplate?.label,
                     templateDescription: activeTemplate?.description,
                     templateGuidance: activeTemplate?.aiPromptGuidance,
+                    frameModeEnabled: aiFrameMode,
                   }),
                   "ai-storyboard-prompt",
                 )
