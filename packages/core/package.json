@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./product-presentation": "./src/product-presentation.ts",
+    "./frame-interpolation": "./src/frame-interpolation.ts",
     "./storyboard": "./src/storyboard.ts",
     "./storyboard-ai-import": "./src/storyboard-ai-import.ts",
     "./storyboard-catalog": "./src/storyboard-catalog.ts",

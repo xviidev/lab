@@ -13,6 +13,7 @@
     "./foto-produk": "./src/magic/clean-product/CleanProductView.tsx",
     "./atribut-json": "./src/magic/attribute-json/AttributeJsonView.tsx",
     "./storyboard": "./src/magic/storyboard/StoryboardView.tsx",
+    "./interpolasi-frame": "./src/magic/frame-interpolation/FrameInterpolationView.tsx",
     "./product-library": "./src/product-library.tsx"
   },
   "scripts": {

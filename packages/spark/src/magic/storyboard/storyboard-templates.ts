@@ -276,7 +276,7 @@ const PRODUCT_TEMPLATES: StoryboardTemplate[] = [
     label: storyboardCatalog["phone-case"].templateTitle,
     description: "Pegang → Gerak ringan → Tampak akhir",
     aiPromptGuidance:
-      "Fokus pada phone case yang dipegang di tangan: identifikasi fitur casing yang benar-benar terlihat di foto referensi (mis. camera cutout/bezel, bumper samping, tombol, ring MagSafe, kickstand, flip/wallet, strap, tekstur/motif). Buat Frame 1 sebagai tampilan awal/pegangan utama (startSource: primary), lalu rangkai Frame 2 dan seterusnya dengan startSource: previous_end dan keyframeMode: start_end agar perputaran/kemiringan tangan menyorot tiap fitur yang terlihat secara berkesinambungan.",
+      "Fokus pada phone case yang dipegang di tangan: identifikasi fitur casing yang benar-benar terlihat di foto referensi (mis. camera cutout/bezel, bumper samping, tombol, ring MagSafe, kickstand, flip/wallet, strap, tekstur/motif). Buat Frame 1 sebagai tampilan awal/pegangan utama (startSource: primary), lalu rangkai Frame 2 dan seterusnya dengan startSource: previous_end dan keyframeMode: start_end agar perputaran/kemiringan tangan menyorot tiap fitur yang terlihat secara berkesinambungan. Frame terakhir wajib berupa 'Steady Final Hold' (endVisual pose akhir stabil menghadap kamera). Pastikan pegangan tangan alami dan menempel kuat pada tepi casing (tidak ada casing atau tangan melayang di udara).",
     defaults: {
       ratio: "9:16",
       backgroundPresetId: "meja-case",

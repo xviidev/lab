@@ -440,6 +440,7 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
         ? "OPTIONAL FLAT-LAY REFERENCE: An attached overhead FLAT LAY image is an outfit reference only. Use it to check the garments, colors and accessories already visible on the person in the START FRAME. Never animate the flat lay, show it in the clip, or transition from it. The first frame of this video is the designated START FRAME showing the outfit already worn."
         : "",
       "VISUAL EVIDENCE PRIORITY: Show only product surfaces and details clearly visible in the supplied frames. Keep hidden, cropped, occluded or unclear areas out of view; do not guess their shape, texture, logos, seams, fasteners, interior or reverse side. This rule overrides all motion directions below. If a move exposes unsupported areas or magnifies unresolved detail, reduce or omit that move and hold the supported view. Never invent intermediate geometry or morph the product to reach an end pose.",
+      "PHYSICAL REALISM & NO FLOATING ELEMENTS: Strictly enforce real-world physical gravity and natural contact. Do not depict floating objects, detached hands, floating phones, drifting accessories, or phantom limbs. Any held object must remain firmly and realistically gripped by natural visible fingers; any resting object must rest solidly on a table or ground plane. Do not invent unseen parts, phantom decorations, or morphing buttons.",
       bodyFramingPrompt(frame.bodyFraming),
       BACKGROUND_FRAMING_RULE,
       frame.rearReference

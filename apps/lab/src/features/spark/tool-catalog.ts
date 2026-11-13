@@ -1,4 +1,4 @@
-import { Braces, Film, ScanLine, Shirt } from "lucide-react";
+import { Braces, Clapperboard, Film, ScanLine, Shirt } from "lucide-react";
 export const sparkTools = [
   {
     id: "mix-match",
@@ -41,6 +41,16 @@ export const sparkTools = [
     icon: Film,
     detail: "Siapkan · Susun · Hasil",
     steps: 3,
+  },
+  {
+    id: "frame-interpolation",
+    path: "/spark/interpolasi-frame",
+    slug: "interpolasi-frame",
+    name: "Interpolasi Frame",
+    description: "Unggah gambar frame awal & akhir untuk panduan transisi video.",
+    icon: Clapperboard,
+    detail: "Bahan Frame · Prompt Transisi",
+    steps: 2,
   },
 ] as const;
 export type SparkTool = (typeof sparkTools)[number];
