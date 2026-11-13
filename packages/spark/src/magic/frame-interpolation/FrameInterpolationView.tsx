@@ -14,7 +14,7 @@ import { useEffect, useRef, useState } from "react";
 
 const STEPS: WorkflowStep[] = [
   { label: "Bahan Frame", description: "Pilih frame awal & akhir" },
-  { label: "Gambar Komposit", description: "Gambar penjelas frame" },
+  { label: "Gambar Komposit AI", description: "Gambar penjelas untuk AI" },
 ];
 
 function fileToDataUrl(file: File): Promise<string> {
@@ -53,53 +53,108 @@ async function renderCompositeBlob(
   const aspect2 = img2.width / img2.height;
   const w1 = Math.round(targetHeight * aspect1);
   const w2 = Math.round(targetHeight * aspect2);
-  const gap = 32;
-  const headerHeight = 90;
-  const paddingBottom = 24;
+  const gap = 40;
+  const topHeaderHeight = 110;
+  const bottomFooterHeight = 90;
+  const paddingX = 32;
 
   const canvas = document.createElement("canvas");
-  canvas.width = w1 + w2 + gap + 48;
-  canvas.height = targetHeight + headerHeight + paddingBottom;
+  canvas.width = w1 + w2 + gap + (paddingX * 2);
+  canvas.height = targetHeight + topHeaderHeight + bottomFooterHeight;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Gagal inisialisasi canvas.");
 
-  // Dark studio backdrop
-  ctx.fillStyle = "#090d16";
+  // High-contrast clean black backdrop for zero OCR confusion
+  ctx.fillStyle = "#000000";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  const startX = 24;
-  const endX = startX + w1 + gap;
-  const contentY = headerHeight;
+  // Top Global Machine Instruction Banner
+  ctx.fillStyle = "#1e293b";
+  ctx.fillRect(0, 0, canvas.width, 42);
 
-  // Draw images
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 20px 'Courier New', monospace, sans-serif";
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "center";
+  ctx.fillText(
+    "AI VIDEO INTERPOLATION REFERENCE: LEFT = START (TIME 0.0s) | RIGHT = END (FINAL SECOND)",
+    canvas.width / 2,
+    21,
+  );
+
+  const startX = paddingX;
+  const endX = startX + w1 + gap;
+  const contentY = topHeaderHeight;
+
+  // Draw Images
   ctx.drawImage(img1, startX, contentY, w1, targetHeight);
   ctx.drawImage(img2, endX, contentY, w2, targetHeight);
 
-  // Borders around images
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
+  // Frame Borders: Bold distinct colors for clear spatial grounding
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = "#2563eb"; // Blue for START
   ctx.strokeRect(startX, contentY, w1, targetHeight);
+
+  ctx.strokeStyle = "#10b981"; // Green for END
   ctx.strokeRect(endX, contentY, w2, targetHeight);
 
-  // Label 1: START FRAME
-  ctx.fillStyle = "#2563eb"; // Blue
-  ctx.beginPath();
-  ctx.roundRect(startX, 24, Math.min(w1, 320), 48, 8);
-  ctx.fill();
+  // -------------------------------------------------------------
+  // HEADER BADGES (ABOVE IMAGES)
+  // -------------------------------------------------------------
+  // Left Badge: [START FRAME]
+  ctx.fillStyle = "#2563eb";
+  ctx.fillRect(startX, 52, w1, 48);
 
   ctx.fillStyle = "#ffffff";
-  ctx.font = "bold 24px system-ui, -apple-system, sans-serif";
-  ctx.textBaseline = "middle";
-  ctx.fillText("1. START FRAME (AWAL)", startX + 16, 48);
+  ctx.font = "900 28px 'Courier New', monospace, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("FRAME 1: START FRAME (TIME 00:00)", startX + (w1 / 2), 76);
 
-  // Label 2: END FRAME
-  ctx.fillStyle = "#059669"; // Emerald
-  ctx.beginPath();
-  ctx.roundRect(endX, 24, Math.min(w2, 320), 48, 8);
-  ctx.fill();
+  // Right Badge: [END FRAME]
+  ctx.fillStyle = "#10b981";
+  ctx.fillRect(endX, 52, w2, 48);
 
   ctx.fillStyle = "#ffffff";
-  ctx.fillText("2. END FRAME (AKHIR)", endX + 16, 48);
+  ctx.font = "900 28px 'Courier New', monospace, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("FRAME 2: END FRAME (TIME FINAL)", endX + (w2 / 2), 76);
+
+  // -------------------------------------------------------------
+  // FOOTER INSTRUCTIONS (BELOW IMAGES)
+  // -------------------------------------------------------------
+  const footerY = contentY + targetHeight + 16;
+
+  // Left Footer Box
+  ctx.fillStyle = "#111827";
+  ctx.fillRect(startX, footerY, w1, 60);
+  ctx.strokeStyle = "#2563eb";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(startX, footerY, w1, 60);
+
+  ctx.fillStyle = "#60a5fa";
+  ctx.font = "bold 18px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("INITIAL KEYFRAME (BEGIN EXACTLY HERE)", startX + (w1 / 2), footerY + 22);
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "14px sans-serif";
+  ctx.fillText("Preserve exact subject pose, camera angle & lighting", startX + (w1 / 2), footerY + 44);
+
+  // Right Footer Box
+  ctx.fillStyle = "#111827";
+  ctx.fillRect(endX, footerY, w2, 60);
+  ctx.strokeStyle = "#10b981";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(endX, footerY, w2, 60);
+
+  ctx.fillStyle = "#34d399";
+  ctx.font = "bold 18px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("TARGET KEYFRAME (END EXACTLY HERE)", endX + (w2 / 2), footerY + 22);
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "14px sans-serif";
+  ctx.fillText("Smooth natural transition to this destination pose", endX + (w2 / 2), footerY + 44);
 
   return new Promise((resolve, reject) => {
     canvas.toBlob(
@@ -203,7 +258,6 @@ export function FrameInterpolationView({ onBack }: { onBack?: () => void } = {})
         throw new Error("Clipboard gambar tidak didukung browser ini.");
       }
     } catch {
-      // Fallback: trigger download if clipboard copy is rejected by browser permission
       downloadImage();
       setError("Gambar tidak bisa disalin langsung di browser ini. File telah otomatis diunduh.");
     }
@@ -213,7 +267,7 @@ export function FrameInterpolationView({ onBack }: { onBack?: () => void } = {})
     if (!compositeUrl) return;
     const a = document.createElement("a");
     a.href = compositeUrl;
-    a.download = `bahan-frame-awal-akhir-${Date.now()}.png`;
+    a.download = `ai-video-keyframes-${Date.now()}.png`;
     a.click();
   };
 
@@ -249,10 +303,10 @@ export function FrameInterpolationView({ onBack }: { onBack?: () => void } = {})
                   <div className="flex flex-col space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-semibold">1. Gambar Frame Awal</span>
-                      <Badge className="bg-blue-600">START FRAME</Badge>
+                      <Badge className="bg-blue-600 font-mono">START (00:00)</Badge>
                     </div>
                     {startImage ? (
-                      <div className="relative aspect-[9/16] max-h-96 w-full overflow-hidden rounded-lg border bg-muted">
+                      <div className="relative aspect-[9/16] max-h-96 w-full overflow-hidden rounded-lg border-2 border-blue-500 bg-muted">
                         <img
                           src={startImage}
                           alt="Frame Awal"
@@ -282,10 +336,10 @@ export function FrameInterpolationView({ onBack }: { onBack?: () => void } = {})
                   <div className="flex flex-col space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-semibold">2. Gambar Frame Akhir</span>
-                      <Badge className="bg-emerald-600">END FRAME</Badge>
+                      <Badge className="bg-emerald-600 font-mono">END (FINAL)</Badge>
                     </div>
                     {endImage ? (
-                      <div className="relative aspect-[9/16] max-h-96 w-full overflow-hidden rounded-lg border bg-muted">
+                      <div className="relative aspect-[9/16] max-h-96 w-full overflow-hidden rounded-lg border-2 border-emerald-500 bg-muted">
                         <img
                           src={endImage}
                           alt="Frame Akhir"
@@ -318,20 +372,20 @@ export function FrameInterpolationView({ onBack }: { onBack?: () => void } = {})
           {currentStep === 1 && (
             <div className="space-y-6">
               <SparkPanel
-                title="Gambar Penjelas Frame Awal & Akhir"
-                description="Gambar komposit yang menjelaskan secara visual mana frame awal dan mana frame akhir. Siap disalin atau diunduh untuk dimasukkan ke AI generator."
+                title="Gambar Panduan AI Video Generator"
+                description="Gambar komposit dengan label kontras tinggi dan instruksi mesin (START FRAME vs END FRAME) agar model AI video langsung membaca peran masing-masing frame."
               >
                 {generating ? (
                   <div className="flex h-64 items-center justify-center rounded-lg border bg-muted/40 text-sm text-muted-foreground">
-                    Sedang menyusun gambar komposit frame…
+                    Sedang menyusun gambar panduan AI…
                   </div>
                 ) : compositeUrl ? (
                   <div className="space-y-4">
-                    <div className="overflow-hidden rounded-xl border bg-black/90 p-2 shadow-sm">
+                    <div className="overflow-hidden rounded-xl border bg-black p-2 shadow-md">
                       <img
                         src={compositeUrl}
-                        alt="Bahan Frame Awal dan Akhir"
-                        className="max-h-[70vh] w-full rounded object-contain"
+                        alt="Bahan Frame Awal dan Akhir untuk AI"
+                        className="max-h-[72vh] w-full rounded object-contain"
                       />
                     </div>
 
@@ -350,7 +404,7 @@ export function FrameInterpolationView({ onBack }: { onBack?: () => void } = {})
                         ) : (
                           <>
                             <Copy className="h-5 w-5" />
-                            Salin Gambar
+                            Salin Gambar Panduan AI
                           </>
                         )}
                       </Button>
@@ -384,7 +438,7 @@ export function FrameInterpolationView({ onBack }: { onBack?: () => void } = {})
             ? () => setCurrentStep(1)
             : undefined
         }
-        nextLabel="Lihat Gambar Frame"
+        nextLabel="Lihat Gambar Komposit"
         nextDisabled={!canProceed}
       />
     </div>
