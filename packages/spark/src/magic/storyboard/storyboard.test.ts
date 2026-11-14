@@ -18,7 +18,7 @@ import {
   storyboardSheetPrompt,
   STRICT_VISUAL_EVIDENCE_RULE,
 } from "./storyboard-engine";
-import { MODEL_PRESETS, currentModel } from "../model-presets";
+import { MODEL_PRESETS, EVA_MODEL, currentModel } from "../model-presets";
 import { MOTION_PRESETS } from "./motion-presets";
 import {
   createStoryboardRearFrame,
@@ -1526,13 +1526,42 @@ test("strict visual evidence and anti-hallucination rules are injected across al
   expect(board.frames[0].videoPrompt).toContain("no morphing, teleporting, phantom limbs, or floating elements");
 });
 
-test("video prompt includes FRAME & REFERENSI section with start frame, product, and background guidance", () => {
+test("image and video prompts include English FRAME & REFERENCES block with product, background, and conditional model guidance", () => {
   const draft = selected();
-  const board = buildStoryboard(draft, [product]);
-  const videoPrompt = board.frames[0].videoPrompt!;
-  expect(videoPrompt).toContain("FRAME & REFERENSI");
-  expect(videoPrompt).toContain("Start frame:");
-  expect(videoPrompt).toContain("Produk:");
-  expect(videoPrompt).toContain("(Harap perhatikan produk agar kamu tidak berhalusinasi)");
-  expect(videoPrompt).toContain("Background:");
+  draft.frames[0].keyframeMode = "start_end";
+  draft.frames[0].endVisual = "Stand still facing camera.";
+  const boardWithoutModel = buildStoryboard(draft, [product]);
+  const frameWithoutModel = boardWithoutModel.frames[0];
+
+  // Video prompt without model
+  expect(frameWithoutModel.videoPrompt).toContain("FRAME & REFERENCES");
+  expect(frameWithoutModel.videoPrompt).toContain("Start frame:");
+  expect(frameWithoutModel.videoPrompt).toContain("End frame:");
+  expect(frameWithoutModel.videoPrompt).toContain("Product:");
+  expect(frameWithoutModel.videoPrompt).toContain("(Please pay close attention to the product reference to prevent hallucinations)");
+  expect(frameWithoutModel.videoPrompt).toContain("Background:");
+  expect(frameWithoutModel.videoPrompt).not.toContain("Model:");
+
+  // Image prompts without model
+  expect(frameWithoutModel.imagePrompt).toContain("FRAME & REFERENCES");
+  expect(frameWithoutModel.imagePrompt).toContain("Start frame:");
+  expect(frameWithoutModel.imagePrompt).toContain("Product:");
+  expect(frameWithoutModel.imagePrompt).toContain("Background:");
+  expect(frameWithoutModel.imagePrompt).not.toContain("Model:");
+
+  expect(frameWithoutModel.endImagePrompt).toContain("FRAME & REFERENCES");
+  expect(frameWithoutModel.endImagePrompt).toContain("Start frame:");
+  expect(frameWithoutModel.endImagePrompt).toContain("End frame:");
+  expect(frameWithoutModel.endImagePrompt).toContain("Product:");
+  expect(frameWithoutModel.endImagePrompt).toContain("Background:");
+  expect(frameWithoutModel.endImagePrompt).not.toContain("Model:");
+
+  // With model attached
+  draft.model = EVA_MODEL;
+  const boardWithModel = buildStoryboard(draft, [product]);
+  const frameWithModel = boardWithModel.frames[0];
+
+  expect(frameWithModel.videoPrompt).toContain("Model: Eva (Preserve exact face and body proportions from the attached model reference image)");
+  expect(frameWithModel.imagePrompt).toContain("Model: Eva (Preserve exact face and body proportions from the attached model reference image)");
+  expect(frameWithModel.endImagePrompt).toContain("Model: Eva (Preserve exact face and body proportions from the attached model reference image)");
 });

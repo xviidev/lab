@@ -420,8 +420,65 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
     const targetEndVisual = isChainToNext
       ? (nextSavedFrame?.visual.trim() || frame.endVisual.trim() || startVisual)
       : (frame.endVisual.trim() || (nextSavedFrame?.visual.trim() ?? startVisual));
+
+    const activeProduct =
+      focusContext >= 0 ? contexts[focusContext] : contexts[0];
+    const cleanDesc = activeProduct?.description
+      ? ` (${activeProduct.description.replace(/\s+/g, " ").trim()})`
+      : "";
+    const productRefText =
+      contexts.length > 1 && focusContext < 0
+        ? contexts.map((c) => c.productName).join(", ")
+        : `${activeProduct?.productName ?? "Product"}${cleanDesc}`;
+    const modelRefText =
+      hasModel && model.imageUrl
+        ? `${model.name || "Referenced model"} (Preserve exact face and body proportions from the attached model reference image)`
+        : null;
+    const bgRefLabel = frame.backgroundReference
+      ? `FRAME ${index + 1} BACKGROUND photo reference`
+      : draft.backgroundReference
+        ? "Attached BACKGROUND REFERENCE photo environment"
+        : null;
+    const startBgInfoText =
+      bgRefLabel ?? "Designated scene environment";
+    const lockedBgInfoText =
+      bgRefLabel ?? "Locked environment from the approved START FRAME";
+
+    const imageReferencesBlock = [
+      "FRAME & REFERENCES",
+      `Start frame: ${startVisual}`,
+      `Product: ${productRefText} (Please pay close attention to the product reference to prevent hallucinations)`,
+      modelRefText ? `Model: ${modelRefText}` : null,
+      `Background: ${startBgInfoText}`,
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    const endImageReferencesBlock = [
+      "FRAME & REFERENCES",
+      `Start frame: ${startVisual}`,
+      `End frame: ${targetEndVisual || startVisual}`,
+      `Product: ${productRefText} (Please pay close attention to the product reference to prevent hallucinations)`,
+      modelRefText ? `Model: ${modelRefText}` : null,
+      `Background: ${lockedBgInfoText}`,
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    const videoReferencesBlock = [
+      "FRAME & REFERENCES",
+      `Start frame: ${startVisual}`,
+      isDual ? `End frame: ${targetEndVisual || startVisual}` : null,
+      `Product: ${productRefText} (Please pay close attention to the product reference to prevent hallucinations)`,
+      modelRefText ? `Model: ${modelRefText}` : null,
+      `Background: ${lockedBgInfoText}`,
+    ]
+      .filter(Boolean)
+      .join("\n");
+
     const imagePrompt = [
       `Create ONE standalone photorealistic START FRAME for shot ${index + 1}. Aspect ratio ${draft.ratio}. ${imageRestrictions}`,
+      imageReferencesBlock,
       scaleInstruction
         ? "PRIMARY SCENE REFERENCE: Follow the full-body scale lock for the crop. Use the attached PRODUCT reference photos for product identity and details, and the reference environment for scene geometry. The model/product reference document establishes subject details only."
         : anchorInstruction,
@@ -443,6 +500,7 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
     const endImagePrompt = (frame.keyframeMode === "start_end")
       ? [
           `Create ONE standalone photorealistic image for the END FRAME of shot ${index + 1} of ${draft.frames.length}. Aspect ratio ${draft.ratio}. ${imageRestrictions}`,
+          endImageReferencesBlock,
           anchorInstruction,
           BACKGROUND_FRAMING_RULE,
           STRICT_VISUAL_EVIDENCE_RULE,
@@ -480,27 +538,6 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
     const bodyFraming = bodyFramingPrompt(frame.bodyFraming);
     const framingNote = bodyFraming ? ` Framing: ${bodyFraming}.` : "";
 
-    const activeProduct =
-      focusContext >= 0 ? contexts[focusContext] : contexts[0];
-    const productRefText =
-      contexts.length > 1 && focusContext < 0
-        ? contexts.map((c) => c.productName).join(", ")
-        : `${activeProduct?.productName ?? "Produk"}${activeProduct?.description ? ` (${activeProduct.description})` : ""}`;
-    const bgInfoText = frame.backgroundReference
-      ? `FRAME ${index + 1} BACKGROUND photo reference`
-      : draft.backgroundReference
-        ? "Attached BACKGROUND REFERENCE photo environment"
-        : "Locked environment from the approved START FRAME";
-    const frameReferencesBlock = [
-      "FRAME & REFERENSI",
-      `Start frame: ${startVisual}`,
-      isDual ? `End frame: ${targetEndVisual || startVisual}` : null,
-      `Produk: ${productRefText} (Harap perhatikan produk agar kamu tidak berhalusinasi)`,
-      `Background: ${bgInfoText}`,
-    ]
-      .filter(Boolean)
-      .join("\n");
-
     const frameModeEnabled = draft.frameModeEnabled !== false;
     const videoPrompt = imageOnly ? undefined : [
       frameModeEnabled
@@ -510,7 +547,7 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
                 : `Animate the shot between the supplied START FRAME and END FRAME as a single ${frame.seconds}-second transition, aspect ratio ${draft.ratio}. Interpolate smoothly between the two images.`)
             : `Animate the supplied START FRAME as a single ${frame.seconds}-second shot, aspect ratio ${draft.ratio}. Begin exactly from this image.`)
         : `Animate this single ${frame.seconds}-second video shot, aspect ratio ${draft.ratio}.`,
-      frameReferencesBlock,
+      videoReferencesBlock,
       keyframeContext,
       `ACTION & MOTION:\n${motionInstruction}`,
       `CONTINUITY & FIDELITY:\n${draft.continuity ? `${draft.continuity} ` : ""}${frame.keyframeMode === "start_only" ? "STYLE HOLD: Preserve this exact styling, product materials, lighting, and environment of the approved START FRAME within the selected shot framing throughout the clip. Absolutely no clothing morphing, outfit transformation, or unintended state changes within this shot; keep movement natural, continuous, and grounded on this single look. " : "Maintain exact product materials, lighting, and environment of the approved START FRAME within the selected shot framing throughout the clip. "}Reduce or omit motion that would widen the crop or reveal unsupported scenery. Keep product details${hasModel ? " and model identity" : ""} consistent with ${frameModeEnabled ? "the designated keyframes and reference photos" : "all attached reference images"}.${framingNote}${bgRefNote}${flatLayNote}${rearNote} Enforce natural physical contact and realistic human ergonomics; no morphing, teleporting, phantom limbs, or floating elements. One continuous shot, no cuts, no new text. Preserve approved English copy unchanged and stable.`,
