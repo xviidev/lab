@@ -1561,7 +1561,7 @@ test("image and video prompts include English FRAME & REFERENCES block with prod
   const boardWithModel = buildStoryboard(draft, [product]);
   const frameWithModel = boardWithModel.frames[0];
 
-  expect(frameWithModel.videoPrompt).toContain("Model: Eva (Preserve exact face and body proportions from the attached model reference image)");
-  expect(frameWithModel.imagePrompt).toContain("Model: Eva (Preserve exact face and body proportions from the attached model reference image)");
-  expect(frameWithModel.endImagePrompt).toContain("Model: Eva (Preserve exact face and body proportions from the attached model reference image)");
+  expect(frameWithModel.videoPrompt).toContain("Model: (Preserve exact face and body proportions from the attached model reference image)");
+  expect(frameWithModel.imagePrompt).toContain("Model: (Preserve exact face and body proportions from the attached model reference image)");
+  expect(frameWithModel.endImagePrompt).toContain("Model: (Preserve exact face and body proportions from the attached model reference image)");
 });

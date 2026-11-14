@@ -421,57 +421,34 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
       ? (nextSavedFrame?.visual.trim() || frame.endVisual.trim() || startVisual)
       : (frame.endVisual.trim() || (nextSavedFrame?.visual.trim() ?? startVisual));
 
-    const activeProduct =
-      focusContext >= 0 ? contexts[focusContext] : contexts[0];
-    const cleanDesc = activeProduct?.description
-      ? ` (${activeProduct.description.replace(/\s+/g, " ").trim()})`
-      : "";
-    const productRefText =
-      contexts.length > 1 && focusContext < 0
-        ? contexts.map((c) => c.productName).join(", ")
-        : `${activeProduct?.productName ?? "Product"}${cleanDesc}`;
-    const modelRefText =
-      hasModel && model.imageUrl
-        ? `${model.name || "Referenced model"} (Preserve exact face and body proportions from the attached model reference image)`
-        : null;
-    const bgRefLabel = frame.backgroundReference
-      ? `FRAME ${index + 1} BACKGROUND photo reference`
-      : draft.backgroundReference
-        ? "Attached BACKGROUND REFERENCE photo environment"
-        : null;
-    const startBgInfoText =
-      bgRefLabel ?? "Designated scene environment";
-    const lockedBgInfoText =
-      bgRefLabel ?? "Locked environment from the approved START FRAME";
-
     const imageReferencesBlock = [
       "FRAME & REFERENCES",
-      `Start frame: ${startVisual}`,
-      `Product: ${productRefText} (Please pay close attention to the product reference to prevent hallucinations)`,
-      modelRefText ? `Model: ${modelRefText}` : null,
-      `Background: ${startBgInfoText}`,
+      "Start frame: ",
+      "Product:  (Please pay close attention to the product reference to prevent hallucinations)",
+      hasModel ? "Model: (Preserve exact face and body proportions from the attached model reference image)" : null,
+      "Background: ",
     ]
       .filter(Boolean)
       .join("\n");
 
     const endImageReferencesBlock = [
       "FRAME & REFERENCES",
-      `Start frame: ${startVisual}`,
-      `End frame: ${targetEndVisual || startVisual}`,
-      `Product: ${productRefText} (Please pay close attention to the product reference to prevent hallucinations)`,
-      modelRefText ? `Model: ${modelRefText}` : null,
-      `Background: ${lockedBgInfoText}`,
+      "Start frame: ",
+      "End frame: ",
+      "Product:  (Please pay close attention to the product reference to prevent hallucinations)",
+      hasModel ? "Model: (Preserve exact face and body proportions from the attached model reference image)" : null,
+      "Background: ",
     ]
       .filter(Boolean)
       .join("\n");
 
     const videoReferencesBlock = [
       "FRAME & REFERENCES",
-      `Start frame: ${startVisual}`,
-      isDual ? `End frame: ${targetEndVisual || startVisual}` : null,
-      `Product: ${productRefText} (Please pay close attention to the product reference to prevent hallucinations)`,
-      modelRefText ? `Model: ${modelRefText}` : null,
-      `Background: ${lockedBgInfoText}`,
+      "Start frame: ",
+      isDual ? "End frame: " : null,
+      "Product:  (Please pay close attention to the product reference to prevent hallucinations)",
+      hasModel ? "Model: (Preserve exact face and body proportions from the attached model reference image)" : null,
+      "Background: ",
     ]
       .filter(Boolean)
       .join("\n");
