@@ -14,6 +14,7 @@ import {
 import { Button } from "@evetry/ui/components/ui/button";
 import { WorkspaceOverlay } from "@evetry/ui/components/workspace-overlay";
 import { WorkspaceDocument } from "@evetry/ui/components/workspace-document";
+import { extractImageFilesFromClipboardEvent } from "@evetry/ui/lib/clipboard";
 import type { StudioProps, StudioSidebarMode } from "./studio-types";
 import { StudioProvider, useStudio } from "./studio-context";
 import { StudioSidebarNav } from "./panels/StudioSidebarNav";
@@ -46,7 +47,27 @@ function StudioLayout({
   const [projectOpen, setProjectOpen] = useState(false);
   const mobile = useMediaQuery("(max-width: 1023px)");
   return (
-    <div className="forma-studio flex h-full min-h-0 flex-col overflow-hidden bg-background">
+    <div
+      className="forma-studio flex h-full min-h-0 flex-col overflow-hidden bg-background"
+      onPaste={async (event) => {
+        const target = event.target as HTMLElement | null;
+        if (
+          target &&
+          (target.tagName === "INPUT" ||
+            target.tagName === "TEXTAREA" ||
+            target.isContentEditable)
+        ) {
+          return;
+        }
+        const files = await extractImageFilesFromClipboardEvent(
+          event.nativeEvent,
+        );
+        if (files[0]) {
+          event.preventDefault();
+          void studio.handleFileUpload(files[0]);
+        }
+      }}
+    >
       <input
         ref={studio.uploadRef}
         type="file"

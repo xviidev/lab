@@ -78,7 +78,9 @@
 .spark-outfit-row { display: flex; align-items: center; gap: 4px; }
 .spark-outfit-row > .spark-action-row { flex: 1; min-width: 0; width: auto; border: 0; min-height: 76px; }
 .spark-outfit-row .spark-row-icon { width: 48px; height: 52px; }
-.spark-upload-field { border: 1px dashed var(--border); border-radius: var(--radius-lg); padding: 0 8px; }
+.spark-upload-field { border: 1px dashed var(--border); border-radius: var(--radius-lg); padding: 0 8px; transition: border-color 0.15s ease, background-color 0.15s ease; }
+.spark-upload-field:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.spark-upload-field[data-dragging] { border-color: var(--ring); background: var(--muted); }
 .spark-upload-field .spark-action-row { border: 0; }
 .spark-prompt-body, .magic-page .spark-tool-active pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 320px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--muted); padding: 16px; font-size: 12px; line-height: 1.7; }
 .evetry-catalog, .evetry-catalog-collections, .evetry-catalog-collection { display: flex; flex-direction: column; gap: 16px; min-width: 0; }

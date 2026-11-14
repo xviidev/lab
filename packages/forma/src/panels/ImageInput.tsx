@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from 'react';
-import { ImageIcon, UploadIcon } from 'lucide-react';
+import { ClipboardPaste, ImageIcon, UploadIcon } from 'lucide-react';
 import { Button } from '@evetry/ui/components/ui/button';
 import { Field, FieldLabel } from '@evetry/ui/components/ui/field';
 import { Alert, AlertDescription } from '@evetry/ui/components/ui/alert';
@@ -8,6 +8,10 @@ import { SelectionCard } from '@evetry/ui/components/workspace-panel';
 import { SearchField } from '@evetry/ui/components/search-field';
 import { WorkspaceOverlay } from '@evetry/ui/components/workspace-overlay';
 import { readLocalImage } from '@evetry/ui/lib/local-image';
+import {
+  extractImageFilesFromClipboardEvent,
+  readImageFilesFromClipboard,
+} from '@evetry/ui/lib/clipboard';
 import { useStudio } from '../studio-context';
 
 /** Choose for the invoking field; never navigate away or write page.image implicitly. */
@@ -45,19 +49,42 @@ export function ImageInput({ label, value, onChange }: {
     </SelectionCard>
     <WorkspaceOverlay open={open} onOpenChange={next => { if (!busy) setOpen(next); }} title={`Pilih ${label.toLocaleLowerCase('id')}`}
       toolbar={<div className="flex flex-col gap-3">
-        <Button disabled={busy} onClick={() => upload.current?.click()}><UploadIcon data-icon="inline-start" />{busy ? 'Memproses foto…' : 'Unggah dari perangkat'}</Button>
+        <div className="flex flex-wrap gap-2">
+          <Button disabled={busy} onClick={() => upload.current?.click()}><UploadIcon data-icon="inline-start" />{busy ? 'Memproses foto…' : 'Unggah dari perangkat'}</Button>
+          <Button variant="outline" disabled={busy} onClick={async () => {
+            try {
+              const files = await readImageFilesFromClipboard();
+              if (files[0]) void uploadFile(files[0]);
+            } catch (err) {
+              setError(err instanceof Error ? err.message : 'Gagal membaca clipboard.');
+            }
+          }}><ClipboardPaste data-icon="inline-start" />Tempel foto</Button>
+        </div>
         <SearchField label="Cari foto" value={query} onChange={event => setQuery(event.target.value)} />
       </div>}>
-      <input ref={upload} type="file" hidden accept="image/png,image/jpeg,image/webp" aria-label={`Unggah ${label}`} disabled={busy}
-        onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void uploadFile(file); }} />
-      {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {candidates.map(asset => <SelectionCard key={asset.image} layout="tile" selected={asset.image === value} disabled={busy} aria-label={`Gunakan ${asset.name}`} onClick={() => choose(asset.image)}>
-          <img src={asset.image} alt="" className="product-photo-preview aspect-square w-full object-contain" />
-          <span className="w-full truncate text-xs">{asset.name}</span>
-        </SelectionCard>)}
+      <div
+        onPaste={async (event) => {
+          if (busy) return;
+          const target = event.target as HTMLElement | null;
+          if (target && target.tagName === 'INPUT' && event.clipboardData?.getData('text/plain')) return;
+          const files = await extractImageFilesFromClipboardEvent(event.nativeEvent);
+          if (files[0]) {
+            event.preventDefault();
+            void uploadFile(files[0]);
+          }
+        }}
+      >
+        <input ref={upload} type="file" hidden accept="image/png,image/jpeg,image/webp" aria-label={`Unggah ${label}`} disabled={busy}
+          onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void uploadFile(file); }} />
+        {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {candidates.map(asset => <SelectionCard key={asset.image} layout="tile" selected={asset.image === value} disabled={busy} aria-label={`Gunakan ${asset.name}`} onClick={() => choose(asset.image)}>
+            <img src={asset.image} alt="" className="product-photo-preview aspect-square w-full object-contain" />
+            <span className="w-full truncate text-xs">{asset.name}</span>
+          </SelectionCard>)}
+        </div>
+        {!candidates.length && <Empty><EmptyHeader><EmptyTitle>{query ? 'Foto tidak ditemukan' : 'Belum ada foto'}</EmptyTitle></EmptyHeader></Empty>}
       </div>
-      {!candidates.length && <Empty><EmptyHeader><EmptyTitle>{query ? 'Foto tidak ditemukan' : 'Belum ada foto'}</EmptyTitle></EmptyHeader></Empty>}
     </WorkspaceOverlay>
   </Field>;
 }

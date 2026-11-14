@@ -1,7 +1,7 @@
 import { cn } from "@evetry/ui/lib/utils";
 /** Project-local library with optional Evetry catalog import. */
 import { lazy, Suspense, useRef, useState } from "react";
-import { FolderOpen, ImagePlus, Plus, X } from "lucide-react";
+import { ClipboardPaste, FolderOpen, ImagePlus, Plus, X } from "lucide-react";
 import { Button } from "@evetry/ui/components/ui/button";
 import {
   Card,
@@ -17,6 +17,10 @@ import { Alert, AlertDescription } from "@evetry/ui/components/ui/alert";
 import { readModelPhoto } from "@evetry/core/images/model-photo";
 import { patchWorkspace, type Workspace } from "@evetry/core/workspaces";
 import type { CuratedProduct } from "@evetry/core/types";
+import {
+  extractImageFilesFromClipboardEvent,
+  readImageFilesFromClipboard,
+} from "@evetry/ui/lib/clipboard";
 
 const EvetryCatalog = lazy(() =>
   import("@evetry/spark/evetry-catalog").then((module) => ({
@@ -49,6 +53,22 @@ export function ProjectLibrary({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const upload = useRef<HTMLInputElement>(null);
+
+  const processProductFile = async (file: File) => {
+    setBusy(true);
+    try {
+      setImage(await readModelPhoto(file));
+      setError("");
+    } catch (failure) {
+      setError(
+        failure instanceof Error
+          ? failure.message
+          : "Foto tidak dapat dibaca.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
   async function addProduct() {
     if (!name.trim() || !image) {
       setError("Isi nama dan unggah foto produk terlebih dahulu.");
@@ -167,7 +187,25 @@ export function ProjectLibrary({
               className={cn("grid gap-6", !collectionsOnly && "lg:grid-cols-2")}
             >
               {!collectionsOnly && (
-                <FieldGroup>
+                <FieldGroup
+                  onPaste={async (event) => {
+                    if (busy) return;
+                    const target = event.target as HTMLElement | null;
+                    if (
+                      target &&
+                      (target.tagName === "INPUT" || target.tagName === "TEXTAREA")
+                    ) {
+                      if (event.clipboardData?.getData("text/plain")) return;
+                    }
+                    const files = await extractImageFilesFromClipboardEvent(
+                      event.nativeEvent,
+                    );
+                    if (files[0]) {
+                      event.preventDefault();
+                      void processProductFile(files[0]);
+                    }
+                  }}
+                >
                   <Field>
                     <FieldLabel htmlFor="local-product-name">
                       Nama produk
@@ -220,20 +258,7 @@ export function ProjectLibrary({
                       onChange={async (event) => {
                         const file = event.target.files?.[0];
                         event.target.value = "";
-                        if (!file) return;
-                        setBusy(true);
-                        try {
-                          setImage(await readModelPhoto(file));
-                          setError("");
-                        } catch (failure) {
-                          setError(
-                            failure instanceof Error
-                              ? failure.message
-                              : "Foto tidak dapat dibaca.",
-                          );
-                        } finally {
-                          setBusy(false);
-                        }
+                        if (file) void processProductFile(file);
                       }}
                     />
                     {image && (
@@ -243,14 +268,37 @@ export function ProjectLibrary({
                         className="size-24 rounded-md border object-contain"
                       />
                     )}
-                    <Button
-                      variant="outline"
-                      disabled={busy}
-                      onClick={() => upload.current?.click()}
-                    >
-                      <ImagePlus data-icon="inline-start" />
-                      {image ? "Ganti foto" : "Unggah foto"}
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        variant="outline"
+                        disabled={busy}
+                        onClick={() => upload.current?.click()}
+                      >
+                        <ImagePlus data-icon="inline-start" />
+                        {image ? "Ganti foto" : "Unggah foto"}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={busy}
+                        title="Tempel gambar dari clipboard (Ctrl+V)"
+                        onClick={async () => {
+                          try {
+                            const files = await readImageFilesFromClipboard();
+                            if (files[0]) void processProductFile(files[0]);
+                          } catch (failure) {
+                            setError(
+                              failure instanceof Error
+                                ? failure.message
+                                : "Foto tidak dapat dibaca dari clipboard.",
+                            );
+                          }
+                        }}
+                      >
+                        <ClipboardPaste data-icon="inline-start" />
+                        Tempel foto
+                      </Button>
+                    </div>
                   </Field>
                   <Button disabled={busy} onClick={() => void addProduct()}>
                     <Plus data-icon="inline-start" />

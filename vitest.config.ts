@@ -9,6 +9,7 @@ export default defineConfig({
     },
   },
   test: {
+    pool: "threads",
     include: [
       "apps/*/src/**/*.test.{ts,tsx}",
       "packages/*/src/**/*.test.{ts,tsx}",

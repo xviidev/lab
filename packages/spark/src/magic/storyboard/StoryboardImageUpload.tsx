@@ -62,6 +62,7 @@ export function StoryboardImageUpload({
       accept="image/png,image/jpeg,image/webp"
       multiple={false}
       busy={busy}
+      onError={onError}
       onFiles={(files) => {
         const file = files[0];
         if (!file) return;

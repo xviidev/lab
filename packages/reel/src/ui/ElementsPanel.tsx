@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from "react";
-import { Square, Circle, Triangle, Star, ArrowRight, ImagePlus, ArrowLeft } from "lucide-react";
+import { Square, Circle, Triangle, Star, ArrowRight, ImagePlus, ArrowLeft, ClipboardPaste } from "lucide-react";
 import { Button } from "@evetry/ui/components/ui/button";
 import { Field, FieldGroup, FieldLabel, FieldSet, FieldLegend } from "@evetry/ui/components/ui/field";
 import { SelectionCard } from "@evetry/ui/components/workspace-panel";
@@ -13,6 +13,7 @@ import { NumberField } from "@evetry/ui/components/number-field";
 import { elementTemplates } from "../engine/element-templates";
 import { placeElement, defaultImageElement, defaultShapeElement, elementClipDuration } from "../engine/element-placement";
 import { CompositionEditor, CompositionPreview } from "./CompositionEditor";
+import { extractImageFilesFromClipboardEvent, readImageFilesFromClipboard } from "@evetry/ui/lib/clipboard";
 
 const templatePreviews = elementTemplates.map(template => ({ ...template, preview: template.create() }));
 
@@ -55,7 +56,19 @@ export function ElementsPanel({ selected, trackId }: { selected?: ReelClip; trac
     } catch (error) { setError(error instanceof DOMException && error.name === "EncodingError" ? "Gambar tidak dapat dibaca. Gunakan PNG, JPEG, atau WebP." : error instanceof Error ? error.message : "Gambar tidak dapat dibaca."); }
     finally { setBusy(false); }
   }
-  return <FieldGroup>
+  return <FieldGroup
+    tabIndex={0}
+    onPaste={async (event) => {
+      if (busy) return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
+      const files = await extractImageFilesFromClipboardEvent(event.nativeEvent);
+      if (files[0] && ["image/png", "image/jpeg", "image/webp"].includes(files[0].type)) {
+        event.preventDefault();
+        void addImage(files[0], files[0].name);
+      }
+    }}
+  >
     {!element && <>
     <div className="grid grid-cols-2 gap-2" aria-label="Template elemen">
       {templatePreviews.map(template => <SelectionCard key={template.id} selected={false} layout="tile"
@@ -80,7 +93,21 @@ export function ElementsPanel({ selected, trackId }: { selected?: ReelClip; trac
       onChange={event => { const file = event.target.files?.[0]; event.target.value = "";
         if (file && ["image/png", "image/jpeg", "image/webp"].includes(file.type)) void addImage(file, file.name);
         else if (file) setError("Gunakan gambar PNG, JPEG, atau WebP."); }} />
-    <Button variant="outline" disabled={busy} onClick={() => input.current?.click()}><ImagePlus data-icon="inline-start" />{busy ? "Mengimpor gambar…" : "Impor gambar"}</Button>
+    <div className="flex flex-wrap gap-2">
+      <Button variant="outline" disabled={busy} onClick={() => input.current?.click()}><ImagePlus data-icon="inline-start" />{busy ? "Mengimpor gambar…" : "Impor gambar"}</Button>
+      <Button variant="outline" disabled={busy} onClick={async () => {
+        try {
+          const files = await readImageFilesFromClipboard();
+          if (files[0] && ["image/png", "image/jpeg", "image/webp"].includes(files[0].type)) {
+            void addImage(files[0], files[0].name);
+          } else if (files[0]) {
+            setError("Gunakan gambar PNG, JPEG, atau WebP.");
+          }
+        } catch (err) {
+          setError(err instanceof Error ? err.message : "Gagal membaca clipboard.");
+        }
+      }}><ClipboardPaste data-icon="inline-start" />Tempel gambar</Button>
+    </div>
     <IconPicker label="Tambah ikon" value={icon} onChange={value => {
       setIcon(value);
       try {

@@ -1,7 +1,7 @@
 import { useId, useState, useRef } from 'react'
 import type { CuratedProduct } from '@evetry/core/types'
 import { PRODUCT_PHOTO_VIEWS, type ProductPhotoView } from '@evetry/core/product-presentation'
-import { ArrowLeft, ArrowRight, Expand, ImagePlus, RefreshCw, Star, Trash2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ClipboardPaste, Expand, ImagePlus, RefreshCw, Star, Trash2 } from 'lucide-react'
 import { Button } from '@evetry/ui/components/ui/button'
 import { Badge } from '@evetry/ui/components/ui/badge'
 import { Field, FieldGroup, FieldLabel } from '@evetry/ui/components/ui/field'
@@ -12,6 +12,7 @@ import { Empty, EmptyHeader, EmptyTitle } from '@evetry/ui/components/ui/empty'
 import { WorkspaceOverlay } from '@evetry/ui/components/workspace-overlay'
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@evetry/ui/components/ui/alert-dialog'
 import { SparkUpload } from '@evetry/ui/mobile'
+import { extractImageFilesFromClipboardEvent, readImageFilesFromClipboard } from '@evetry/ui/lib/clipboard'
 
 type Photo = NonNullable<CuratedProduct['photos']>[number]
 
@@ -34,7 +35,21 @@ export function ProductPhotoGallery({ photos, busy, onChange, onUpload, onReplac
     ;[next[index], next[other]] = [next[other], next[index]]
     onChange(next)
   }
-  return <div className="flex min-w-0 flex-col gap-4 py-3">
+  return <div
+    className="flex min-w-0 flex-col gap-4 py-3"
+    tabIndex={0}
+    onPaste={async (event) => {
+      if (busy) return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+      const files = await extractImageFilesFromClipboardEvent(event.nativeEvent);
+      if (files.length) {
+        event.preventDefault();
+        if (photos.length >= 12) return;
+        onUpload(files);
+      }
+    }}
+  >
     {!photo ? <Empty><EmptyHeader><EmptyTitle>Belum ada foto</EmptyTitle></EmptyHeader></Empty> : <>
       <div className="flex items-center justify-between gap-2">
         <Badge variant="secondary">{index === 0 ? 'Foto utama' : `Foto ${index + 1}`}</Badge>
@@ -56,6 +71,23 @@ export function ProductPhotoGallery({ photos, busy, onChange, onUpload, onReplac
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" size="sm" disabled={busy || index === 0} onClick={() => onChange([photo, ...photos.filter(item => item.id !== photo.id)])}><Star data-icon="inline-start" />Jadikan utama</Button>
         <Button variant="outline" size="sm" disabled={busy} onClick={() => replaceInput.current?.click()}><RefreshCw data-icon="inline-start" />Ganti foto</Button>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={busy}
+          title="Tempel gambar pengganti dari clipboard"
+          onClick={async () => {
+            try {
+              const files = await readImageFilesFromClipboard();
+              if (files[0]) onReplace(photo.id, files[0]);
+            } catch {
+              // ignore
+            }
+          }}
+        >
+          <ClipboardPaste data-icon="inline-start" />
+          Tempel pengganti
+        </Button>
         <div className="ml-auto flex gap-1">
         <Button variant="outline" size="icon-sm" disabled={busy || index === 0} aria-label="Geser foto ke kiri" onClick={() => move(-1)}><ArrowLeft /></Button>
         <Button variant="outline" size="icon-sm" disabled={busy || index === photos.length - 1} aria-label="Geser foto ke kanan" onClick={() => move(1)}><ArrowRight /></Button>

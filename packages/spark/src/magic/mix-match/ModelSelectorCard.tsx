@@ -8,8 +8,12 @@ import {
   SparkSettingsSection,
   SparkTextField,
 } from "@evetry/ui/mobile";
-import { UploadCloudIcon, UserCheckIcon } from "lucide-react";
+import { UploadCloudIcon, UserCheckIcon, ClipboardPaste } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import {
+  extractImageFilesFromClipboardEvent,
+  readImageFilesFromClipboard,
+} from "@evetry/ui/lib/clipboard";
 import type { ModelPersona } from "../types";
 import {
   MODEL_PRESETS as PRESET_MODELS,
@@ -171,6 +175,7 @@ export function ModelSelectorCard({
         ) : activeTab === "upload" ? (
           <div
             className="spark-model-upload"
+            tabIndex={0}
             data-dragging={isDragging || undefined}
             onDragOver={(event) => {
               event.preventDefault();
@@ -182,6 +187,15 @@ export function ModelSelectorCard({
               setIsDragging(false);
               const file = event.dataTransfer.files.item(0);
               if (file) void handleFileChange(file);
+            }}
+            onPaste={async (event) => {
+              const files = await extractImageFilesFromClipboardEvent(
+                event.nativeEvent,
+              );
+              if (files[0]) {
+                event.preventDefault();
+                void handleFileChange(files[0]);
+              }
             }}
           >
             {model.sourceType === "local" && model.imageUrl && (
@@ -201,6 +215,24 @@ export function ModelSelectorCard({
               description="JPG, PNG, WEBP · Maksimal 10 MB"
               onClick={() => fileInputRef.current?.click()}
               disabled={isReading}
+            />
+            <SparkActionRow
+              label="Tempel foto model"
+              icon={<ClipboardPaste />}
+              description="Tempel gambar dari clipboard (Ctrl+V)"
+              disabled={isReading}
+              onClick={async () => {
+                try {
+                  const files = await readImageFilesFromClipboard();
+                  if (files[0]) void handleFileChange(files[0]);
+                } catch (err) {
+                  setUploadError(
+                    err instanceof Error
+                      ? err.message
+                      : "Gagal membaca clipboard.",
+                  );
+                }
+              }}
             />
             {model.sourceType === "local" && (
               <SparkActionRow

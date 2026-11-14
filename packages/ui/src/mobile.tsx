@@ -3,6 +3,7 @@ import {
   ArrowRight,
   Check,
   ChevronRight,
+  ClipboardPaste,
   Ellipsis,
   FolderOpen,
   ImagePlus,
@@ -60,6 +61,11 @@ import { Textarea } from "./components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "./components/ui/toggle-group";
 import { WorkspaceOverlay } from "./components/workspace-overlay";
 import { cn } from "./lib/utils";
+import {
+  extractImageFilesFromClipboardEvent,
+  extractImageFilesFromDataTransfer,
+  readImageFilesFromClipboard,
+} from "./lib/clipboard";
 
 export interface SparkOption {
   value: string;
@@ -776,6 +782,7 @@ export function SparkUpload({
   busy = false,
   onFiles,
   icon,
+  onError,
 }: {
   label: string;
   description: string;
@@ -784,17 +791,95 @@ export function SparkUpload({
   busy?: boolean;
   onFiles: (files: File[]) => void;
   icon?: ReactNode;
+  onError?: (message: string) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [pasteError, setPasteError] = useState("");
+
+  const processFiles = (files: File[]) => {
+    if (!files.length) return;
+    setPasteError("");
+    onFiles(multiple ? files : [files[0]]);
+  };
+
   return (
-    <div className="spark-upload-field">
-      <SparkActionRow
-        label={label}
-        description={busy ? "Menyiapkan aset…" : description}
-        icon={icon ?? <ImagePlus />}
-        disabled={busy}
-        onClick={() => input.current?.click()}
-      />
+    <div
+      className={cn("spark-upload-field", isDragging && "spark-upload-dragging")}
+      data-dragging={isDragging || undefined}
+      tabIndex={0}
+      role="region"
+      aria-label={`${label}. Tekan Ctrl+V untuk menempel gambar.`}
+      onDragOver={(event) => {
+        if (!busy) {
+          event.preventDefault();
+          setIsDragging(true);
+        }
+      }}
+      onDragLeave={() => setIsDragging(false)}
+      onDrop={(event) => {
+        event.preventDefault();
+        setIsDragging(false);
+        if (busy) return;
+        const files = extractImageFilesFromDataTransfer(event.dataTransfer);
+        if (files.length) {
+          processFiles(files);
+        }
+      }}
+      onPaste={async (event) => {
+        if (busy) return;
+        const files = await extractImageFilesFromClipboardEvent(event.nativeEvent);
+        if (files.length) {
+          event.preventDefault();
+          event.stopPropagation();
+          processFiles(files);
+        }
+      }}
+    >
+      <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <SparkActionRow
+            label={label}
+            description={busy ? "Menyiapkan aset…" : description}
+            icon={icon ?? <ImagePlus />}
+            disabled={busy}
+            onClick={() => input.current?.click()}
+          />
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="mr-1 shrink-0 gap-1.5"
+          disabled={busy}
+          title="Tempel gambar dari clipboard (Ctrl+V)"
+          aria-label={`Tempel gambar untuk ${label}`}
+          onClick={async () => {
+            try {
+              setPasteError("");
+              const files = await readImageFilesFromClipboard();
+              if (files.length) {
+                processFiles(files);
+              }
+            } catch (cause) {
+              const message =
+                cause instanceof Error
+                  ? cause.message
+                  : "Gagal membaca gambar dari clipboard.";
+              setPasteError(message);
+              onError?.(message);
+            }
+          }}
+        >
+          <ClipboardPaste className="size-4" />
+          <span className="hidden sm:inline">Tempel</span>
+        </Button>
+      </div>
+      {pasteError && (
+        <p role="alert" className="px-2 pb-2 text-xs text-destructive">
+          {pasteError}
+        </p>
+      )}
       <input
         ref={input}
         type="file"
@@ -806,7 +891,7 @@ export function SparkUpload({
         onChange={(event) => {
           const files = Array.from(event.target.files ?? []);
           event.target.value = "";
-          if (files.length) onFiles(files);
+          if (files.length) processFiles(files);
         }}
       />
     </div>
