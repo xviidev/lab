@@ -480,6 +480,27 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
     const bodyFraming = bodyFramingPrompt(frame.bodyFraming);
     const framingNote = bodyFraming ? ` Framing: ${bodyFraming}.` : "";
 
+    const activeProduct =
+      focusContext >= 0 ? contexts[focusContext] : contexts[0];
+    const productRefText =
+      contexts.length > 1 && focusContext < 0
+        ? contexts.map((c) => c.productName).join(", ")
+        : `${activeProduct?.productName ?? "Produk"}${activeProduct?.description ? ` (${activeProduct.description})` : ""}`;
+    const bgInfoText = frame.backgroundReference
+      ? `FRAME ${index + 1} BACKGROUND photo reference`
+      : draft.backgroundReference
+        ? "Attached BACKGROUND REFERENCE photo environment"
+        : "Locked environment from the approved START FRAME";
+    const frameReferencesBlock = [
+      "FRAME & REFERENSI",
+      `Start frame: ${startVisual}`,
+      isDual ? `End frame: ${targetEndVisual || startVisual}` : null,
+      `Produk: ${productRefText} (Harap perhatikan produk agar kamu tidak berhalusinasi)`,
+      `Background: ${bgInfoText}`,
+    ]
+      .filter(Boolean)
+      .join("\n");
+
     const frameModeEnabled = draft.frameModeEnabled !== false;
     const videoPrompt = imageOnly ? undefined : [
       frameModeEnabled
@@ -489,6 +510,7 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
                 : `Animate the shot between the supplied START FRAME and END FRAME as a single ${frame.seconds}-second transition, aspect ratio ${draft.ratio}. Interpolate smoothly between the two images.`)
             : `Animate the supplied START FRAME as a single ${frame.seconds}-second shot, aspect ratio ${draft.ratio}. Begin exactly from this image.`)
         : `Animate this single ${frame.seconds}-second video shot, aspect ratio ${draft.ratio}.`,
+      frameReferencesBlock,
       keyframeContext,
       `ACTION & MOTION:\n${motionInstruction}`,
       `CONTINUITY & FIDELITY:\n${draft.continuity ? `${draft.continuity} ` : ""}${frame.keyframeMode === "start_only" ? "STYLE HOLD: Preserve this exact styling, product materials, lighting, and environment of the approved START FRAME within the selected shot framing throughout the clip. Absolutely no clothing morphing, outfit transformation, or unintended state changes within this shot; keep movement natural, continuous, and grounded on this single look. " : "Maintain exact product materials, lighting, and environment of the approved START FRAME within the selected shot framing throughout the clip. "}Reduce or omit motion that would widen the crop or reveal unsupported scenery. Keep product details${hasModel ? " and model identity" : ""} consistent with ${frameModeEnabled ? "the designated keyframes and reference photos" : "all attached reference images"}.${framingNote}${bgRefNote}${flatLayNote}${rearNote} Enforce natural physical contact and realistic human ergonomics; no morphing, teleporting, phantom limbs, or floating elements. One continuous shot, no cuts, no new text. Preserve approved English copy unchanged and stable.`,

@@ -1525,3 +1525,14 @@ test("strict visual evidence and anti-hallucination rules are injected across al
   expect(board.frames[0].videoPrompt).toContain("realistic human ergonomics");
   expect(board.frames[0].videoPrompt).toContain("no morphing, teleporting, phantom limbs, or floating elements");
 });
+
+test("video prompt includes FRAME & REFERENSI section with start frame, product, and background guidance", () => {
+  const draft = selected();
+  const board = buildStoryboard(draft, [product]);
+  const videoPrompt = board.frames[0].videoPrompt!;
+  expect(videoPrompt).toContain("FRAME & REFERENSI");
+  expect(videoPrompt).toContain("Start frame:");
+  expect(videoPrompt).toContain("Produk:");
+  expect(videoPrompt).toContain("(Harap perhatikan produk agar kamu tidak berhalusinasi)");
+  expect(videoPrompt).toContain("Background:");
+});
