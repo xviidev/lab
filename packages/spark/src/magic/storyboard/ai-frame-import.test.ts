@@ -238,12 +238,10 @@ test("chain_to_next generates interpolation prompt targeting next frame visual a
   expect(board.frames[0].endImagePrompt).toBeUndefined(); // Uses Frame 2's start image instead
   expect(board.frames[0].videoPrompt).toContain("Animate the shot between the supplied START FRAME and END FRAME");
   expect(board.frames[0].videoPrompt).toContain("Interpolate smoothly between the two images, executing the physical action that bridges them.");
-  expect(board.frames[0].videoPrompt).toContain("KEYFRAME TRANSITION (CHAINED ACTION):");
-  expect(board.frames[0].videoPrompt).toContain("Hand holding the phone case with the metallic camera kickstand fully open"); // Frame 2 visual
+  expect(board.frames[0].videoPrompt).toContain("ACTION & MOTION:");
   expect(storyboardText(board)).toContain("PROMPT VIDEO INTERPOLASI");
 
   // Frame 3: start_only (Style Hold)
   expect(board.frames[2].videoPrompt).toContain("Animate the supplied START FRAME as a single 4-second shot");
   expect(board.frames[2].videoPrompt).toContain("STYLE HOLD: Preserve this exact styling, product materials, lighting, and environment");
-  expect(board.frames[2].videoPrompt).toContain("KEYFRAME START STATE (STYLE HOLD):");
 });

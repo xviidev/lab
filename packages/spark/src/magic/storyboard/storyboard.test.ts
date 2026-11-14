@@ -133,7 +133,6 @@ test("held garment reveal opens with the lens cover and has four unchanged-hero 
   );
   expect(board.frames[0].videoPrompt).toContain("no clothing morph");
   expect(board.frames[0].videoPrompt).toContain("START FRAME");
-  expect(board.frames[0].videoPrompt).toContain("KEYFRAME");
   expect(board.frames[0].imagePrompt).toContain("FULL-BODY SCALE LOCK");
   for (const frame of board.frames.slice(1)) {
     expect(frame.imagePrompt).not.toContain("simple, everyday at-home clothes");
@@ -690,9 +689,7 @@ test("each storyboard image and video prompt addresses one frame in the current 
   draft.frames[0].seconds = 8;
   const board = buildStoryboard(draft, [product]);
   expect(board.frames[0].title).toBe("Penutup");
-  expect(board.frames[0].imagePrompt).toContain(
-    "FRAME COMPOSITION — Penutup",
-  );
+  expect(board.frames[0].imagePrompt).toContain(board.frames[0].visual);
   expect(board.frames[0].imagePrompt).toContain("ONE standalone");
   expect(board.frames[0].videoPrompt).toContain("single 8-second shot");
   expect(board.totalSeconds).toBe(20);
@@ -1519,7 +1516,7 @@ test("strict visual evidence and anti-hallucination rules are injected across al
   expect(storyboardSheetPrompt(board)).toContain(STRICT_VISUAL_EVIDENCE_RULE);
 
   // Video prompt
-  expect(board.frames[0].videoPrompt).toContain("KEYFRAME TRANSITION:");
+  expect(board.frames[0].videoPrompt).not.toContain("KEYFRAME TRANSITION");
   expect(board.frames[0].videoPrompt).toContain("ACTION & MOTION:");
   expect(board.frames[0].videoPrompt).toContain("CONTINUITY & FIDELITY:");
   expect(board.frames[0].videoPrompt).toContain("realistic human ergonomics");
