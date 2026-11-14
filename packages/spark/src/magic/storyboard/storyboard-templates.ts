@@ -274,7 +274,7 @@ const PRODUCT_TEMPLATES: StoryboardTemplate[] = [
   {
     id: "phone-case",
     label: storyboardCatalog["phone-case"].templateTitle,
-    description: "Pegang → Gerak ringan → Tampak akhir",
+    description: "Genggam → Miringkan sisi → Tahan mantap",
     aiPromptGuidance:
       "Focus on the phone case held naturally in hand: identify features truly visible in the reference photos (e.g., camera cutout/bezel, side bumper, buttons, MagSafe ring, kickstand, textures/branding). Compose concise, high-signal descriptions. When frames represent a continuous physical progression or feature deployment (e.g. kickstand opening, angle rotation), use keyframeMode: 'chain_to_next' so Frame N bridges causally into Frame N+1's starting visual. When frames represent independent angles or distinct styling without state changes, use keyframeMode: 'start_only' (Style Hold). The final frame uses 'start_end' for a steady final hold or 'start_only'. Always describe the exact causal hand/finger movement for any feature state change; never let parts open or morph by themselves. Maintain clean natural grip on the outer edges.",
     defaults: {
@@ -282,7 +282,7 @@ const PRODUCT_TEMPLATES: StoryboardTemplate[] = [
       backgroundPresetId: "meja-case",
       roomHeight: "standard",
       primaryVisual:
-        "Close-up of a hand naturally holding the approved phone case by its side edges at realistic scale, keeping its exterior surface and camera cutout clearly readable.",
+        "Close-up 9:16 vertical product showcase of a smartphone fitted inside the approved phone case, held naturally by a single hand along its outer edges, highlighting its exterior surface, camera surround bezel, and side rails at realistic scale.",
       direction: {
         shotType:
           "close-up product-in-hand photograph focused on the phone case held naturally",
@@ -295,28 +295,28 @@ const PRODUCT_TEMPLATES: StoryboardTemplate[] = [
     },
     frames: [
       shot(
-        "Held Front View",
-        "One hand naturally holds the approved phone case along its side edges, showing the source-established exterior face, artwork, and camera cutout clearly at realistic scale. Fingers rest lightly on the outer rim without blocking the case design.",
-        "Keep the fingers resting naturally on the edges with a tiny steady hand shift and subtle tilt within the supported view so light glides softly across the surface. Do not flip to an unseen inner side.",
-        "",
+        "Natural Hand Grip",
+        "A hand naturally holds the smartphone fitted inside the approved phone case along its outer perimeter edges, fingers resting lightly on the rails without blocking the rear shell, displaying the exterior case finish and camera bezel clearly at realistic scale.",
+        "The fingers and thumb gently adjust their grip along the perimeter rails, tilting the upper half of the phone slightly toward the viewer to catch soft light sheen across the exterior surface and camera bezel.",
+        "The hand tilts the phone slightly forward and rotates its wrist gently to the right, bringing the camera bezel and upper corner closer into focus while keeping a secure grip on the outer edges.",
         undefined,
         6,
-        "start_only",
+        "chain_to_next",
       ),
       shot(
-        "Subtle Tilt in Hand",
-        "The same hand gently holds the phone case at a slight, casual angle in a relaxed grip, keeping only source-supported exterior edges, button cutouts, and camera bezel visible.",
-        "A small relaxed finger shift and gentle side-to-side tilt within the approved visible angle; keep the phone case steady in hand without revealing unseen inner faces.",
-        "",
+        "Gentle Side Tilt",
+        "Continuing from the tilted rear grip, the hand holds the phone case angled toward the right, showcasing the upper rear surface and raised camera surround.",
+        "Using a slow, controlled wrist rotation, the hand turns the phone smoothly along its vertical axis from the angled rear view into a three-quarter side profile, highlighting the slim contour and tactile side buttons.",
+        "The hand rotates the phone smoothly toward a three-quarter side profile, clearly revealing the side rail, tactile button cutouts, and edge contour.",
         undefined,
         6,
-        "start_only",
+        "chain_to_next",
       ),
       shot(
         "Steady Final Hold",
-        "Calm closing hold of the same approved phone case resting naturally in the hand toward the camera, centered with balanced breathing room around the fingers and case.",
-        "Hold the case steady in hand with only minimal natural micro-movement so the complete visible design remains sharp and readable.",
-        "A clean, steady final view of the phone case held comfortably in hand with every visible detail intact.",
+        "Held in a clean three-quarter profile grip by the lower edges, the phone displays both the rear shell, camera surround, and the side rail with its tactile buttons.",
+        "The fingers guide the phone smoothly back from the three-quarter profile into an upright, well-balanced hero angle and settle into a calm, steady hold with minimal micro-movement.",
+        "The hand rotates the phone back into a balanced, upright rear-angled showcase pose and holds completely steady, presenting the full case design in a calm final hold.",
         undefined,
         6,
         "start_end",
