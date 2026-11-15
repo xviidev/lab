@@ -61,6 +61,34 @@ function selected() {
   };
 }
 
+test("keyframe instructions stay compact while product JSON is included verbatim", () => {
+  const draft = selected();
+  draft.backgroundReference = {};
+  draft.frames[1].visual = "Angle the product gently to the right.";
+  draft.frames[1].keyframeMode = "start_end";
+  draft.frames[1].endVisual = "Hold the slight side tilt.";
+  const attributeJson = JSON.stringify({
+    schema_version: "1.0",
+    product_type: "Lamp",
+    product_identity: { variant_name: "Blue" },
+    category_specific_attributes: { unusual_fixture_detail: "Custom detail ".repeat(500) },
+    specifications: { available_variants: ["Navy", "Beige"], dimensions: [30, 12, 10] },
+  }, null, 2);
+  const board = buildStoryboard(draft, [{ ...product, name: "Lamp", attributeJson }]);
+  const frame = board.frames[1];
+  for (const prompt of [frame.imagePrompt, frame.endImagePrompt!]) {
+    expect(prompt).toContain("FRAME & REFERENCES\nStart frame: ");
+    expect(prompt).toContain("Product:  (Please pay close attention to the product reference to prevent hallucinations)\nBackground: ");
+    expect(prompt).toContain(`PRODUCT 1 ATTRIBUTES (JSON):\n${attributeJson}`);
+    expect(prompt).toContain("Keep unsupported surfaces cropped or occluded");
+    expect(prompt).not.toContain("BACKGROUND / FRAMING PRIORITY");
+    expect(prompt).not.toContain("FRAME DIRECTION PRIORITY");
+    expect(prompt.length - attributeJson.length).toBeLessThan(2400);
+  }
+  expect(frame.imagePrompt).toContain("Use panel FRAME 2");
+  expect(board.products[0].attributeJson).toBe(attributeJson);
+});
+
 test("prompt edits survive backups, reach exports and expire when their generated source changes", () => {
   const draft = selected();
   draft.frames[0].keyframeMode = "start_end";
@@ -428,7 +456,7 @@ test("before wardrobe exceptions reach stills and the sheet without weakening af
   expect(before.visualDirection).toContain("mismatched casual clothing");
   expect(board.frames[2].imagePrompt).not.toContain("WARDROBE EXCEPTION");
   expect(board.frames[2].imagePrompt).toContain(
-    "Keep person identity and product details",
+    "visual authority for product identity and details",
   );
   expect(storyboardSheetPrompt(board)).toContain("BEFORE / AFTER EXCEPTION");
   expect(board.frames[1].videoPrompt).toContain("until it covers the lens");
@@ -1056,7 +1084,7 @@ test("stock background text in saved frames is neutralized without rewriting cus
   // A wrong generated sheet cannot override the master background during extraction.
   draft.sheetImageUrl = "data:image/png;base64,AQ==";
   expect(buildStoryboard(draft, [product]).frames[0].imagePrompt).toContain(
-    "restore only the corresponding in-frame background region",
+    "using the product photos and the in-crop background direction",
   );
 });
 
@@ -1200,7 +1228,11 @@ test.each(["4:5", "9:16", "16:9", "1:1"] as const)(
         .filter((value): value is string => Boolean(value)),
     ];
     for (const prompt of stillPrompts) {
-      expect(prompt).toContain(BACKGROUND_FRAMING_RULE);
+      expect(prompt).toContain(
+        prompt === sheet || prompt === board.primaryPhotoPrompt
+          ? BACKGROUND_FRAMING_RULE
+          : "The selected crop takes priority over pose and background coverage",
+      );
       expect(prompt.toLowerCase()).toContain(`aspect ratio ${ratio}`);
       expect(prompt).not.toContain(
         "Background instructions have priority over composition",
@@ -1260,7 +1292,7 @@ test("a legacy Before setting cannot change an ordinary frame's wardrobe", () =>
   for (const frame of board.frames) {
     expect(frame.imagePrompt).not.toContain("WARDROBE EXCEPTION");
     expect(frame.imagePrompt).toContain(
-      "Keep person identity and product details",
+      "visual authority for product identity and details",
     );
     expect(frame.visualDirection).toContain("Quantity:");
   }
@@ -1515,8 +1547,8 @@ test("strict visual evidence and anti-hallucination rules are injected across al
   expect(board.primaryPhotoPrompt).toContain("STRICT VISUAL EVIDENCE & ZERO GUESSWORK");
   expect(board.primaryPhotoPrompt).toContain("Depict ONLY product features, colors, materials, seams, and details");
   expect(board.primaryPhotoPrompt).toContain("Do NOT extrapolate, guess, or assume unseen product geometry");
-  expect(board.frames[0].imagePrompt).toContain(STRICT_VISUAL_EVIDENCE_RULE);
-  expect(board.frames[0].endImagePrompt).toContain(STRICT_VISUAL_EVIDENCE_RULE);
+  expect(board.frames[0].imagePrompt).toContain("Keep unsupported surfaces cropped or occluded");
+  expect(board.frames[0].endImagePrompt).toContain("Keep unsupported surfaces cropped or occluded");
   expect(storyboardSheetPrompt(board)).toContain(STRICT_VISUAL_EVIDENCE_RULE);
 
   // Video prompt
@@ -1567,7 +1599,7 @@ test("image and video prompts include English FRAME & REFERENCES block with prod
   expect(frameWithModel.endImagePrompt).toContain("Model: (Preserve exact face and body proportions from the attached model reference image)");
 });
 
-test("product JSON attributes are injected into frame image, end image, and video prompts without redundant name/description", () => {
+test("product JSON is retained in stills and video prompts", () => {
   const draft = selected();
   draft.frames[0].keyframeMode = "start_end";
   draft.frames[0].endVisual = "Stand still facing camera.";
@@ -1590,14 +1622,12 @@ test("product JSON attributes are injected into frame image, end image, and vide
   expect(board.primaryPhotoPrompt).toContain('"collar":"mandarin collar"');
 
   // Start frame image prompt
-  expect(frame.imagePrompt).toContain("PRODUCT 1 ATTRIBUTES (JSON):");
-  expect(frame.imagePrompt).toContain('"collar":"mandarin collar"');
+  expect(frame.imagePrompt).toContain(`PRODUCT 1 ATTRIBUTES (JSON):\n${detailedProduct.attributeJson}`);
   expect(frame.imagePrompt).not.toContain("PRODUCT 1: Kemeja biru · Lokal");
   expect(frame.imagePrompt).not.toContain("Details: Katun tenun");
 
   // End frame image prompt
-  expect(frame.endImagePrompt).toContain("PRODUCT 1 ATTRIBUTES (JSON):");
-  expect(frame.endImagePrompt).toContain('"collar":"mandarin collar"');
+  expect(frame.endImagePrompt).toContain(`PRODUCT 1 ATTRIBUTES (JSON):\n${detailedProduct.attributeJson}`);
   expect(frame.endImagePrompt).not.toContain("PRODUCT 1: Kemeja biru · Lokal");
 
   // Video prompt

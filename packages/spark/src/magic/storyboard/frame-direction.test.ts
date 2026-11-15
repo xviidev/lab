@@ -67,7 +67,7 @@ test("top styling, selected details, optics and crop restrictions reach still pr
     expect(prompt).toContain("existing visible buttons");
     expect(prompt).toContain("face and head outside");
     expect(prompt).toContain("Lens look: 85mm");
-    expect(prompt).toContain("crop/visibility second");
+    expect(prompt).toContain("The selected crop takes priority over pose and background coverage");
   }
   expect(frame.videoPrompt).not.toContain("Tuck the top");
   expect(buildStoryboard(input, [product]).primaryPhotoPrompt).toContain(

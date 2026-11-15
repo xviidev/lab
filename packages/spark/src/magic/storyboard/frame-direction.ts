@@ -19,6 +19,7 @@ export function frameDirectionPrompt(
 ) {
   const isBeforeLook = templateWardrobePrompt.startsWith("WARDROBE EXCEPTION");
   const isSheetPanel = lockEnvironment && sharedScene;
+  const isKeyframe = lockEnvironment && !sharedScene;
   const direction = frame.direction ?? createStoryboardDirection();
   const shot = getComposition(direction.shotType);
   const pose =
@@ -79,6 +80,8 @@ export function frameDirectionPrompt(
               createStoryboardProductStyle(id),
             products.find((product) => product.id === id)!,
             index,
+            "scene",
+            isKeyframe,
           ),
         )
         .join("\n\n");
@@ -93,8 +96,10 @@ export function frameDirectionPrompt(
     isSheetPanel
       ? ""
       : templateWardrobePrompt ||
-          "FRAME DIRECTION PRIORITY: product photo fidelity and identity first; the selected crop/visibility second; creative pose and camera suggestions third. A model reference does not require showing the face or whole body.",
-    isSheetPanel ? "" : modelContext,
+          (!isKeyframe && "FRAME DIRECTION PRIORITY: product photo fidelity and identity first; the selected crop/visibility second; creative pose and camera suggestions third. A model reference does not require showing the face or whole body."),
+    isKeyframe && !hasModel
+      ? "Preserve a supplied person or hand identity within the crop. Without a supporting photo, use a product-only display."
+      : isSheetPanel ? "" : modelContext,
     `Photographic style: ${style}. Camera: ${camera}. Lens look: ${direction.lens.replace("_", " ")}, realistic optics without wide-angle stretching. Focus: ${depth}.`,
     direction.shotType
       ? `Framing: ${direction.shotType}. ${shot?.framing ?? "Follow the requested crop."} ${shot?.poseDirection ?? ""}`
@@ -102,7 +107,7 @@ export function frameDirectionPrompt(
         ? ""
         : "Framing: keep the selected visible products clearly readable; leave natural safe margins.",
     pose &&
-      `Pose intent: ${pose}. The crop takes precedence: never widen the frame or introduce a full body/face to satisfy pose instructions. Without a separately supplied person, interpret this only as product arrangement.`,
+      `Pose intent: ${pose}.${isKeyframe ? "" : " The crop takes precedence: never widen the frame or introduce a full body/face to satisfy pose instructions. Without a separately supplied person, interpret this only as product arrangement."}`,
     direction.hideFace &&
       "Keep the face and head outside the frame; never add a face just to establish identity.",
     !lockEnvironment &&
@@ -113,7 +118,7 @@ export function frameDirectionPrompt(
     isSheetPanel || direction.textMode !== "english"
       ? ""
       : ENGLISH_IMAGE_TEXT_RULES,
-    text,
+    (!isKeyframe || direction.textMode === "english") && text,
   ]
     .filter(Boolean)
     .join("\n\n");

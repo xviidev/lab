@@ -82,6 +82,33 @@ describe("enhance prompt access", () => {
       messages: [expect.objectContaining({ role: "system" }), { role: "user", content: "Source prompt" }],
       max_tokens: 4096,
     });
+    expect(JSON.parse(String(init.body)).messages[0].content).not.toContain("Storyboard still");
+  });
+
+  it.each([
+    ["Create ONE standalone photorealistic START FRAME for shot 2.", ""],
+    ["Create ONE standalone photorealistic image for the END FRAME of shot 2 of 3.", "End frame: \n"],
+  ])("uses visual fidelity instructions and preserves the reference rows for %s", async (opening, endRow) => {
+    const references = `FRAME & REFERENCES\nStart frame: \n${endRow}Product:  (Please pay close attention to the product reference to prevent hallucinations)\nBackground: `;
+    const retainedFacts = 'PRODUCT 1 ATTRIBUTES (JSON):\n{\n  "color": "grey",\n\n  "custom": {"values": [1, null]}\n}\n\nPRODUCT 2 ATTRIBUTES (JSON):\n{"dimensions":[2,3]}';
+    const source = `${opening} Aspect ratio 9:16.\n\n${references}\n\n${retainedFacts}\n\nOriginal composition`;
+    const rewritten = endRow ? "" : "\n\nFRAME & REFERENCES\nStart frame: added value\nProduct: rewritten\nBackground: added value";
+    gateway.mockResolvedValueOnce(Response.json({
+      choices: [{ message: { content: `Refined opening${rewritten}\n\nRefined composition` } }],
+    }));
+
+    const response = await onRequest({ request: request(key, JSON.stringify({ prompt: source })), env });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      prompt: `Refined opening\n\n${references}\n\n${retainedFacts}\n\nRefined composition`,
+    });
+    const [system, user] = JSON.parse(String(gateway.mock.calls[0][1].body)).messages;
+    expect(user.content).toBe(`${opening} Aspect ratio 9:16.\n\n${references}\n\nOriginal composition`);
+    expect(system.content).toContain("strict visual authority");
+    expect(system.content).toContain("Copy the FRAME & REFERENCES block verbatim");
+    expect(system.content).toContain("Product JSON is restored separately after editing");
+    expect(system.content).toContain("Shorten the surrounding instructions by merging repeated rules");
+    expect(system.content).toContain("per-frame override");
   });
 
   it("keeps upstream errors private and reports rate limits", async () => {

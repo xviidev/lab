@@ -16,6 +16,7 @@ export function productPresentationPrompt(
   product: PresentationProduct,
   index: number,
   mode: "scene" | "standalone" = "scene",
+  compactKeyframe = false,
 ) {
   const setting = normalizeProductPresentation(saved, product, mode);
   if (!setting.inFrame)
@@ -33,8 +34,15 @@ export function productPresentationPrompt(
     detailOptions(type).some((option) => option.value === detail),
   );
   return [
-    `PRODUCT ${index + 1} (${type}): included within the selected crop. Quantity: ${setting.quantity} source-consistent product unit(s), including a source pair as one unit when applicable. Add no unrequested duplicates.`,
-    `Presentation: ${setting.layout !== "as_reference" && setting.quantity > 1 && setting.presentation === "as_reference" ? "Follow the explicitly selected product-only group layout; the references establish product identity and construction, not a conflicting wearable arrangement." : presentation.instruction} ${mode === "standalone" ? (isDisplayForm(setting.presentation) ? "Display the product on the explicitly selected inanimate retail form only; remove all living people, faces and human skin from the source. The form is a styling fixture, never a human model." : "This is a product-only photograph; remove all people and body parts even if present in the source.") : "Human interaction requires a supplied person/hand reference; otherwise use a product-only display. Reference identity never forces a face or full body into the frame."}`,
+    compactKeyframe
+      ? `PRODUCT ${index + 1}. Quantity: ${setting.quantity} catalogue unit(s), counting a source pair as one.`
+      : `PRODUCT ${index + 1} (${type}): included within the selected crop. Quantity: ${setting.quantity} source-consistent product unit(s), including a source pair as one unit when applicable. Add no unrequested duplicates.`,
+    compactKeyframe && setting.presentation === "as_reference" &&
+      (setting.layout === "as_reference" || setting.quantity === 1) &&
+      "Follow the source arrangement where compatible with the requested composition.",
+    compactKeyframe
+      ? setting.presentation !== "as_reference" && `Presentation: ${presentation.instruction}`
+      : `Presentation: ${setting.layout !== "as_reference" && setting.quantity > 1 && setting.presentation === "as_reference" ? "Follow the explicitly selected product-only group layout; the references establish product identity and construction, not a conflicting wearable arrangement." : presentation.instruction} ${mode === "standalone" ? (isDisplayForm(setting.presentation) ? "Display the product on the explicitly selected inanimate retail form only; remove all living people, faces and human skin from the source. The form is a styling fixture, never a human model." : "This is a product-only photograph; remove all people and body parts even if present in the source.") : "Human interaction requires a supplied person/hand reference; otherwise use a product-only display. Reference identity never forces a face or full body into the frame."}`,
     capabilities.grouping &&
       setting.quantity > 1 &&
       setting.layout !== "as_reference" &&
@@ -71,10 +79,10 @@ export function productPresentationPrompt(
       setting.contentState !== "as_reference" &&
       `Contents: ${setting.contentState}. Only show source-established contents and amounts. Do not invent ingredients, liquid type, capacity, thermal behavior or leakproof claims.`,
     supportedDetails.length
-      ? `Prioritize these visible details: ${supportedDetails.join(", ")}. Only show features and angles actually supported by the attached product photos; never fabricate missing sides, ports, cutouts, controls, seams or material properties.`
-      : "Preserve source-visible details within the chosen crop.",
+      ? `Prioritize these visible details: ${supportedDetails.join(", ")}.${compactKeyframe ? "" : " Only show features and angles actually supported by the attached product photos; never fabricate missing sides, ports, cutouts, controls, seams or material properties."}`
+      : !compactKeyframe && "Preserve source-visible details within the chosen crop.",
     setting.note && `Product-specific creative direction: ${setting.note}`,
-    "Preserve exact product geometry, color, proportions, construction, labels and source branding. Product photos and supplied facts take precedence over generic use presets.",
+    !compactKeyframe && "Preserve exact product geometry, color, proportions, construction, labels and source branding. Product photos and supplied facts take precedence over generic use presets.",
   ]
     .filter(Boolean)
     .join("\n");

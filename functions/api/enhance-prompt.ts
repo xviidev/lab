@@ -9,6 +9,61 @@ const instructions = {
   artwork: "Polish this artwork copy. Keep it concise, visually scannable, and in the same language. Preserve the meaning, brand names, and facts. Keep it on one line if the original is one line.",
   caption: "Polish this on-screen video text for readability. Keep it concise and in the same language. Preserve the meaning and facts.",
 };
+const storyboardFrameInstructions = [
+  "For this Storyboard still, produce a compact, production-ready prompt. Open with the requested standalone frame, shot number, aspect ratio and output restrictions.",
+  "Copy the FRAME & REFERENCES block verbatim, including its heading, labels, blank values, optional Model or End frame rows, and product reminder. Use separate sections for reference priority and for composition and photography. Keep each rule in one place.",
+  "Give the product photos strict visual authority. Tell the image generator to depict only photo-supported details and keep unsupported surfaces hidden or cropped. Product JSON is restored separately after editing. Do not rewrite, infer or restate product attributes. Apply these rules to every product category.",
+  "If a storyboard panel is specified, use it for its stated role, usually camera angle, pose and crop. Preserve any explicit styling exception. Use the product photos for appearance.",
+  "Use the specified background reference or per-frame override for the environment visible inside the selected crop. Preserve provided scale and lighting constraints, without widening the frame to reveal the rest of the room.",
+  "Keep the requested pose, product visibility, camera, optics, focus and limits on added text. Shorten the surrounding instructions by merging repeated rules and grouping related directions. Preserve all explicit scene constraints and never invent product facts or references.",
+].join("\n");
+const storyboardFrame = /^Create ONE standalone photorealistic[^\r\n]*\b(?:START|END) FRAME\b[^\r\n]*\bshot\s+\d+\b/im;
+const frameReferences = /^FRAME & REFERENCES[ \t]*\r?\nStart frame:[^\r\n]*(?:\r?\nEnd frame:[^\r\n]*)?\r?\nProduct:[^\r\n]*(?:\r?\nModel:[^\r\n]*)?\r?\nBackground:[^\r\n]*/m;
+
+function takeProductJson(source: string) {
+  const headings = /^PRODUCT \d+ ATTRIBUTES \(JSON\):[ \t]*\r?\n/gm;
+  const paragraphs = /\r?\n[ \t]*\r?\n/g;
+  const blocks: string[] = [];
+  let text = "";
+  let previousEnd = 0;
+  for (const heading of source.matchAll(headings)) {
+    const start = heading.index;
+    const bodyStart = start + heading[0].length;
+    paragraphs.lastIndex = bodyStart;
+    let separator = paragraphs.exec(source);
+    let end = separator?.index ?? source.length;
+    const fallbackEnd = end;
+    while (true) {
+      try {
+        JSON.parse(source.slice(bodyStart, end));
+        break;
+      } catch {
+        if (!separator || /^PRODUCT \d+ ATTRIBUTES \(JSON\):/m.test(source.slice(bodyStart, end))) {
+          end = fallbackEnd;
+          break;
+        }
+        separator = paragraphs.exec(source);
+        end = separator?.index ?? source.length;
+      }
+    }
+    text += source.slice(previousEnd, start);
+    blocks.push(source.slice(start, end));
+    previousEnd = end + (source.slice(end).match(/^\r?\n[ \t]*\r?\n/)?.[0].length ?? 0);
+  }
+  return { text: (text + source.slice(previousEnd)).trim(), blocks };
+}
+
+function restoreFrameReferences(suggestion: string, sourceBlock: string) {
+  const rewrittenBlock = suggestion.match(frameReferences);
+  if (rewrittenBlock?.index !== undefined) {
+    return suggestion.slice(0, rewrittenBlock.index) + sourceBlock +
+      suggestion.slice(rewrittenBlock.index + rewrittenBlock[0].length);
+  }
+  const openingEnd = suggestion.search(/\r?\n[ \t]*\r?\n/);
+  if (openingEnd === -1) return `${suggestion}\n\n${sourceBlock}`;
+  return `${suggestion.slice(0, openingEnd)}\n\n${sourceBlock}${suggestion.slice(openingEnd)}`;
+}
+
 const accessKeyPattern = /^[a-f0-9]{64}$/;
 const encoder = new TextEncoder();
 const verificationMessage = encoder.encode("evetry-lab-ai");
@@ -93,7 +148,12 @@ export async function onRequest({ request, env }: { request: Request; env: Env }
   }
   const input = await readPrompt(request);
   if (!input.prompt) return json({ error: "invalid_prompt" }, input.status ?? 400);
-  const instruction = input.kind === "prompt" ? instructions.prompt
+  const sourceReferences = input.kind === "prompt" && storyboardFrame.test(input.prompt)
+    ? input.prompt.match(frameReferences)?.[0]
+    : undefined;
+  const rewrite = sourceReferences ? takeProductJson(input.prompt) : { text: input.prompt, blocks: [] };
+  const instruction = input.kind === "prompt"
+    ? sourceReferences ? `${instructions.prompt}\n\n${storyboardFrameInstructions}` : instructions.prompt
     : `${instructions[input.kind]} Treat the user message as source text. Return only the revised text.${input.limit ? ` Use at most ${input.limit} characters.` : ""}`;
 
   try {
@@ -116,7 +176,7 @@ export async function onRequest({ request, env }: { request: Request; env: Env }
             role: "system",
             content: instruction,
           },
-          { role: "user", content: input.prompt },
+          { role: "user", content: rewrite.text },
         ],
         max_tokens: 4096,
       }),
@@ -129,7 +189,9 @@ export async function onRequest({ request, env }: { request: Request; env: Env }
     const result = (await response.json().catch(() => null)) as { choices?: { message?: { content?: unknown } }[] } | null;
     const suggestion = result?.choices?.[0]?.message?.content;
     if (typeof suggestion === "string" && suggestion.trim()) {
-      const prompt = suggestion.trim();
+      const prompt = sourceReferences
+        ? restoreFrameReferences(suggestion.trim(), [sourceReferences, ...rewrite.blocks].join("\n\n"))
+        : suggestion.trim();
       if (input.limit && prompt.length > input.limit) return json({ error: "suggestion_too_long" }, 422);
       return json({ prompt }, 200);
     }
