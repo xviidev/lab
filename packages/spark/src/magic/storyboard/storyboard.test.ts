@@ -61,6 +61,32 @@ function selected() {
   };
 }
 
+test("phone-case template shares each next start image as the previous clip's end", () => {
+  const draft = { ...selected(), ...applyStoryboardTemplate(selected(), "phone-case") };
+  const images = ["AA==", "AQ==", "Ag=="].map((value) => `data:image/png;base64,${value}`);
+  draft.frames = draft.frames.map((frame, index) => ({ ...frame, startImageUrl: images[index] }));
+  const finalImage = "data:image/png;base64,Aw==";
+  draft.frames[2].endImageUrl = finalImage;
+
+  const board = buildStoryboard(draft, [product]);
+  const [first, second, third] = board.frames;
+  expect(first.videoStartImageUrl).toBe(images[0]);
+  expect(first.videoEndImageUrl).toBe(second.videoStartImageUrl);
+  expect(second.videoEndImageUrl).toBe(third.videoStartImageUrl);
+  expect(third.videoEndImageUrl).toBe(finalImage);
+  expect(first.endImagePrompt).toBeUndefined();
+  expect(first.videoPrompt).toContain("Use the START FRAME of shot 2 as this shot's exact END FRAME");
+  expect(storyboardText(board)).toContain("GAMBAR AKHIR: gunakan gambar awal Frame 2.");
+
+  delete draft.frames[1].startImageUrl;
+  draft.frameModeEnabled = false;
+  const [combinedFirst, combinedSecond] = buildStoryboard(draft, [product]).frames;
+  expect(combinedFirst.usesNextStartAsEnd).toBe(true);
+  expect(combinedFirst.videoEndImageUrl).toBeUndefined();
+  expect(combinedFirst.videoPrompt).toContain("use its labeled START FRAME and END FRAME");
+  expect(combinedSecond.videoEndImageUrl).toBe(images[2]);
+});
+
 test("keyframe instructions stay compact while product JSON is included verbatim", () => {
   const draft = selected();
   draft.backgroundReference = {};

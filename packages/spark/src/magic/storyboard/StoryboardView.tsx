@@ -1082,7 +1082,7 @@ export function StoryboardView({
                             onChange={(value) => savePrompt(key, value)}
                             copied={copied === key}
                           />
-                          {activeIndex < draft.frames.length - 1 && kind === "video" && (
+                          {activeResult.usesNextStartAsEnd && kind === "video" && (
                             <div className="flex justify-end pr-1">
                               <Button
                                 type="button"
@@ -1104,8 +1104,6 @@ export function StoryboardView({
                   key={activeResult.id}
                   frame={activeResult}
                   index={activeIndex}
-                  nextFrame={draft.frames[activeIndex + 1]}
-                  nextVideoStartImageUrl={result.board?.frames[activeIndex + 1]?.videoStartImageUrl}
                   frameModeEnabled={frameModeEnabled}
                   onChange={(change) => updateFrame(activeResult.id, change)}
                   onError={setNotice}

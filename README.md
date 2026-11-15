@@ -199,6 +199,8 @@ Prompt bawaan gambar awal dan akhir Storyboard menyertakan Atribut JSON lengkap 
 
 Pada prompt video Storyboard, **Kembangkan dengan AI** mempertahankan pembuka dan blok referensi. Atribut produk yang diperlukan untuk gerak atau kontinuitas ditulis dalam prosa, tanpa rujukan ke blok JSON.
 
+Pada mode **Rantai transisi** Storyboard, prompt dan arsip gambar akhir klip memakai gambar awal frame berikutnya. Gambar yang sudah diarsipkan bisa diunduh dari kedua frame.
+
 Pengaturan sekunder Spark ditampilkan sebagai ringkasan: buka Drawer pada ponsel atau Dialog pada desktop. Halaman alat memakai satu kolom dengan lebar baca maksimal 52rem, kelompok pengaturan sejajar, dan footer mengikuti lebar isi. Pilihan rasio tetap pada satu baris; aplikasi AI dipilih melalui daftar. Format hasil tetap terlihat langsung. Panel Alat/Produk/Proyek dibuka dari dock sehingga halaman kerja tidak dibatasi panel yang terbuka otomatis. Profil model, catatan styling, penataan Foto Produk, serta gerakan/komposisi klip tetap tersedia melalui kontrol tersebut. Hasil Mix & Match dan video Storyboard mendahulukan prompt sebelum gambar referensi. Footer menampilkan status atau tujuan aksi berikutnya, termasuk ketika kembali ke tahap sebelumnya. Mix & Match memeriksa produk dan foto model sebelum mengizinkan tahap berikutnya. Memilih templat Storyboard membuka pratinjau urutan/durasi; susunan baru diterapkan hanya melalui **Terapkan templat**.
 
 

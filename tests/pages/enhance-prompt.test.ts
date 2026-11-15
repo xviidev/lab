@@ -140,7 +140,8 @@ describe("enhance prompt access", () => {
     "Animate the shot between the supplied START FRAME and END FRAME as a single 6-second transition, aspect ratio 9:16. Interpolate smoothly between the two images.",
     "Animate this single 6-second video shot, aspect ratio 9:16.",
   ])("uses product attributes as prose context for video enhancement (%s)", async (opening) => {
-    const references = "FRAME & REFERENCES\nStart frame: \nProduct: \nBackground: ";
+    const endRow = opening.includes("END FRAME") ? "End frame: Use the START FRAME of shot 2 as this shot's exact END FRAME.\n" : "";
+    const references = `FRAME & REFERENCES\nStart frame: \n${endRow}Product: \nBackground: `;
     const source = `${opening}\n\n${references}\n\nPRODUCT 1 ATTRIBUTES (JSON):\n{"name":"Long catalog listing","variant":"Grey","finish":"matte frosted"}\n\nACTION & MOTION:\nMake a small tilt.\n\nCONTINUITY & FIDELITY:\nHold the framing and lighting.`;
     gateway.mockResolvedValueOnce(Response.json({
       choices: [{ message: { content: JSON.stringify({

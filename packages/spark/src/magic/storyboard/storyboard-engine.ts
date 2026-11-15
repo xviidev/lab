@@ -445,7 +445,9 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
     const videoReferencesBlock = [
       "FRAME & REFERENCES",
       "Start frame: ",
-      isDual ? "End frame: " : null,
+      isChainToNext
+        ? `End frame: Use the START FRAME of shot ${index + 2} as this shot's exact END FRAME.`
+        : isDual ? "End frame: " : null,
       "Product:  (Please pay close attention to the product reference to prevent hallucinations)",
       hasModel ? "Model: (Preserve exact face and body proportions from the attached model reference image)" : null,
       "Background: ",
@@ -514,7 +516,7 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
 
     const keyframeContext = isDual
       ? (isChainToNext
-          ? `KEYFRAME TRANSITION (CHAINED ACTION):\n- Starting state (START FRAME): ${startVisual}\n- Target landing state (END FRAME): ${targetEndVisual || startVisual}`
+          ? `KEYFRAME TRANSITION (CHAINED ACTION):\n- Starting state (START FRAME): ${startVisual}\n- Target landing state (END FRAME, shared with the next shot): ${targetEndVisual || startVisual}`
           : `KEYFRAME TRANSITION:\n- Start state (START FRAME): ${startVisual}\n- Target end state (END FRAME): ${targetEndVisual || startVisual}`)
       : `KEYFRAME START STATE (STYLE HOLD):\n- Active look (START FRAME): ${startVisual}`;
 
@@ -541,6 +543,9 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
             : `Animate the supplied START FRAME as a single ${frame.seconds}-second shot, aspect ratio ${draft.ratio}. Begin exactly from this image.`)
         : `Animate this single ${frame.seconds}-second video shot, aspect ratio ${draft.ratio}.`,
       videoReferencesBlock,
+      !frameModeEnabled && isDual
+        ? "If the reference is a combined image, use its labeled START FRAME and END FRAME as separate time anchors for the transition."
+        : "",
       frameProductFacts,
       keyframeContext,
       `ACTION & MOTION:\n${motionInstruction}`,
@@ -582,6 +587,7 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
       rearViewPrompt,
       startSource,
       requiresStartImage: startSource === "derived",
+      usesNextStartAsEnd: isChainToNext,
       videoStartImageUrl:
         startSource === "previous_end" && previousFrame
           ? (previousFrame.endImageUrl ?? previousFrame.videoStartImageUrl)
@@ -638,7 +644,12 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
     totalSeconds: frames.reduce((sum, frame) => sum + storyboardFrameSeconds(frame), 0),
     model,
     products: contexts,
-    frames,
+    frames: frames.map((frame, index) => ({
+      ...frame,
+      videoEndImageUrl: frame.usesNextStartAsEnd
+        ? frames[index + 1]?.videoStartImageUrl
+        : frame.keyframeMode === "start_end" ? frame.endImageUrl : undefined,
+    })),
   };
 }
 
@@ -659,6 +670,9 @@ export function storyboardText(board: ReturnType<typeof buildStoryboard>) {
             : "GAMBAR AWAL: gunakan GAMBAR AKHIR dari klip sebelumnya, tanpa membuat ulang gambar.",
           frame.endImagePrompt
             ? `PROMPT GAMBAR AKHIR (END FRAME)\n${frame.endImagePrompt}`
+            : "",
+          frame.usesNextStartAsEnd
+            ? `GAMBAR AKHIR: gunakan gambar awal Frame ${index + 2}.`
             : "",
           frame.videoPrompt
             ? `PROMPT VIDEO${frame.keyframeMode === "start_end" || frame.keyframeMode === "chain_to_next" ? " INTERPOLASI" : ""} (${frame.seconds} DETIK)\n${frame.videoPrompt}`

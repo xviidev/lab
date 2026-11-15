@@ -6,7 +6,7 @@ import {
   storyboardImageFilename,
 } from "./StoryboardImageUpload";
 import type { buildStoryboard } from "./storyboard-engine";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 async function renderFrameInterpolationSheet(
   startSrc: string,
@@ -88,33 +88,20 @@ async function renderFrameInterpolationSheet(
 export function StoryboardFrameImages({
   frame,
   index,
-  nextFrame,
-  nextVideoStartImageUrl,
   frameModeEnabled = true,
   onChange,
   onError,
 }: {
   frame: ReturnType<typeof buildStoryboard>["frames"][number];
   index: number;
-  nextFrame?: StoryboardFrame;
-  nextVideoStartImageUrl?: string;
   frameModeEnabled?: boolean;
   onChange: (change: Partial<StoryboardFrame>) => void;
   onError: (message: string) => void;
 }) {
   const openingImage = frame.openingImage;
 
-  // Determine interpolation pair
-  // 1. If start_end (e.g. self-contained start/end): interpolate current start -> current end
-  // 2. If chain_to_next (continuous sequence): interpolate current start -> next frame start
-  // 3. If start_only (Style Hold) or image_only: no interpolation pair
   const interpolationStart = frame.videoStartImageUrl;
-  const interpolationEnd =
-    frame.keyframeMode === "start_end"
-      ? frame.endImageUrl
-      : frame.keyframeMode === "chain_to_next"
-        ? nextVideoStartImageUrl
-        : undefined;
+  const interpolationEnd = frame.videoEndImageUrl;
 
   const [interpolationSheet, setInterpolationSheet] = useState<string>("");
   const interpolationKey = `${interpolationStart ?? ""}_${interpolationEnd ?? ""}_${frame.keyframeMode}_${frameModeEnabled}`;
@@ -161,6 +148,7 @@ export function StoryboardFrameImages({
     !frame.requiresStartImage &&
     frame.startSource !== "previous_end" &&
     !frame.endImagePrompt &&
+    !frame.usesNextStartAsEnd &&
     !interpolationSheet
   )
     return null;
@@ -248,6 +236,27 @@ export function StoryboardFrameImages({
               onChange({ endImageUrl, imageApprovalSignature: undefined })
             }
           />
+        </div>
+      )}
+
+      {frame.usesNextStartAsEnd && (
+        <div className="flex min-w-0 flex-col gap-2">
+          <h4 className="text-sm font-medium">Gambar akhir</h4>
+          <p className="text-sm text-muted-foreground">
+            {frame.videoEndImageUrl
+              ? `Memakai gambar awal Frame ${index + 2}.`
+              : `Gunakan gambar awal Frame ${index + 2}. Unggah di frame tersebut untuk melihatnya di sini.`}
+          </p>
+          {frame.videoEndImageUrl && (
+            <ProductReferenceResult
+              sheet={frame.videoEndImageUrl}
+              imageLabel="gambar akhir"
+              filename={storyboardImageFilename(
+                frame.videoEndImageUrl,
+                `frame-${index + 1}-akhir`,
+              )}
+            />
+          )}
         </div>
       )}
 
