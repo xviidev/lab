@@ -88,27 +88,51 @@ describe("enhance prompt access", () => {
   it.each([
     ["Create ONE standalone photorealistic START FRAME for shot 2.", ""],
     ["Create ONE standalone photorealistic image for the END FRAME of shot 2 of 3.", "End frame: \n"],
-  ])("uses visual fidelity instructions and preserves the reference rows for %s", async (opening, endRow) => {
+  ])("renders product JSON as prose and preserves the reference rows for %s", async (opening, endRow) => {
     const references = `FRAME & REFERENCES\nStart frame: \n${endRow}Product:  (Please pay close attention to the product reference to prevent hallucinations)\nBackground: `;
     const retainedFacts = 'PRODUCT 1 ATTRIBUTES (JSON):\n{\n  "color": "grey",\n\n  "custom": {"values": [1, null]}\n}\n\nPRODUCT 2 ATTRIBUTES (JSON):\n{"dimensions":[2,3]}';
     const source = `${opening} Aspect ratio 9:16.\n\n${references}\n\n${retainedFacts}\n\nOriginal composition`;
-    const rewritten = endRow ? "" : "\n\nFRAME & REFERENCES\nStart frame: added value\nProduct: rewritten\nBackground: added value";
+    const content = JSON.stringify({
+      product: "Preserve the grey finish.",
+      storyboard: "Use panel FRAME 2 for angle, pose and crop.",
+      background: "Match the reference inside the crop.",
+      composition: "Keep the requested tilt.",
+      photography: "Eye-level, 50mm, natural focus.",
+      avoid: "Duplicates and distorted anatomy.",
+    });
     gateway.mockResolvedValueOnce(Response.json({
-      choices: [{ message: { content: `Refined opening${rewritten}\n\nRefined composition` } }],
+      choices: [{ message: { content } }],
     }));
 
     const response = await onRequest({ request: request(key, JSON.stringify({ prompt: source })), env });
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({
-      prompt: `Refined opening\n\n${references}\n\n${retainedFacts}\n\nRefined composition`,
-    });
+    const { prompt } = await response.json();
+    expect(prompt).toContain(`${opening} Aspect ratio 9:16.\n\n${references}\n\nREFERENCE PRIORITY & ANTI-HALLUCINATION RULES`);
+    expect(prompt).toContain("Keep unsupported details and surfaces cropped or occluded. Preserve the grey finish.");
+    expect(prompt).toContain("- Storyboard: Use panel FRAME 2 for angle, pose and crop.");
+    expect(prompt).toContain("- Background and crop: Match the reference inside the crop.");
+    expect(prompt).toContain("COMPOSITION & PHOTOGRAPHY\n- Composition: Keep the requested tilt.\n- Camera and optics: Eye-level, 50mm, natural focus.\n- Avoid: Duplicates and distorted anatomy.");
+    expect(prompt).not.toContain("ATTRIBUTES (JSON)");
+    expect(prompt).not.toContain('"custom"');
+    expect(prompt).not.toContain('{"dimensions":[2,3]}');
     const [system, user] = JSON.parse(String(gateway.mock.calls[0][1].body)).messages;
-    expect(user.content).toBe(`${opening} Aspect ratio 9:16.\n\n${references}\n\nOriginal composition`);
-    expect(system.content).toContain("strict visual authority");
-    expect(system.content).toContain("Copy the FRAME & REFERENCES block verbatim");
-    expect(system.content).toContain("Product JSON is restored separately after editing");
-    expect(system.content).toContain("Shorten the surrounding instructions by merging repeated rules");
+    expect(user.content).toBe(source);
+    expect(system.content).toContain("write a concise visual description using the supplied attributes");
+    expect(system.content).toContain("no raw JSON, attribute blocks, or schema keys");
     expect(system.content).toContain("per-frame override");
+  });
+
+  it.each([
+    "Standalone frame for shot 2. Use the reference.",
+    JSON.stringify({ product: 'Use {"color":"grey"}', composition: "Keep the pose.", photography: "Eye level." }),
+  ])("rejects storyboard rewrites that do not render as prose (%s)", async (content) => {
+    const prompt = "Create ONE standalone photorealistic START FRAME for shot 2. Aspect ratio 9:16.\n\nFRAME & REFERENCES\nStart frame: \nProduct: \nBackground: \n\nOriginal composition";
+    gateway.mockResolvedValueOnce(Response.json({
+      choices: [{ message: { content } }],
+    }));
+    const response = await onRequest({ request: request(key, JSON.stringify({ prompt })), env });
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({ error: "invalid_storyboard_suggestion" });
   });
 
   it("keeps upstream errors private and reports rate limits", async () => {

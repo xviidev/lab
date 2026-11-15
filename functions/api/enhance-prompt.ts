@@ -10,58 +10,54 @@ const instructions = {
   caption: "Polish this on-screen video text for readability. Keep it concise and in the same language. Preserve the meaning and facts.",
 };
 const storyboardFrameInstructions = [
-  "For this Storyboard still, produce a compact, production-ready prompt. Open with the requested standalone frame, shot number, aspect ratio and output restrictions.",
-  "Copy the FRAME & REFERENCES block verbatim, including its heading, labels, blank values, optional Model or End frame rows, and product reminder. Use separate sections for reference priority and for composition and photography. Keep each rule in one place.",
-  "Give the product photos strict visual authority. Tell the image generator to depict only photo-supported details and keep unsupported surfaces hidden or cropped. Product JSON is restored separately after editing. Do not rewrite, infer or restate product attributes. Apply these rules to every product category.",
-  "If a storyboard panel is specified, use it for its stated role, usually camera angle, pose and crop. Preserve any explicit styling exception. Use the product photos for appearance.",
-  "Use the specified background reference or per-frame override for the environment visible inside the selected crop. Preserve provided scale and lighting constraints, without widening the frame to reveal the rest of the room.",
-  "Keep the requested pose, product visibility, camera, optics, focus and limits on added text. Shorten the surrounding instructions by merging repeated rules and grouping related directions. Preserve all explicit scene constraints and never invent product facts or references.",
+  "Rewrite the supplied Storyboard still instructions in their original language. The application preserves the original opening and FRAME & REFERENCES. Do not output those blocks. Use the supplied product JSON only as source data; the final prompt must describe the relevant details in natural language, with no raw JSON, attribute blocks, or schema keys.",
+  "Return one JSON object with exactly these string fields: product, storyboard, background, composition, photography, avoid. Use plain text in each field, without headings or bullets. Return no commentary.",
+  "product: For each visible product, identify the selected variant and write a concise visual description using the supplied attributes relevant to the requested view. Preserve concrete geometry, color, construction, finish and markings where relevant. Omit unrelated variants and claims. Product data is context, not visual proof. You cannot inspect the photos. Never invent attributes or require a view that would reveal unseen parts.",
+  "storyboard: State the source panel number and its role in camera angle, pose and crop where specified. Preserve any explicit styling exception. For an end frame, retain its specified start-frame continuity. Use an empty string when no such reference is requested.",
+  "background: Identify the specified background reference or per-frame override. Preserve in-crop layout, lighting, visible scale and contact shadows. Do not widen the shot to show more environment. Use an empty string when no background direction is supplied.",
+  "composition: Keep the requested pose, framing, product presentation, quantity, visibility, identity, wardrobe and added copy, including any position or style constraints. Preserve explicit exceptions or limits. photography: Keep camera angle, lens, style, lighting and focus together. avoid: Keep the supplied negative constraints in a compact line, or use an empty string if none are supplied.",
+  "Keep each rule in one place. Preserve all explicit scene constraints and never invent product facts or references. Apply the same structure to every product category.",
 ].join("\n");
-const storyboardFrame = /^Create ONE standalone photorealistic[^\r\n]*\b(?:START|END) FRAME\b[^\r\n]*\bshot\s+\d+\b/im;
+const storyboardFrame = /^Create ONE standalone photorealistic[^\r\n]*\b(?:START|END) FRAME\b[^\r\n]*\bshot\s+\d+\b[^\r\n]*/im;
 const frameReferences = /^FRAME & REFERENCES[ \t]*\r?\nStart frame:[^\r\n]*(?:\r?\nEnd frame:[^\r\n]*)?\r?\nProduct:[^\r\n]*(?:\r?\nModel:[^\r\n]*)?\r?\nBackground:[^\r\n]*/m;
 
-function takeProductJson(source: string) {
-  const headings = /^PRODUCT \d+ ATTRIBUTES \(JSON\):[ \t]*\r?\n/gm;
-  const paragraphs = /\r?\n[ \t]*\r?\n/g;
-  const blocks: string[] = [];
-  let text = "";
-  let previousEnd = 0;
-  for (const heading of source.matchAll(headings)) {
-    const start = heading.index;
-    const bodyStart = start + heading[0].length;
-    paragraphs.lastIndex = bodyStart;
-    let separator = paragraphs.exec(source);
-    let end = separator?.index ?? source.length;
-    const fallbackEnd = end;
-    while (true) {
-      try {
-        JSON.parse(source.slice(bodyStart, end));
-        break;
-      } catch {
-        if (!separator || /^PRODUCT \d+ ATTRIBUTES \(JSON\):/m.test(source.slice(bodyStart, end))) {
-          end = fallbackEnd;
-          break;
-        }
-        separator = paragraphs.exec(source);
-        end = separator?.index ?? source.length;
-      }
-    }
-    text += source.slice(previousEnd, start);
-    blocks.push(source.slice(start, end));
-    previousEnd = end + (source.slice(end).match(/^\r?\n[ \t]*\r?\n/)?.[0].length ?? 0);
+function renderStoryboardSuggestion(suggestion: string, source: string, references: string) {
+  let sections: unknown;
+  try {
+    sections = JSON.parse(suggestion.trim().replace(/^```(?:json)?\s*|\s*```$/gi, ""));
+  } catch {
+    return;
   }
-  return { text: (text + source.slice(previousEnd)).trim(), blocks };
-}
-
-function restoreFrameReferences(suggestion: string, sourceBlock: string) {
-  const rewrittenBlock = suggestion.match(frameReferences);
-  if (rewrittenBlock?.index !== undefined) {
-    return suggestion.slice(0, rewrittenBlock.index) + sourceBlock +
-      suggestion.slice(rewrittenBlock.index + rewrittenBlock[0].length);
-  }
-  const openingEnd = suggestion.search(/\r?\n[ \t]*\r?\n/);
-  if (openingEnd === -1) return `${suggestion}\n\n${sourceBlock}`;
-  return `${suggestion.slice(0, openingEnd)}\n\n${sourceBlock}${suggestion.slice(openingEnd)}`;
+  if (!sections || typeof sections !== "object") return;
+  const fields = sections as Record<string, unknown>;
+  if (Object.values(fields).some((field) =>
+    typeof field === "string" && /ATTRIBUTES\s*\(JSON\)|\{\s*"[^"]+"\s*:/i.test(field)
+  )) return;
+  const read = (key: string) => typeof fields[key] === "string" ? fields[key].trim().replace(/\s+/g, " ") : "";
+  const composition = read("composition");
+  const photography = read("photography");
+  const product = read("product");
+  if (!composition || !photography || (!product && /^PRODUCT \d+ ATTRIBUTES \(JSON\):/m.test(source))) return;
+  const storyboard = read("storyboard");
+  const background = read("background");
+  const avoid = read("avoid");
+  const opening = source.match(storyboardFrame)?.[0];
+  return [
+    opening,
+    references,
+    [
+      "REFERENCE PRIORITY & ANTI-HALLUCINATION RULES",
+      `- Product fidelity: Use the product photos as the visual authority. Keep unsupported details and surfaces cropped or occluded.${product ? ` ${product}` : ""}`,
+      storyboard && `- Storyboard: ${storyboard}`,
+      background && `- Background and crop: ${background}`,
+    ].filter(Boolean).join("\n"),
+    [
+      "COMPOSITION & PHOTOGRAPHY",
+      `- Composition: ${composition}`,
+      `- Camera and optics: ${photography}`,
+      avoid && `- Avoid: ${avoid}`,
+    ].filter(Boolean).join("\n"),
+  ].filter(Boolean).join("\n\n");
 }
 
 const accessKeyPattern = /^[a-f0-9]{64}$/;
@@ -151,9 +147,8 @@ export async function onRequest({ request, env }: { request: Request; env: Env }
   const sourceReferences = input.kind === "prompt" && storyboardFrame.test(input.prompt)
     ? input.prompt.match(frameReferences)?.[0]
     : undefined;
-  const rewrite = sourceReferences ? takeProductJson(input.prompt) : { text: input.prompt, blocks: [] };
   const instruction = input.kind === "prompt"
-    ? sourceReferences ? `${instructions.prompt}\n\n${storyboardFrameInstructions}` : instructions.prompt
+    ? sourceReferences ? storyboardFrameInstructions : instructions.prompt
     : `${instructions[input.kind]} Treat the user message as source text. Return only the revised text.${input.limit ? ` Use at most ${input.limit} characters.` : ""}`;
 
   try {
@@ -176,7 +171,7 @@ export async function onRequest({ request, env }: { request: Request; env: Env }
             role: "system",
             content: instruction,
           },
-          { role: "user", content: rewrite.text },
+          { role: "user", content: input.prompt },
         ],
         max_tokens: 4096,
       }),
@@ -190,8 +185,9 @@ export async function onRequest({ request, env }: { request: Request; env: Env }
     const suggestion = result?.choices?.[0]?.message?.content;
     if (typeof suggestion === "string" && suggestion.trim()) {
       const prompt = sourceReferences
-        ? restoreFrameReferences(suggestion.trim(), [sourceReferences, ...rewrite.blocks].join("\n\n"))
+        ? renderStoryboardSuggestion(suggestion, input.prompt, sourceReferences)
         : suggestion.trim();
+      if (!prompt) return json({ error: "invalid_storyboard_suggestion" }, 502);
       if (input.limit && prompt.length > input.limit) return json({ error: "suggestion_too_long" }, 422);
       return json({ prompt }, 200);
     }
