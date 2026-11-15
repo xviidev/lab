@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { Button } from "@evetry/ui/components/ui/button";
 import { Slider } from "@evetry/ui/components/ui/slider";
 import { cn } from "@evetry/ui/lib/utils";
-import { timelineDuration, sortedClips, clipLabel, type ReelClip, type ReelProject } from "@evetry/core/reel-document";
+import { timelineDuration, sortedClips, clipLabel, clipVideoTime, type ReelClip, type ReelProject } from "@evetry/core/reel-document";
 import { thumbnailIndex } from "../engine/timeline-media";
 import { sequenceVideo } from "../engine/magnetic-timeline";
 import { useReel } from "../store/use-reel";
@@ -265,7 +265,7 @@ export function Timeline({ preparingMedia = false, onTransition, onInspect }: { 
                     const others = clips.filter(clip => clip.id !== reorder.clip); others.splice(reorder.index, 0, active);
                     return others.map((clip, index) => {
                       const resource = clip.assetId ? media.resources.get(clip.assetId) : undefined;
-                      const cover = resource ? resource.urls[thumbnailIndex(resource.data.thumbnails.map(frame => frame.time), clip.in)] : undefined;
+                      const cover = resource ? resource.urls[thumbnailIndex(resource.data.thumbnails.map(frame => frame.time), clipVideoTime(clip, 0))] : undefined;
                       return <div key={clip.id} data-reel-order={clip.id} data-drop-slot={clip.id === reorder.clip || undefined} className={cn("absolute top-0.5 flex size-10 items-center justify-center overflow-hidden rounded-sm border border-border bg-secondary transition-[left] duration-150 motion-reduce:transition-none", clip.id === reorder.clip && "border-dashed border-primary bg-primary/10")} style={{ left: index * 48 }}>
                         {clip.id !== reorder.clip && <>{cover ? <img src={cover} alt="" draggable={false} className="size-full object-cover" /> : <Film className="size-4" />}
                         <span className="absolute bottom-0 left-0 bg-background/90 px-1 text-xs">{index + 1}</span></>}
@@ -323,6 +323,9 @@ export function Timeline({ preparingMedia = false, onTransition, onInspect }: { 
                                 clip.start +
                                   (event.key === "ArrowLeft" ? -1 : 1) /
                                     project.fps,
+                                project.assets.find(
+                                  (a) => a.id === clip.assetId && a.kind !== "image",
+                                )?.duration,
                               ),
                             );
                           }}
@@ -426,7 +429,7 @@ export function Timeline({ preparingMedia = false, onTransition, onInspect }: { 
       {reorder && createPortal((() => {
         const clip = project.tracks.find(track => track.id === reorder.track)?.clips.find(item => item.id === reorder.clip);
         const resource = clip?.assetId ? media.resources.get(clip.assetId) : undefined;
-        const cover = resource && clip ? resource.urls[thumbnailIndex(resource.data.thumbnails.map(frame => frame.time), clip.in)] : undefined;
+        const cover = resource && clip ? resource.urls[thumbnailIndex(resource.data.thumbnails.map(frame => frame.time), clipVideoTime(clip, 0))] : undefined;
         return <div data-reel-drag-preview aria-hidden="true" className="pointer-events-none fixed z-50 flex size-12 items-center justify-center overflow-hidden rounded-sm border border-primary bg-secondary shadow-xl ring-2 ring-primary" style={{ left: reorder.x - 24, top: reorder.y - 56 }}>
           {cover ? <img src={cover} alt="" draggable={false} className="size-full object-cover" /> : <Film className="size-4" />}
         </div>;

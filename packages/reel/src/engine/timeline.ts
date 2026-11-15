@@ -55,25 +55,25 @@ export function editClip(
   sourceDuration?: number,
 ): ReelClip {
   if (mode === "move") return { ...clip, start: Math.max(0, target) };
+  const rate = clip.audioRate ?? 1;
+  const minimum = Math.min(clip.duration, MIN_CLIP_SECONDS);
+  const sourceEnd = clip.in + clip.duration * rate;
   if (mode === "left") {
     const timed = !!clip.assetId && !clip.element;
+    const extension = clip.reversed ? (sourceDuration ?? Infinity) - sourceEnd : clip.in;
     const delta = Math.max(
-      timed ? -clip.in : -Infinity,
+      timed ? -extension / rate : -Infinity,
       -clip.start,
-      Math.min(target - clip.start, clip.duration - MIN_CLIP_SECONDS),
+      Math.min(target - clip.start, clip.duration - minimum),
     );
     return {
       ...clip,
       start: clip.start + delta,
-      in: timed ? clip.in + delta : clip.in,
+      in: timed && !clip.reversed ? Math.max(0, clip.in + delta * rate) : clip.in,
       duration: clip.duration - delta,
     };
   }
-  return {
-    ...clip,
-    duration: Math.max(
-      MIN_CLIP_SECONDS,
-      Math.min(target - clip.start, (sourceDuration ?? Infinity) - clip.in),
-    ),
-  };
+  const available = clip.reversed ? sourceEnd : (sourceDuration ?? Infinity) - clip.in;
+  const duration = Math.max(minimum, Math.min(target - clip.start, available / rate));
+  return { ...clip, duration, in: clip.reversed ? Math.max(0, sourceEnd - duration * rate) : clip.in };
 }

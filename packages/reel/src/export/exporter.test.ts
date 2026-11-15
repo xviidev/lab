@@ -45,6 +45,11 @@ test("adjacent audio chunks share the exact source boundary without overlap", ()
   expect(audioWindow(clip, 0, 2)).toBeNull();
   expect(audioWindow(clip, 5.25, 6)).toBeNull();
 });
+test("accelerated export audio maps each window to the matching source range", () => {
+  expect(audioWindow({ ...clip, audioRate: 2, duration: 1.5 }, 3, 4)).toEqual({
+    from: 3, to: 3.75, sourceFrom: 3, sourceTo: 4.5,
+  });
+});
 test("download names retain the actual container and remove filesystem separators", () => {
   expect(exportFilename("Uji: satu/dua?. ", "mp4")).toBe("Uji- satu-dua-.mp4");
   expect(exportFilename("...", "webm")).toBe("Reel.webm");

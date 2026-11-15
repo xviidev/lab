@@ -1,7 +1,7 @@
 import { CanvasSink, type WrappedCanvas } from "mediabunny";
 import { MediaPool, type ReelVideoFrame } from "./media-pool";
 import { FrameCursor } from "./frame-cursor";
-import type { ReelProject } from "@evetry/core/reel-document";
+import { clipVideoTime, type ReelProject } from "@evetry/core/reel-document";
 import { previewStreams } from "./preview-plan";
 import { loadReelPreviewAsset } from "@evetry/core/reel-storage";
 
@@ -126,7 +126,7 @@ export class PreviewMediaPool extends MediaPool {
         const ready = this.getVideoFrame(
           clip.id,
           clip.assetId,
-          clip.in + Math.max(0, time - clip.start),
+          clipVideoTime(clip, time - clip.start),
         ).then((frame) => frame?.close());
         if (clip.start <= time) current.push(ready);
         else void ready.catch(() => {});

@@ -7,14 +7,15 @@ export const AUDIO_SAMPLE_RATE = 48000;
 
 /** Intersection in timeline seconds; the corresponding source offset advances with trim. */
 export function audioWindow(clip: ReelClip, start: number, end: number) {
+  const rate = clip.audioRate ?? 1;
   const from = Math.max(start, clip.start);
   const to = Math.min(end, clip.start + clip.duration);
   return to > from
     ? {
         from,
         to,
-        sourceFrom: clip.in + from - clip.start,
-        sourceTo: clip.in + to - clip.start,
+        sourceFrom: clip.in + (from - clip.start) * rate,
+        sourceTo: clip.in + (to - clip.start) * rate,
       }
     : null;
 }
@@ -31,7 +32,7 @@ export class ExportAudioMixer {
       if ((track.kind !== "video" && track.kind !== "audio") || track.muted || track.hidden) continue;
       for (const clip of track.clips) {
         signal.throwIfAborted();
-        if (!clip.assetId || clip.volume === 0 ||
+        if (!clip.assetId || clip.reversed || clip.volume === 0 ||
           project.assets.find(asset => asset.id === clip.assetId)?.kind === "image") continue;
         if (!this.sinks.has(clip.assetId)) {
           const entry = await pool.get(clip.assetId);
@@ -54,6 +55,7 @@ export class ExportAudioMixer {
     for (const { clip, track } of this.clips) {
       const window = audioWindow(clip, start, end);
       if (!window || !clip.assetId) continue;
+      const rate = clip.audioRate ?? 1;
       const sink = this.sinks.get(clip.assetId)!;
       const gain = context.createGain();
       gain.gain.value = clip.volume;
@@ -73,9 +75,10 @@ export class ExportAudioMixer {
         if (to <= from) continue;
         const source = context.createBufferSource();
         source.buffer = buffer;
+        source.playbackRate.value = rate;
         source.connect(gain);
         source.start(
-          Math.max(0, clip.start + from - clip.in - start),
+          Math.max(0, clip.start + (from - clip.in) / rate - start),
           from - timestamp,
           to - from,
         );

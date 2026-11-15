@@ -2,6 +2,7 @@
 import { z } from "zod";
 
 export const MIN_CLIP_SECONDS = 1 / 60;
+export const MAX_REEL_AUDIO_RATE = 4;
 
 export const REEL_ASPECT_PRESETS = [
   { id: "portrait", label: "9:16", width: 1080, height: 1920 },
@@ -76,6 +77,8 @@ export const reelClipSchema = z.object({
   start: z.number().finite().nonnegative(),
   duration: z.number().finite().positive(),
   in: z.number().finite().nonnegative(),
+  audioRate: z.number().finite().min(1).max(MAX_REEL_AUDIO_RATE).optional(),
+  reversed: z.boolean().optional(),
   volume: z.number().min(0).max(1),
   transform: reelTransformSchema,
   text: reelTextSchema.optional(),
@@ -133,6 +136,17 @@ export type ReelComposition = Extract<ReelElement, { kind: "composition" }>;
 export type ReelTransition = z.infer<typeof reelTransitionSchema>;
 export type ReelTrackKind = ReelTrack["kind"];
 
+export function clipSourceTime(clip: ReelClip, offset: number): number {
+  const elapsed = Math.min(clip.duration, Math.max(0, offset));
+  return clip.in + (clip.reversed ? clip.duration - elapsed : elapsed) * (clip.audioRate ?? 1);
+}
+
+/** Sample inside the trim's exclusive upper boundary when playing backwards. */
+export function clipVideoTime(clip: ReelClip, offset: number): number {
+  const time = clipSourceTime(clip, offset);
+  return clip.reversed ? Math.max(clip.in, time - 1e-6) : time;
+}
+
 /** Small launcher pointer; the complete document remains the authority. */
 export function reelSummaryData(project: ReelProject) {
   return {
@@ -184,15 +198,17 @@ export function clampClip(clip: ReelClip, sourceDuration?: number): ReelClip {
       duration: Math.max(MIN_CLIP_SECONDS, clip.duration),
     };
   }
-  const limit = Math.max(0, sourceDuration - MIN_CLIP_SECONDS);
+  const rate = clip.audioRate ?? 1;
+  const minimum = sourceDuration > 0 ? Math.min(MIN_CLIP_SECONDS, sourceDuration / rate) : MIN_CLIP_SECONDS;
+  const limit = Math.max(0, sourceDuration - minimum * rate);
   const inPoint = Math.min(Math.max(0, clip.in), limit);
-  const available = Math.max(MIN_CLIP_SECONDS, sourceDuration - inPoint);
+  const available = Math.max(minimum, (sourceDuration - inPoint) / rate);
   return {
     ...clip,
     start,
     volume,
     in: inPoint,
-    duration: Math.min(Math.max(MIN_CLIP_SECONDS, clip.duration), available),
+    duration: Math.min(Math.max(minimum, clip.duration), available),
   };
 }
 

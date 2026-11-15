@@ -10,6 +10,7 @@ export function previewStreams(project: ReelProject) {
       const clip = clips[i]!;
       const previous = clips[i - 1];
       const contiguous = previous && clip.assetId &&
+        !clip.reversed && !previous.reversed &&
         clip.assetId === previous.assetId &&
         Math.abs(previous.start + previous.duration - clip.start) < 1e-7 &&
         Math.abs(previous.in + previous.duration - clip.in) < 1e-7;

@@ -1,4 +1,4 @@
-import { sortedClips, type ReelProject } from "@evetry/core/reel-document";
+import { clipVideoTime, sortedClips, type ReelProject } from "@evetry/core/reel-document";
 import { MediaPool } from "./media-pool";
 import { incomingTransition, transitionProgress } from "./transitions";
 import { drawShape, drawComposition } from "./elements";
@@ -62,7 +62,7 @@ export async function renderFrame(
         } else if (clip.assetId) {
           const sample = project.assets.find(asset => asset.id === clip.assetId)?.kind === "image"
             ? await pool.getImageFrame(clip.assetId)
-            : await pool.getVideoFrame(clip.id, clip.assetId, clip.in + time - clip.start);
+            : await pool.getVideoFrame(clip.id, clip.assetId, clipVideoTime(clip, time - clip.start));
           if (sample) {
             try {
               const scale = Math.min(

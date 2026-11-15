@@ -1,9 +1,49 @@
 import { beforeEach, expect, test } from "vitest";
 import { createReelProject } from "@evetry/core/reel-storage";
-import { defaultReelTransform, reelProjectSchema, timelineDuration, type ReelClip } from "@evetry/core/reel-document";
+import { clipVideoTime, defaultReelTransform, reelProjectSchema, timelineDuration, type ReelClip } from "@evetry/core/reel-document";
+import { editClip } from "../engine/timeline";
 import { useReel } from "./use-reel";
 
 beforeEach(() => useReel.getState().load(createReelProject()));
+
+test("speed changes preserve the audio source range and split at source speed", () => {
+  const project = createReelProject();
+  const track = project.tracks.find(item => item.kind === "audio")!;
+  project.assets = [{ id: "source", name: "Audio", kind: "audio", duration: 12 }];
+  track.clips = [{ id: "clip", assetId: "source", start: 2, in: 3, duration: 6,
+    volume: 1, transform: defaultReelTransform }];
+  const state = useReel.getState();
+  state.load(project);
+  state.updateClip(track.id, "clip", { audioRate: 3 });
+  const getClips = () => reelProjectSchema.parse(useReel.getState().project).tracks.find(item => item.id === track.id)!.clips;
+  expect(getClips()[0]).toMatchObject({ in: 3, start: 2, duration: 2, audioRate: 3 });
+  state.splitClip(track.id, "clip", 3);
+  expect(getClips()[1]).toMatchObject({ in: 6, start: 3, duration: 1, audioRate: 3 });
+  state.undo();
+  state.undo();
+  expect(getClips()[0].duration).toBe(6);
+  state.redo();
+  expect(getClips()[0].duration).toBe(2);
+});
+
+test("reversed trim and split keep earlier pictures at the end of the timeline", () => {
+  const project = createReelProject();
+  const track = project.tracks.find(item => item.kind === "video")!;
+  project.assets = [{ id: "source", name: "Video", kind: "video", duration: 9 }];
+  const clip = { id: "clip", assetId: "source", start: 0, in: 2, duration: 4,
+    volume: 1, transform: defaultReelTransform, reversed: true };
+  track.clips = [clip];
+  const state = useReel.getState();
+  state.load(project);
+  expect(clipVideoTime(clip, 0)).toBeLessThan(6);
+  expect(clipVideoTime(clip, 1)).toBeCloseTo(5);
+  expect(editClip(clip, "left", 1, 9)).toMatchObject({ in: 2, duration: 3 });
+  expect(editClip(clip, "right", 3, 9)).toMatchObject({ in: 3, duration: 3 });
+  state.splitClip(track.id, "clip", 1);
+  const [left, right] = useReel.getState().project!.tracks.find(item => item.id === track.id)!.clips;
+  expect(left).toMatchObject({ in: 5, duration: 1, reversed: true });
+  expect(right).toMatchObject({ in: 2, duration: 3, reversed: true });
+});
 test("all five Storyboard cuts overlap once and can be undone together", () => {
   const project = createReelProject();
   const video = project.tracks.find((track) => track.kind === "video")!;

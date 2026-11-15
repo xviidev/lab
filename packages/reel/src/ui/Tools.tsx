@@ -8,7 +8,7 @@ import { lazy, Suspense, useId, useRef, useState, type ReactNode } from "react";
 import { Button } from "@evetry/ui/components/ui/button";
 import { Input } from "@evetry/ui/components/ui/input";
 import { Textarea } from "@evetry/ui/components/ui/textarea";
-import { Field, FieldGroup, FieldLabel } from "@evetry/ui/components/ui/field";
+import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel } from "@evetry/ui/components/ui/field";
 import {
   ToggleGroup,
   ToggleGroupItem,
@@ -29,6 +29,7 @@ import { addSoundEffect, isBuiltInSoundEffect, isSoundEffectTrack, type ProjectS
 import {
   defaultReelTransform,
   clipLabel,
+  MAX_REEL_AUDIO_RATE,
   REEL_ASPECT_PRESETS,
   trackEnd,
   type ReelClip,
@@ -104,7 +105,9 @@ export function Tools({ section, proxies, documentActions, onOpenContent }: {
   const selected = track?.clips.find((c) => c.id === state.selectedClipId);
   const selectedAsset = project.assets.find(asset => asset.id === selected?.assetId);
   const timedSource = selectedAsset?.kind === "audio" || selectedAsset?.kind === "video" ? selectedAsset : undefined;
-  const canAdjustVolume = timedSource && timedSource.hasAudio !== false;
+  const canAdjustVolume = timedSource && timedSource.hasAudio !== false && !selected?.reversed;
+  const audioRate = selected?.audioRate ?? 1;
+  const minimumDuration = Math.min(1 / project.fps, selected?.duration ?? Infinity);
   const clipKind = track?.kind === "audio" ? (isSoundEffectTrack(track) ? "SFX" : "Audio")
     : track?.kind === "text" ? "Teks" : track?.kind === "element" ? "Elemen"
     : selectedAsset?.kind === "image" ? "Gambar" : "Video";
@@ -402,8 +405,8 @@ export function Tools({ section, proxies, documentActions, onOpenContent }: {
               <NumberField
                 label="Durasi (detik)"
                 value={selected.duration}
-                max={timedSource ? Math.max(1 / project.fps, timedSource.duration - selected.in) : undefined}
-                min={1 / project.fps}
+                max={timedSource ? Math.max(minimumDuration, (timedSource.duration - selected.in) / audioRate) : undefined}
+                min={minimumDuration}
                 step={1 / project.fps}
                 onChange={(duration) => update({ duration })}
               />
@@ -411,7 +414,7 @@ export function Tools({ section, proxies, documentActions, onOpenContent }: {
                 <NumberField
                   label="Awal sumber (detik)"
                   value={selected.in}
-                  max={Math.max(0, timedSource.duration - 1 / project.fps)}
+                  max={Math.max(0, timedSource.duration - minimumDuration * audioRate)}
                   min={0}
                   step={1 / project.fps}
                   onChange={(value) => update({ in: value })}
@@ -426,7 +429,31 @@ export function Tools({ section, proxies, documentActions, onOpenContent }: {
                   onChange={(value) => update({ volume: value / 100 })}
                 />
               )}
+              {selectedAsset?.kind === "audio" && (
+                <NumberField
+                  key={selected.id}
+                  label="Kecepatan audio (×)"
+                  value={audioRate}
+                  min={1}
+                  max={MAX_REEL_AUDIO_RATE}
+                  step={0.25}
+                  onChange={(audioRate) => update({ audioRate })}
+                />
+              )}
             </FieldGroup>
+            {selectedAsset?.kind === "video" && (
+              <Field orientation="horizontal">
+                <Checkbox id={`${id}-reverse`} checked={!!selected.reversed}
+                  aria-describedby={selectedAsset.hasAudio !== false ? `${id}-reverse-audio` : undefined}
+                  onCheckedChange={(reversed) => update({ reversed })} />
+                <FieldContent>
+                  <FieldLabel htmlFor={`${id}-reverse`}>Balik arah video</FieldLabel>
+                  {selectedAsset.hasAudio !== false && (
+                    <FieldDescription id={`${id}-reverse-audio`}>Audio bawaan dibisukan saat video diputar mundur.</FieldDescription>
+                  )}
+                </FieldContent>
+              </Field>
+            )}
             {selected.element && (
               <Field>
                 <FieldLabel htmlFor={`${id}-element-name`}>Nama elemen</FieldLabel>

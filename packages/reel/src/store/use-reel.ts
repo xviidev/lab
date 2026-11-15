@@ -148,7 +148,13 @@ export const useReel = create<ReelState>((set, get) => ({
         clips: track.clips.map((clip) =>
           clip.id === clipId
             ? clampClip(
-                { ...clip, ...patch },
+                {
+                  ...clip,
+                  ...patch,
+                  duration: patch.duration ?? (patch.audioRate === undefined
+                    ? clip.duration
+                    : clip.duration * (clip.audioRate ?? 1) / patch.audioRate),
+                },
                 project.assets.find((asset) => asset.id === clip.assetId && asset.kind !== "image")
                   ?.duration,
               )
@@ -170,7 +176,7 @@ export const useReel = create<ReelState>((set, get) => ({
     if (get().selectedClipId === clipId) set({ selectedClipId: null });
   },
 
-  /** Splitting keeps the same asset: the left half keeps `in`, the right half advances it. */
+  /** Splitting preserves the source range and playback direction of both halves. */
   splitClip: (trackId, clipId, at) => {
     const project = get().project;
     if (!project) return;
@@ -186,13 +192,17 @@ export const useReel = create<ReelState>((set, get) => ({
           current.id !== clipId
             ? [current]
             : [
-                { ...current, duration: offset },
+                {
+                  ...current,
+                  in: current.reversed ? current.in + (current.duration - offset) * (current.audioRate ?? 1) : current.in,
+                  duration: offset,
+                },
                 {
                   ...current,
                   id: crypto.randomUUID(),
                   transitionIn: undefined,
                   start: at,
-                  in: current.in + offset,
+                  in: current.reversed ? current.in : current.in + offset * (current.audioRate ?? 1),
                   duration: current.duration - offset,
                 },
               ],

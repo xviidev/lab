@@ -14,7 +14,7 @@ type AudioJob = {
   cancelled: boolean;
 };
 export function clipAudioKey(clip: ReelClip) {
-  return [clip.assetId, clip.start, clip.in, clip.duration, JSON.stringify(clip.transitionIn)].join(":");
+  return [clip.assetId, clip.start, clip.in, clip.duration, clip.audioRate ?? 1, !!clip.reversed, JSON.stringify(clip.transitionIn)].join(":");
 }
 export function audioSourceKey(project: ReelProject) {
   return JSON.stringify(
@@ -64,6 +64,7 @@ export class AudioPreview {
         : track.clips.filter(
             (clip) =>
               clip.assetId &&
+              !clip.reversed &&
               clip.volume > 0 &&
               project.assets.find(asset => asset.id === clip.assetId)?.kind !== "image" &&
               clip.start <= time &&
@@ -116,6 +117,7 @@ export class AudioPreview {
       if (
         !audible ||
         !clip.assetId ||
+        clip.reversed ||
         this.silent.has(clip.assetId) ||
         clip.volume === 0 ||
         project.assets.find(asset => asset.id === clip.assetId)?.kind === "image" ||
@@ -161,9 +163,10 @@ export class AudioPreview {
       if (this.disposed || generation !== this.generation) return null;
       if (!(await track.canDecode()))
         throw new Error("Codec audio tidak didukung browser ini.");
+      const rate = clip.audioRate ?? 1;
       const iterator = new AudioBufferSink(track).buffers(
-        clip.in + Math.max(0, time - clip.start),
-        clip.in + clip.duration,
+        clip.in + Math.max(0, time - clip.start) * rate,
+        clip.in + clip.duration * rate,
       );
       const first = (await iterator.next()).value ?? null;
       if (this.disposed || generation !== this.generation ||
@@ -201,6 +204,7 @@ export class AudioPreview {
   private async pump(job: AudioJob, generation: number) {
     if (job.pumping) return;
     job.pumping = true;
+    const rate = job.clip.audioRate ?? 1;
     try {
       let value = job.first;
       job.first = null;
@@ -209,14 +213,14 @@ export class AudioPreview {
         const from = Math.max(
           value.timestamp,
           job.clip.in,
-          job.clip.in + this.base - job.clip.start,
+          job.clip.in + (this.base - job.clip.start) * rate,
         );
         const to = Math.min(
           value.timestamp + value.buffer.duration,
-          job.clip.in + job.clip.duration,
+          job.clip.in + job.clip.duration * rate,
         );
         let when =
-          this.anchor + job.clip.start + from - job.clip.in - this.base;
+          this.anchor + job.clip.start + (from - job.clip.in) / rate - this.base;
         when = Math.round(when * context.sampleRate) / context.sampleRate;
         while (
           !job.cancelled &&
@@ -225,10 +229,11 @@ export class AudioPreview {
         )
           await new Promise((resolve) => setTimeout(resolve, 25));
         if (job.cancelled || generation !== this.generation) break;
-        const late = Math.max(0, context.currentTime - when);
+        const late = Math.max(0, context.currentTime - when) * rate;
         if (to - from > late) {
           const node = context.createBufferSource();
           node.buffer = value.buffer;
+          if (rate !== 1) node.playbackRate.value = rate;
           node.connect(job.gain);
           job.nodes.add(node);
           node.onended = () => {
