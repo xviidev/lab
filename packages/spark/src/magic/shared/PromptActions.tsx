@@ -16,6 +16,7 @@ export function PromptActions({
   copied,
   iconOnlyEdit = false,
   enhance = false,
+  enhanceKind = "prompt",
   children,
 }: {
   title: string;
@@ -25,6 +26,7 @@ export function PromptActions({
   copied: boolean;
   iconOnlyEdit?: boolean;
   enhance?: boolean;
+  enhanceKind?: "prompt" | "storyboard-video";
   children?: React.ReactNode;
 }) {
   const id = useId();
@@ -87,7 +89,7 @@ export function PromptActions({
         {open && enhance && (
           <AiTextSuggestion
             text={text}
-            kind="prompt"
+            kind={enhanceKind}
             onApply={(suggestion) => {
               setText(suggestion);
               editor.current?.focus();

@@ -135,6 +135,62 @@ describe("enhance prompt access", () => {
     expect(await response.json()).toEqual({ error: "invalid_storyboard_suggestion" });
   });
 
+  it.each([
+    "Animate the supplied START FRAME as a single 6-second shot, aspect ratio 9:16. Begin exactly from this image.",
+    "Animate the shot between the supplied START FRAME and END FRAME as a single 6-second transition, aspect ratio 9:16. Interpolate smoothly between the two images.",
+    "Animate this single 6-second video shot, aspect ratio 9:16.",
+  ])("uses product attributes as prose context for video enhancement (%s)", async (opening) => {
+    const references = "FRAME & REFERENCES\nStart frame: \nProduct: \nBackground: ";
+    const source = `${opening}\n\n${references}\n\nPRODUCT 1 ATTRIBUTES (JSON):\n{"name":"Long catalog listing","variant":"Grey","finish":"matte frosted"}\n\nACTION & MOTION:\nMake a small tilt.\n\nCONTINUITY & FIDELITY:\nHold the framing and lighting.`;
+    gateway.mockResolvedValueOnce(Response.json({
+      choices: [{ message: { content: JSON.stringify({
+        motion: "Tilt the product slightly without widening the crop.",
+        continuity: "Preserve the grey matte frosted finish and existing light.",
+      }) } }],
+    }));
+    const response = await onRequest({ request: request(key, JSON.stringify({ prompt: source })), env });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      prompt: `${opening}\n\n${references}\n\nACTION & MOTION:\nTilt the product slightly without widening the crop.\n\nCONTINUITY & FIDELITY:\nPreserve the grey matte frosted finish and existing light.`,
+    });
+    const [system, user] = JSON.parse(String(gateway.mock.calls[0][1].body)).messages;
+    expect(user.content).toBe(source);
+    expect(system.content).toContain("describe it directly in natural language");
+    expect(system.content).toContain("Never output raw JSON, schema keys, attribute blocks or references to them");
+  });
+
+  it("rejects the dangling product JSON reference reported in an enhanced video prompt", async () => {
+    const source = "Animate the supplied START FRAME as a single 6-second shot, aspect ratio 9:16.\n\nACTION & MOTION:\nTilt slightly.\n\nCONTINUITY & FIDELITY:\nKeep the product finish.";
+    gateway.mockResolvedValueOnce(Response.json({
+      choices: [{ message: { content: JSON.stringify({
+        motion: "Tilt the product slightly.",
+        continuity: "Preserve the product attributes detailed in the PRODUCT 1 ATTRIBUTES (JSON) section.",
+      }) } }],
+    }));
+    const response = await onRequest({ request: request(key, JSON.stringify({ prompt: source })), env });
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({ error: "invalid_storyboard_suggestion" });
+  });
+
+  it("uses video enhancement on an edited prompt without generated headings", async () => {
+    const source = "Animate the provided START FRAME as a 6-second shot. Use the product described in the PRODUCT 1 ATTRIBUTES (JSON) section. Tilt slightly.";
+    gateway.mockResolvedValueOnce(Response.json({
+      choices: [{ message: { content: JSON.stringify({
+        opening: "Animate the supplied START FRAME as a 6-second shot.",
+        motion: "Tilt slightly.",
+        continuity: "Preserve the product as seen in the START FRAME.",
+      }) } }],
+    }));
+    const response = await onRequest({
+      request: request(key, JSON.stringify({ prompt: source, kind: "storyboard-video" })),
+      env,
+    });
+    expect(response.status).toBe(200);
+    const { prompt } = await response.json();
+    expect(prompt).toContain("Animate the supplied START FRAME as a 6-second shot.");
+    expect(prompt).not.toContain("JSON");
+  });
+
   it("keeps upstream errors private and reports rate limits", async () => {
     for (const [upstream, expected] of [[401, 502], [429, 429]]) {
       gateway.mockResolvedValueOnce(new Response(env.CLOUDFLARE_API_TOKEN, { status: upstream }));

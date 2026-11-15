@@ -197,6 +197,8 @@ Editor prompt Storyboard, Foto Produk, dan prompt utama Mix & Match menyediakan 
 
 Prompt bawaan gambar awal dan akhir Storyboard menyertakan Atribut JSON lengkap serta blok `FRAME & REFERENCES`. **Kembangkan dengan AI** mengolah atribut yang relevan menjadi deskripsi visual dalam prosa tanpa blok JSON. Spark mempertahankan pembuka dan blok referensi asli serta menyusun aturan anti-halusinasi, komposisi, dan kamera dalam bagian terpisah.
 
+Pada prompt video Storyboard, **Kembangkan dengan AI** mempertahankan pembuka dan blok referensi. Atribut produk yang diperlukan untuk gerak atau kontinuitas ditulis dalam prosa, tanpa rujukan ke blok JSON.
+
 Pengaturan sekunder Spark ditampilkan sebagai ringkasan: buka Drawer pada ponsel atau Dialog pada desktop. Halaman alat memakai satu kolom dengan lebar baca maksimal 52rem, kelompok pengaturan sejajar, dan footer mengikuti lebar isi. Pilihan rasio tetap pada satu baris; aplikasi AI dipilih melalui daftar. Format hasil tetap terlihat langsung. Panel Alat/Produk/Proyek dibuka dari dock sehingga halaman kerja tidak dibatasi panel yang terbuka otomatis. Profil model, catatan styling, penataan Foto Produk, serta gerakan/komposisi klip tetap tersedia melalui kontrol tersebut. Hasil Mix & Match dan video Storyboard mendahulukan prompt sebelum gambar referensi. Footer menampilkan status atau tujuan aksi berikutnya, termasuk ketika kembali ke tahap sebelumnya. Mix & Match memeriksa produk dan foto model sebelum mengizinkan tahap berikutnya. Memilih templat Storyboard membuka pratinjau urutan/durasi; susunan baru diterapkan hanya melalui **Terapkan templat**.
 
 

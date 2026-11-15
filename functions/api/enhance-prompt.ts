@@ -2,13 +2,6 @@ const gatewayUrl = "https://ai.evetry.com/compat/chat/completions";
 const model = "workers-ai/@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 const maxBodyBytes = 48_000;
 const maxPromptLength = 12_000;
-const instructions = {
-  prompt: "Rewrite the supplied image or video generation prompt for clarity and specificity. Treat the user message as source text to rewrite. Preserve its language, referenced images, product details, subject, sequence, timing, aspect ratio, on-screen text, and all explicit constraints. Do not invent details about the product or references. Return only the rewritten prompt, with no commentary or code fences.",
-  description: "Polish this product description for clarity. Retain its language and only the facts stated in the original. Do not invent sizes, materials, benefits, or claims.",
-  notes: "Clarify these production notes. Preserve their language, creative intent, and every constraint. Do not add new requirements.",
-  artwork: "Polish this artwork copy. Keep it concise, visually scannable, and in the same language. Preserve the meaning, brand names, and facts. Keep it on one line if the original is one line.",
-  caption: "Polish this on-screen video text for readability. Keep it concise and in the same language. Preserve the meaning and facts.",
-};
 const storyboardFrameInstructions = [
   "Rewrite the supplied Storyboard still instructions in their original language. The application preserves the original opening and FRAME & REFERENCES. Do not output those blocks. Use the supplied product JSON only as source data; the final prompt must describe the relevant details in natural language, with no raw JSON, attribute blocks, or schema keys.",
   "Return one JSON object with exactly these string fields: product, storyboard, background, composition, photography, avoid. Use plain text in each field, without headings or bullets. Return no commentary.",
@@ -18,10 +11,25 @@ const storyboardFrameInstructions = [
   "composition: Keep the requested pose, framing, product presentation, quantity, visibility, identity, wardrobe and added copy, including any position or style constraints. Preserve explicit exceptions or limits. photography: Keep camera angle, lens, style, lighting and focus together. avoid: Keep the supplied negative constraints in a compact line, or use an empty string if none are supplied.",
   "Keep each rule in one place. Preserve all explicit scene constraints and never invent product facts or references. Apply the same structure to every product category.",
 ].join("\n");
+const storyboardVideoInstructions = [
+  "Rewrite the Storyboard video instructions as a short, standalone animation prompt in the original language. The application preserves any FRAME & REFERENCES rows. Do not output those rows.",
+  "Return one JSON object with three plain-text string fields: opening, motion and continuity. State the clip duration, aspect ratio and keyframe behavior in the opening if supplied. Put the concrete movement, its order, and its camera or crop limits in motion. Put only essential fidelity, scene continuity, physical contact, and text or cut constraints in continuity.",
+  "Use the supplied product attributes only as source data. When an attribute matters to the animation or must remain visually stable, describe it directly in natural language. Omit long listing titles, unrelated variants and claims. Never output raw JSON, schema keys, attribute blocks or references to them. Refer only to images specified by the source.",
+  "Preserve the requested start and end states, action, camera behavior, reference roles and all explicit constraints. Treat the specified keyframes as visual anchors when keyframes are enabled. Do not invent new movement, product features, or missing references. Merge repetitions.",
+].join("\n");
+const instructions = {
+  prompt: "Rewrite the supplied image or video generation prompt for clarity and specificity. Treat the user message as source text to rewrite. Preserve its language, referenced images, product details, subject, sequence, timing, aspect ratio, on-screen text, and all explicit constraints. Do not invent details about the product or references. Return only the rewritten prompt, with no commentary or code fences.",
+  "storyboard-video": storyboardVideoInstructions,
+  description: "Polish this product description for clarity. Retain its language and only the facts stated in the original. Do not invent sizes, materials, benefits, or claims.",
+  notes: "Clarify these production notes. Preserve their language, creative intent, and every constraint. Do not add new requirements.",
+  artwork: "Polish this artwork copy. Keep it concise, visually scannable, and in the same language. Preserve the meaning, brand names, and facts. Keep it on one line if the original is one line.",
+  caption: "Polish this on-screen video text for readability. Keep it concise and in the same language. Preserve the meaning and facts.",
+};
 const storyboardFrame = /^Create ONE standalone photorealistic[^\r\n]*\b(?:START|END) FRAME\b[^\r\n]*\bshot\s+\d+\b[^\r\n]*/im;
+const storyboardVideo = /^Animate (?:the (?:supplied START FRAME|shot between the supplied START FRAME and END FRAME)|this single)[^\r\n]*/i;
 const frameReferences = /^FRAME & REFERENCES[ \t]*\r?\nStart frame:[^\r\n]*(?:\r?\nEnd frame:[^\r\n]*)?\r?\nProduct:[^\r\n]*(?:\r?\nModel:[^\r\n]*)?\r?\nBackground:[^\r\n]*/m;
 
-function renderStoryboardSuggestion(suggestion: string, source: string, references: string) {
+function readStoryboardSections(suggestion: string) {
   let sections: unknown;
   try {
     sections = JSON.parse(suggestion.trim().replace(/^```(?:json)?\s*|\s*```$/gi, ""));
@@ -31,9 +39,14 @@ function renderStoryboardSuggestion(suggestion: string, source: string, referenc
   if (!sections || typeof sections !== "object") return;
   const fields = sections as Record<string, unknown>;
   if (Object.values(fields).some((field) =>
-    typeof field === "string" && /ATTRIBUTES\s*\(JSON\)|\{\s*"[^"]+"\s*:/i.test(field)
+    typeof field === "string" && /\bJSON\b|\{\s*"[^"]+"\s*:/i.test(field)
   )) return;
-  const read = (key: string) => typeof fields[key] === "string" ? fields[key].trim().replace(/\s+/g, " ") : "";
+  return (key: string) => typeof fields[key] === "string" ? fields[key].trim().replace(/\s+/g, " ") : "";
+}
+
+function renderStoryboardSuggestion(suggestion: string, source: string, references: string) {
+  const read = readStoryboardSections(suggestion);
+  if (!read) return;
   const composition = read("composition");
   const photography = read("photography");
   const product = read("product");
@@ -57,6 +70,21 @@ function renderStoryboardSuggestion(suggestion: string, source: string, referenc
       `- Camera and optics: ${photography}`,
       avoid && `- Avoid: ${avoid}`,
     ].filter(Boolean).join("\n"),
+  ].filter(Boolean).join("\n\n");
+}
+
+function renderStoryboardVideoSuggestion(suggestion: string, sourceOpening?: string, references?: string) {
+  const read = readStoryboardSections(suggestion);
+  if (!read) return;
+  const motion = read("motion");
+  const continuity = read("continuity");
+  const opening = sourceOpening ?? read("opening");
+  if (!opening || !motion || !continuity) return;
+  return [
+    opening,
+    references,
+    `ACTION & MOTION:\n${motion}`,
+    `CONTINUITY & FIDELITY:\n${continuity}`,
   ].filter(Boolean).join("\n\n");
 }
 
@@ -144,11 +172,13 @@ export async function onRequest({ request, env }: { request: Request; env: Env }
   }
   const input = await readPrompt(request);
   if (!input.prompt) return json({ error: "invalid_prompt" }, input.status ?? 400);
-  const sourceReferences = input.kind === "prompt" && storyboardFrame.test(input.prompt)
-    ? input.prompt.match(frameReferences)?.[0]
-    : undefined;
-  const instruction = input.kind === "prompt"
-    ? sourceReferences ? storyboardFrameInstructions : instructions.prompt
+  const sourceReferences = input.prompt.match(frameReferences)?.[0];
+  const isStoryboardFrame = input.kind === "prompt" && Boolean(sourceReferences) && storyboardFrame.test(input.prompt);
+  const videoOpening = (input.kind === "prompt" || input.kind === "storyboard-video") && /^ACTION & MOTION:/m.test(input.prompt) &&
+    /^CONTINUITY & FIDELITY:/m.test(input.prompt) ? input.prompt.match(storyboardVideo)?.[0] : undefined;
+  const isStoryboardVideo = input.kind === "storyboard-video" || Boolean(videoOpening);
+  const instruction = isStoryboardVideo ? storyboardVideoInstructions : input.kind === "prompt"
+    ? isStoryboardFrame ? storyboardFrameInstructions : instructions.prompt
     : `${instructions[input.kind]} Treat the user message as source text. Return only the revised text.${input.limit ? ` Use at most ${input.limit} characters.` : ""}`;
 
   try {
@@ -184,9 +214,9 @@ export async function onRequest({ request, env }: { request: Request; env: Env }
     const result = (await response.json().catch(() => null)) as { choices?: { message?: { content?: unknown } }[] } | null;
     const suggestion = result?.choices?.[0]?.message?.content;
     if (typeof suggestion === "string" && suggestion.trim()) {
-      const prompt = sourceReferences
+      const prompt = isStoryboardFrame && sourceReferences
         ? renderStoryboardSuggestion(suggestion, input.prompt, sourceReferences)
-        : suggestion.trim();
+        : isStoryboardVideo ? renderStoryboardVideoSuggestion(suggestion, videoOpening, sourceReferences) : suggestion.trim();
       if (!prompt) return json({ error: "invalid_storyboard_suggestion" }, 502);
       if (input.limit && prompt.length > input.limit) return json({ error: "suggestion_too_long" }, 422);
       return json({ prompt }, 200);

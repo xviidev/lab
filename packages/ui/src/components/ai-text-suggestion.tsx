@@ -4,7 +4,7 @@ import { Button } from "./ui/button";
 import { Field, FieldLabel } from "./ui/field";
 import { Textarea } from "./ui/textarea";
 
-export type AiTextKind = "prompt" | "description" | "notes" | "artwork" | "caption";
+export type AiTextKind = "prompt" | "storyboard-video" | "description" | "notes" | "artwork" | "caption";
 export type AiTextRequest = (input: { text: string; kind: AiTextKind; maxLength?: number }, signal: AbortSignal) => Promise<
   { suggestion: string } | { error?: string; needsVault?: boolean }
 >;
@@ -25,6 +25,7 @@ function Suggestion({
   onApply,
   requestSuggestion,
 }: Props & { requestSuggestion: AiTextRequest }) {
+  const isPrompt = kind === "prompt" || kind === "storyboard-video";
   const id = useId();
   const [showVault, setShowVault] = useState(false);
   const request = useRef<AbortController | null>(null);
@@ -62,13 +63,13 @@ function Suggestion({
   return (
     <section className="flex flex-col items-start gap-3">
       <Button
-        variant={kind === "prompt" ? "outline" : "ghost"}
-        size={kind === "prompt" ? "default" : "sm"}
+        variant={isPrompt ? "outline" : "ghost"}
+        size={isPrompt ? "default" : "sm"}
         disabled={pending}
         onClick={() => void enhance()}
       >
         <Sparkles data-icon="inline-start" />
-        {pending ? "Menyiapkan usulan…" : kind === "prompt" ? "Kembangkan dengan AI" : "Rapikan dengan AI"}
+        {pending ? "Menyiapkan usulan…" : isPrompt ? "Kembangkan dengan AI" : "Rapikan dengan AI"}
       </Button>
       {showVault && (
         <p className="text-sm">
@@ -86,7 +87,7 @@ function Suggestion({
             id={id}
             value={suggestion}
             readOnly
-            rows={kind === "prompt" ? 6 : 3}
+            rows={isPrompt ? 6 : 3}
           />
           <Button
             variant="secondary"

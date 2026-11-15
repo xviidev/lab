@@ -33,6 +33,7 @@ export function PromptResult({
       copied={copied}
       iconOnlyEdit={compact}
       enhance
+      enhanceKind={kind === "video" ? "storyboard-video" : "prompt"}
     >
       {downloadable && <Button
         variant="ghost"
