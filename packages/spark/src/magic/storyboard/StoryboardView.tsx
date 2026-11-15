@@ -693,7 +693,7 @@ export function StoryboardView({
               </div>
               {draft.productIds.length > 1 && (
                 <SparkChoice
-                  label="Fokus foto utama"
+                  label="Fokus produk"
                   value={primaryShot.focusProductId ?? ""}
                   options={[
                     { value: "", label: "Semua produk seimbang" },
@@ -714,7 +714,7 @@ export function StoryboardView({
               )}
               {referencePreview && (
                 <SparkSettingsSection
-                  title="Foto utama"
+                  title="Pratinjau acuan"
                   summary="Lihat referensi yang tersimpan"
                 >
                   {referencePreview}
@@ -861,7 +861,7 @@ export function StoryboardView({
               <div className="spark-row-group">
                 {referencePreview && (
                   <SparkSettingsSection
-                    title="Foto utama"
+                    title="Pratinjau acuan"
                     summary="Lihat referensi adegan"
                   >
                     {referencePreview}
@@ -1115,15 +1115,6 @@ export function StoryboardView({
               <>
                 <SparkPanel title="Prompt dokumen">
                   <div className="divide-y divide-border">
-                    <PromptResult
-                      compact
-                      downloadable={false}
-                      title="Prompt foto utama"
-                      prompt={primary.value.primaryPhotoPrompt}
-                      onChange={(text) => savePrompt("primary", text)}
-                      onCopy={() => void copy(primary.value!.primaryPhotoPrompt, "primary")}
-                      copied={copied === "primary"}
-                    />
                     {sheetPrompt && (
                       <PromptResult
                         compact
@@ -1201,18 +1192,18 @@ export function StoryboardView({
 
                 <SparkPanel title="Arsip" rows>
                   <SparkSettingsSection
-                    title="Foto utama"
+                    title="Foto acuan adegan (opsional)"
                     summary={primaryImageUrl ? primary.value.primaryReady ? "Tersimpan" : "Pengaturan telah berubah" : "Opsional"}
                   >
                     {primaryImageUrl && (
                       <ProductReferenceResult
                         sheet={primaryImageUrl}
-                        imageLabel="foto utama"
+                        imageLabel="foto acuan adegan"
                         filename={storyboardImageFilename(primaryImageUrl, "storyboard-foto-utama")}
                       />
                     )}
                     <StoryboardImageUpload
-                      label={primaryImageUrl ? "Ganti foto utama" : "Unggah foto utama"}
+                      label={primaryImageUrl ? "Ganti foto acuan" : "Unggah foto acuan"}
                       onError={setNotice}
                       onImage={(primaryImageUrl) => patch({
                         primaryImageUrl,

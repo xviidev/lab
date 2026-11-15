@@ -909,7 +909,7 @@ test("dual keyframe mode generates start frame, end frame, and interpolation vid
   expect(board.frames[0].videoPrompt).toContain("Interpolate smoothly");
 
   const text = storyboardText(board);
-  expect(text).toContain("PROMPT FOTO UTAMA");
+  expect(text).toContain("PROMPT ACUAN VISUAL ADEGAN");
   expect(text).toContain("PROMPT GAMBAR AKHIR (END FRAME)");
   expect(text).toContain("PROMPT VIDEO INTERPOLASI");
 });
@@ -947,8 +947,8 @@ test("legacy master reuse never replaces individual shot briefs in the storyboar
       .split(/FRAME \d+ —/)[0];
     expect(panel).toContain(`Starting composition: ${frame.visual}`);
   }
-  expect(prompt).not.toContain("Use the exact MASTER PHOTO composition.");
-  expect(prompt).toContain("not every panel's composition");
+  expect(prompt).not.toContain("MASTER PHOTO");
+  expect(prompt).toContain("Follow each shot brief's framing");
   delete draft.frames[1].startSource;
   expect(storyboardSheetPrompt(buildStoryboard(draft, [product]))).toContain(
     draft.frames[1].visual,
@@ -989,8 +989,9 @@ test("every stock sequence inherits the master background without automatic stud
       expect(frame.videoPrompt).not.toContain("revealing the full environment");
     }
     expect(storyboardSheetPrompt(board)).toContain(
-      "BACKGROUND — ALL PANELS: Keep the MASTER PHOTO's environment",
+      "BACKGROUND — ALL PANELS: Keep the established scene environment",
     );
+    expect(storyboardSheetPrompt(board)).not.toContain("MASTER PHOTO");
   }
 });
 
@@ -1564,4 +1565,45 @@ test("image and video prompts include English FRAME & REFERENCES block with prod
   expect(frameWithModel.videoPrompt).toContain("Model: (Preserve exact face and body proportions from the attached model reference image)");
   expect(frameWithModel.imagePrompt).toContain("Model: (Preserve exact face and body proportions from the attached model reference image)");
   expect(frameWithModel.endImagePrompt).toContain("Model: (Preserve exact face and body proportions from the attached model reference image)");
+});
+
+test("product JSON attributes are injected into frame image, end image, and video prompts without redundant name/description", () => {
+  const draft = selected();
+  draft.frames[0].keyframeMode = "start_end";
+  draft.frames[0].endVisual = "Stand still facing camera.";
+  const detailedProduct: CuratedProduct = {
+    ...product,
+    attributeJson: JSON.stringify({
+      product_type: "shirt",
+      silhouette: "relaxed fit",
+      collar: "mandarin collar",
+      color: "sage green",
+      fabric: "100% linen",
+    }),
+  };
+
+  const board = buildStoryboard(draft, [detailedProduct]);
+  const frame = board.frames[0];
+
+  // Primary photo prompt
+  expect(board.primaryPhotoPrompt).toContain("Product attributes (JSON specification):");
+  expect(board.primaryPhotoPrompt).toContain('"collar":"mandarin collar"');
+
+  // Start frame image prompt
+  expect(frame.imagePrompt).toContain("PRODUCT 1 ATTRIBUTES (JSON):");
+  expect(frame.imagePrompt).toContain('"collar":"mandarin collar"');
+  expect(frame.imagePrompt).not.toContain("PRODUCT 1: Kemeja biru · Lokal");
+  expect(frame.imagePrompt).not.toContain("Details: Katun tenun");
+
+  // End frame image prompt
+  expect(frame.endImagePrompt).toContain("PRODUCT 1 ATTRIBUTES (JSON):");
+  expect(frame.endImagePrompt).toContain('"collar":"mandarin collar"');
+  expect(frame.endImagePrompt).not.toContain("PRODUCT 1: Kemeja biru · Lokal");
+
+  // Video prompt
+  expect(frame.videoPrompt).toContain("PRODUCT 1 ATTRIBUTES (JSON):");
+  expect(frame.videoPrompt).toContain('"collar":"mandarin collar"');
+  expect(frame.videoPrompt).toContain('"silhouette":"relaxed fit"');
+  expect(frame.videoPrompt).not.toContain("PRODUCT 1: Kemeja biru · Lokal");
+  expect(frame.videoPrompt).not.toContain("Details: Katun tenun");
 });

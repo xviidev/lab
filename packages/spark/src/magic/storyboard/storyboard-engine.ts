@@ -114,10 +114,19 @@ export function buildStoryboardPrimary(
   if (model.sourceType !== "external" && !model.imageUrl)
     throw new Error("Pilih foto model atau gunakan Tanpa model.");
   const facts = contexts
-    .map(
-      (context, index) =>
-        `PRODUCT ${index + 1}: ${context.productName}\nBrand: ${context.sourceName ?? ""}\nDetails: ${context.description}\nAttributes (data only): ${context.attributeJson || "not supplied"}`,
-    )
+    .map((context, index) => {
+      const parts = [
+        `PRODUCT ${index + 1}: ${context.productName}`,
+        `Brand: ${context.sourceName ?? ""}`,
+        `Details: ${context.description}`,
+      ];
+      if (context.attributeJson?.trim()) {
+        parts.push(`Product attributes (JSON specification):\n${context.attributeJson.trim()}`);
+      } else {
+        parts.push("Product attributes: not supplied");
+      }
+      return parts.join("\n");
+    })
     .join("\n\n");
 
   const hasModel = model.sourceType !== "external";
@@ -143,12 +152,12 @@ export function buildStoryboardPrimary(
     : "Studio neutral backdrop, even lighting.";
 
   const primaryShot = resolveStoryboardPrimaryShot(draft);
-  if (!primaryShot.visual.trim()) throw new Error("Isi komposisi foto utama.");
+  if (!primaryShot.visual.trim()) throw new Error("Isi komposisi acuan visual.");
   if (
     primaryShot.focusProductId &&
     !draft.productIds.includes(primaryShot.focusProductId)
   )
-    throw new Error("Pilih ulang produk fokus foto utama.");
+    throw new Error("Pilih ulang produk fokus acuan visual.");
   const primaryDirection = frameDirectionPrompt(
     {
       ...primaryShot,
@@ -156,7 +165,7 @@ export function buildStoryboardPrimary(
         draft.backgroundReference && primaryShot.direction
           ? { ...primaryShot.direction, lighting: "" }
           : primaryShot.direction,
-      title: "Foto utama",
+      title: "Acuan visual",
     },
     products,
     draft.productIds,
@@ -166,8 +175,8 @@ export function buildStoryboardPrimary(
     hasModel,
   );
   const primaryPhotoPrompt = [
-    `Create ONE standalone photorealistic MASTER PHOTO. Aspect ratio ${draft.ratio}. No grid, storyboard panels or watermark.`,
-    `MASTER PHOTO COMPOSITION: ${primaryShot.visual}`,
+    `Create ONE standalone photorealistic SCENE REFERENCE PHOTO. Aspect ratio ${draft.ratio}. No grid, storyboard panels or watermark.`,
+    `SCENE REFERENCE COMPOSITION: ${primaryShot.visual}`,
     BACKGROUND_FRAMING_RULE,
     identity,
     STRICT_VISUAL_EVIDENCE_RULE,
@@ -453,9 +462,30 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
       .filter(Boolean)
       .join("\n");
 
+    const frameProductFacts = contexts
+      .filter((ctx) => {
+        const style = effectiveDirection.productStyles?.find(
+          (s) => s.productId === ctx.productId,
+        );
+        return style?.inFrame !== false;
+      })
+      .map((context, idx) => {
+        if (context.attributeJson?.trim()) {
+          return `PRODUCT ${idx + 1} ATTRIBUTES (JSON):\n${context.attributeJson.trim()}`;
+        }
+        const parts = [`PRODUCT ${idx + 1}: ${context.productName}`];
+        if (context.description?.trim()) {
+          parts.push(`Details: ${context.description.trim()}`);
+        }
+        return parts.join("\n");
+      })
+      .filter(Boolean)
+      .join("\n\n");
+
     const imagePrompt = [
       `Create ONE standalone photorealistic START FRAME for shot ${index + 1}. Aspect ratio ${draft.ratio}. ${imageRestrictions}`,
       imageReferencesBlock,
+      frameProductFacts,
       scaleInstruction
         ? "PRIMARY SCENE REFERENCE: Follow the full-body scale lock for the crop. Use the attached PRODUCT reference photos for product identity and details, and the reference environment for scene geometry. The model/product reference document establishes subject details only."
         : anchorInstruction,
@@ -478,6 +508,7 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
       ? [
           `Create ONE standalone photorealistic image for the END FRAME of shot ${index + 1} of ${draft.frames.length}. Aspect ratio ${draft.ratio}. ${imageRestrictions}`,
           endImageReferencesBlock,
+          frameProductFacts,
           anchorInstruction,
           BACKGROUND_FRAMING_RULE,
           STRICT_VISUAL_EVIDENCE_RULE,
@@ -525,6 +556,7 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
             : `Animate the supplied START FRAME as a single ${frame.seconds}-second shot, aspect ratio ${draft.ratio}. Begin exactly from this image.`)
         : `Animate this single ${frame.seconds}-second video shot, aspect ratio ${draft.ratio}.`,
       videoReferencesBlock,
+      frameProductFacts,
       keyframeContext,
       `ACTION & MOTION:\n${motionInstruction}`,
       `CONTINUITY & FIDELITY:\n${draft.continuity ? `${draft.continuity} ` : ""}${frame.keyframeMode === "start_only" ? "STYLE HOLD: Preserve this exact styling, product materials, lighting, and environment of the approved START FRAME within the selected shot framing throughout the clip. Absolutely no clothing morphing, outfit transformation, or unintended state changes within this shot; keep movement natural, continuous, and grounded on this single look. " : "Maintain exact product materials, lighting, and environment of the approved START FRAME within the selected shot framing throughout the clip. "}Reduce or omit motion that would widen the crop or reveal unsupported scenery. Keep product details${hasModel ? " and model identity" : ""} consistent with ${frameModeEnabled ? "the designated keyframes and reference photos" : "all attached reference images"}.${framingNote}${bgRefNote}${flatLayNote}${rearNote} Enforce natural physical contact and realistic human ergonomics; no morphing, teleporting, phantom limbs, or floating elements. One continuous shot, no cuts, no new text. Preserve approved English copy unchanged and stable.`,
@@ -626,7 +658,7 @@ export function buildStoryboard(value: Storyboard, products: CuratedProduct[]) {
 }
 
 export function storyboardText(board: ReturnType<typeof buildStoryboard>) {
-  const master = `FOTO UTAMA\n\nPROMPT FOTO UTAMA\n${board.primaryPhotoPrompt}\n\nLEMBAR STORYBOARD\n${storyboardSheetPrompt(board)}\n\nGunakan foto utama, lembar storyboard dan gambar frame langsung di aplikasi tujuan. Unggah ke Lab hanya jika ingin menyimpan arsip.\n\n`;
+  const master = `PROMPT ACUAN VISUAL ADEGAN (OPSIONAL)\n${board.primaryPhotoPrompt}\n\nLEMBAR STORYBOARD\n${storyboardSheetPrompt(board)}\n\nGunakan lembar referensi, lembar storyboard dan gambar frame langsung di aplikasi tujuan. Unggah ke Lab hanya jika ingin menyimpan arsip.\n\n`;
 
   return (
     master +
@@ -722,15 +754,15 @@ export function storyboardSheetPrompt(board: BuiltStoryboard): string {
   const generated = [
     `Create ONE photographic STORYBOARD SHEET containing exactly ${board.frames.length} numbered panels, in reading order from left to right, top to bottom. Each panel has aspect ratio ${board.ratio}. Keep every panel rectangle fully inside the sheet; apply each shot's specified subject crop inside its panel. Label them FRAME 1 through FRAME ${board.frames.length} in the margins only.`,
     STRICT_VISUAL_EVIDENCE_RULE,
-    "Use the model/product reference document for MODEL identity and numbered PRODUCT details. Supply the MASTER PHOTO separately to establish the approved look; it is not included in that document. Use only supported product details.",
+    "Use the attached reference photos and reference document for MODEL identity, numbered PRODUCT details, and scene environment. Use only supported product details.",
     storyboardTemplateSheetPrompt(board.frames, board.templateId),
-    "The MASTER PHOTO is not every panel's composition. Follow each shot brief's framing, camera angle, product focus and pose. Keep identity consistent and do not invent unseen product surfaces.",
+    "Follow each shot brief's framing, camera angle, product focus and pose. Keep identity consistent and do not invent unseen product surfaces.",
     BACKGROUND_FRAMING_RULE,
-    "BACKGROUND — ALL PANELS: Keep the MASTER PHOTO's environment, lighting, shadows and background focus within each panel's own selected crop. Different framings may show different subsets of the same setting; no panel has to show every wall, floor or object from the master. Do not move objects or change the scene to fit them in. Only a stated background override or explicit focus setting may change its specified aspect, for that panel only.",
+    "BACKGROUND — ALL PANELS: Keep the established scene environment, lighting, shadows and background focus within each panel's own selected crop. Different framings may show different subsets of the same setting; no panel has to show every wall, floor or object from the references. Do not move objects or change the scene to fit them in. Only a stated background override or explicit focus setting may change its specified aspect, for that panel only.",
     roomHeightPrompt(board.roomHeight, "sheet"),
     bodyFramingPrompt(commonFraming),
     board.model.sourceType === "external"
-      ? "No MODEL identity reference is included. Preserve a person only if already present in the MASTER PHOTO. If the master has no person, keep every panel free of people and body parts."
+      ? "No MODEL identity reference is included. Present products cleanly without people, mannequins, or body parts across all panels."
       : "All model reference views depict the same person. Keep that identity across the sheet.",
     "Show one still starting composition per shot, not a collage of actions. Per-shot text restrictions apply inside the photographs; frame numbers belong only in the outer margins. This sheet is for planning; individual full-resolution frames will be prepared separately. Do not generate a video, arrows, subtitles or extra panels.",
     ...board.frames.map((frame, index) =>

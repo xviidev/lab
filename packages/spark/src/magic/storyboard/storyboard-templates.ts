@@ -218,7 +218,7 @@ const PRODUCT_TEMPLATES: StoryboardTemplate[] = [
         hideFace: true,
       },
     },
-    "Show the approved footwear pair at realistic scale in the source-established presentation, worn only if supported by the approved master photo.",
+    "Show the approved footwear pair at realistic scale in the source-established presentation, worn only if supported by the reference photos.",
     "Hold the same supported shoe angle and show its actual silhouette. Do not lift or rotate to reveal an unreferenced sole, heel or inner side.",
     "Close-up of an existing resolved upper, strap, lace or seam detail. Do not invent logos, tread patterns or unseen fasteners.",
     "Return to the complete supported footwear view, keeping both items correctly paired.",
@@ -368,7 +368,7 @@ export const STORYBOARD_TEMPLATES: StoryboardTemplate[] = [
       ),
       shot(
         "Transformation Look 1",
-        `AFTER LOOK — FIRST STYLING & GLOW UP: Head-to-toe transformation view standing on the EXACT SAME centered mark. The glasses are off, hair is neatly styled and groomed, and the model stands in a fresh, radiant look with a confident posture. Wearing the approved hero product from the MASTER PHOTO. ${ADAPTIVE_STYLING} Keep the camera fixed and the model centered on the exact same standing mark. Preserve the person's identity, face, body proportions and exact product details from the reference photos.`,
+        `AFTER LOOK — FIRST STYLING & GLOW UP: Head-to-toe transformation view standing on the EXACT SAME centered mark. The glasses are off, hair is neatly styled and groomed, and the model stands in a fresh, radiant look with a confident posture. Wearing the approved hero product from the reference photos. ${ADAPTIVE_STYLING} Keep the camera fixed and the model centered on the exact same standing mark. Preserve the person's identity, face, body proportions and exact product details from the reference photos.`,
         "Subtle in-place posing: stay grounded on mark, a confident posture shift and warm smile facing camera; do not step away from mark.",
         "The model settles into a poised full-body stance on mark, presenting the hero product cleanly coordinated with the first styling.",
         "full_body",
@@ -418,14 +418,14 @@ export const STORYBOARD_TEMPLATES: StoryboardTemplate[] = [
     frames: [
       shot(
         "Cover the Lens",
-        `HOLD AND COVER: The referenced person stands centered in plain neutral base clothes, presenting the first selected hero garment with one hand. ${HERO_GARMENT_SUPPORT} The free hand is already raised, open palm facing the lens. Preserve identity, grooming, background and lighting from the MASTER PHOTO. Keep the camera fixed. The garment is held, not worn or duplicated.`,
+        `HOLD AND COVER: The referenced person stands centered in plain neutral base clothes, presenting the first selected hero garment with one hand. ${HERO_GARMENT_SUPPORT} The free hand is already raised, open palm facing the lens. Preserve identity, grooming, background and lighting from the scene reference. Keep the camera fixed. The garment is held, not worn or duplicated.`,
         "Maintain the garment's visible one-handed support and natural drape while moving the open palm toward the fixed camera until it fully covers the lens. Keep anatomy and base clothes unchanged; no clothing morph. Join the separately generated first styled look after full lens coverage in the video editor.",
         "The palm fully covers the lens; person, garment and scenery are hidden. This is the cut point to the separately generated worn look.",
         "full_body", 4, "start_end",
       ),
       ...[1, 2, 3, 4].map((look) => shot(
         `Mix & Match ${look}`,
-        `WORN HERO LOOK ${look}: Head-to-toe view of the same person wearing the exact same first selected hero garment from the hold intro. ${ADAPTIVE_STYLING} Preserve the hero garment's exact SKU, color, pattern, construction, fit and coverage; never replace, duplicate or hide it. Only generic unbranded secondary clothes and footwear may change, respecting the person's established coverage. Keep identity, grooming, standing mark, fixed camera, environment and lighting identical to the MASTER PHOTO. This is a separately generated outfit shot, not an on-camera transformation.`,
+        `WORN HERO LOOK ${look}: Head-to-toe view of the same person wearing the exact same first selected hero garment from the hold intro. ${ADAPTIVE_STYLING} Preserve the hero garment's exact SKU, color, pattern, construction, fit and coverage; never replace, duplicate or hide it. Only generic unbranded secondary clothes and footwear may change, respecting the person's established coverage. Keep identity, grooming, standing mark, fixed camera, environment and lighting consistent with the scene reference. This is a separately generated outfit shot, not an on-camera transformation.`,
         "A small grounded weight shift and confident natural pose facing camera, hero garment unobstructed. Feet remain on the same mark. No spin, camera move or clothing morph. Join separate looks with edits between clips.",
         "Hold the complete styled outfit on the same centered mark with the hero garment unchanged.",
         "full_body", 4, "start_only",
