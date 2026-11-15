@@ -13,7 +13,7 @@ const storyboardFrameInstructions = [
 ].join("\n");
 const storyboardVideoInstructions = [
   "Rewrite the Storyboard video instructions as a short, standalone animation prompt in the original language. The application preserves any FRAME & REFERENCES rows. Do not output those rows.",
-  "Return one JSON object with three plain-text string fields: opening, motion and continuity. State the clip duration, aspect ratio and keyframe behavior in the opening if supplied. Put the concrete movement, its order, and its camera or crop limits in motion. Put only essential fidelity, scene continuity, physical contact, and text or cut constraints in continuity.",
+  "Return only plain-text prompt paragraphs, without code fences. Put concrete movement, its order, and its camera or crop limits first. Follow with essential fidelity, scene continuity, physical contact, and text or cut constraints.",
   "Use the supplied product attributes only as source data. When an attribute matters to the animation or must remain visually stable, describe it directly in natural language. Omit long listing titles, unrelated variants and claims. Never output raw JSON, schema keys, attribute blocks or references to them. Refer only to images specified by the source.",
   "Preserve the requested start and end states, action, camera behavior, reference roles and all explicit constraints. Treat the specified keyframes as visual anchors when keyframes are enabled. Do not invent new movement, product features, or missing references. Merge repetitions.",
 ].join("\n");
@@ -28,6 +28,7 @@ const instructions = {
 const storyboardFrame = /^Create ONE standalone photorealistic[^\r\n]*\b(?:START|END) FRAME\b[^\r\n]*\bshot\s+\d+\b[^\r\n]*/im;
 const storyboardVideo = /^Animate (?:the (?:supplied START FRAME|shot between the supplied START FRAME and END FRAME)|this single)[^\r\n]*/i;
 const frameReferences = /^FRAME & REFERENCES[ \t]*\r?\nStart frame:[^\r\n]*(?:\r?\nEnd frame:[^\r\n]*)?\r?\nProduct:[^\r\n]*(?:\r?\nModel:[^\r\n]*)?\r?\nBackground:[^\r\n]*/m;
+const productDataReference = /\bJSON\b|\{\s*"[^"]+"\s*:/i;
 
 function readStoryboardSections(suggestion: string) {
   let sections: unknown;
@@ -39,7 +40,7 @@ function readStoryboardSections(suggestion: string) {
   if (!sections || typeof sections !== "object") return;
   const fields = sections as Record<string, unknown>;
   if (Object.values(fields).some((field) =>
-    typeof field === "string" && /\bJSON\b|\{\s*"[^"]+"\s*:/i.test(field)
+    typeof field === "string" && productDataReference.test(field)
   )) return;
   return (key: string) => typeof fields[key] === "string" ? fields[key].trim().replace(/\s+/g, " ") : "";
 }
@@ -74,18 +75,22 @@ function renderStoryboardSuggestion(suggestion: string, source: string, referenc
 }
 
 function renderStoryboardVideoSuggestion(suggestion: string, sourceOpening?: string, references?: string) {
-  const read = readStoryboardSections(suggestion);
-  if (!read) return;
-  const motion = read("motion");
-  const continuity = read("continuity");
-  const opening = sourceOpening ?? read("opening");
-  if (!opening || !motion || !continuity) return;
-  return [
-    opening,
-    references,
-    `ACTION & MOTION:\n${motion}`,
-    `CONTINUITY & FIDELITY:\n${continuity}`,
-  ].filter(Boolean).join("\n\n");
+  const text = suggestion.trim().replace(/^```(?:text|plaintext|json)?[ \t]*\r?\n|\r?\n```$/gi, "").trim();
+  if (/^[{\[]/.test(text)) {
+    const read = readStoryboardSections(text);
+    const opening = sourceOpening ?? read?.("opening");
+    const motion = read?.("motion");
+    const continuity = read?.("continuity");
+    if (!opening || !motion || !continuity) return;
+    return [opening, references, `ACTION & MOTION:\n${motion}`, `CONTINUITY & FIDELITY:\n${continuity}`]
+      .filter(Boolean).join("\n\n");
+  }
+  const bodyWithoutReferences = text.replace(frameReferences, "").trim();
+  const body = sourceOpening && bodyWithoutReferences.startsWith(sourceOpening)
+    ? bodyWithoutReferences.slice(sourceOpening.length).trim()
+    : bodyWithoutReferences;
+  if (!body || productDataReference.test(body)) return;
+  return [sourceOpening, references, body].filter(Boolean).join("\n\n");
 }
 
 const accessKeyPattern = /^[a-f0-9]{64}$/;
@@ -177,7 +182,10 @@ export async function onRequest({ request, env }: { request: Request; env: Env }
   const videoOpening = (input.kind === "prompt" || input.kind === "storyboard-video") && /^ACTION & MOTION:/m.test(input.prompt) &&
     /^CONTINUITY & FIDELITY:/m.test(input.prompt) ? input.prompt.match(storyboardVideo)?.[0] : undefined;
   const isStoryboardVideo = input.kind === "storyboard-video" || Boolean(videoOpening);
-  const instruction = isStoryboardVideo ? storyboardVideoInstructions : input.kind === "prompt"
+  const videoInstruction = videoOpening
+    ? "The application will restore the opening line. Do not repeat its timing, aspect ratio or keyframe setup."
+    : "Start with the supplied duration, aspect ratio and keyframe setup if specified.";
+  const instruction = isStoryboardVideo ? `${storyboardVideoInstructions}\n${videoInstruction}` : input.kind === "prompt"
     ? isStoryboardFrame ? storyboardFrameInstructions : instructions.prompt
     : `${instructions[input.kind]} Treat the user message as source text. Return only the revised text.${input.limit ? ` Use at most ${input.limit} characters.` : ""}`;
 
@@ -217,7 +225,7 @@ export async function onRequest({ request, env }: { request: Request; env: Env }
       const prompt = isStoryboardFrame && sourceReferences
         ? renderStoryboardSuggestion(suggestion, input.prompt, sourceReferences)
         : isStoryboardVideo ? renderStoryboardVideoSuggestion(suggestion, videoOpening, sourceReferences) : suggestion.trim();
-      if (!prompt) return json({ error: "invalid_storyboard_suggestion" }, 502);
+      if (!prompt) return json({ error: "invalid_storyboard_suggestion" }, isStoryboardVideo ? 422 : 502);
       if (input.limit && prompt.length > input.limit) return json({ error: "suggestion_too_long" }, 422);
       return json({ prompt }, 200);
     }

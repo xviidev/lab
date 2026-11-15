@@ -23,7 +23,14 @@ export const requestAiText: AiTextRequest = async ({ text, kind, maxLength }, si
       (response.ok && !response.headers.get("content-type")?.includes("application/json"))) {
     return { error: "Fitur AI belum tersedia." };
   }
-  if (response.status === 422) return { error: "Usulan AI terlalu panjang. Coba lagi." };
+  if (response.status === 422) {
+    const result = await response.json().catch(() => null);
+    return {
+      error: result?.error === "invalid_storyboard_suggestion"
+        ? "Usulan AI belum menjadi prompt video yang bisa dipakai. Coba lagi."
+        : "Usulan AI terlalu panjang. Coba lagi.",
+    };
+  }
   if (!response.ok) throw new Error("AI request failed");
   const result: unknown = await response.json();
   if (!result || typeof result !== "object" || !("prompt" in result) ||

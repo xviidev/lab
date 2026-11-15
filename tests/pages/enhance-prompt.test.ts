@@ -168,8 +168,25 @@ describe("enhance prompt access", () => {
       }) } }],
     }));
     const response = await onRequest({ request: request(key, JSON.stringify({ prompt: source })), env });
-    expect(response.status).toBe(502);
+    expect(response.status).toBe(422);
     expect(await response.json()).toEqual({ error: "invalid_storyboard_suggestion" });
+  });
+
+  it("accepts a usable plain-text video rewrite without requiring a JSON envelope", async () => {
+    const opening = "Animate the supplied START FRAME as a single 6-second shot, aspect ratio 9:16. Begin exactly from this image.";
+    const references = "FRAME & REFERENCES\nStart frame: \nProduct: \nBackground: ";
+    const prompt = `${opening}\n\n${references}\n\nACTION & MOTION:\nTilt slightly.\n\nCONTINUITY & FIDELITY:\nKeep the product finish.`;
+    const body = "Make one small tilt, keeping the exterior face visible.\n\nPreserve the matte frosted finish and the supplied framing.";
+    gateway.mockResolvedValueOnce(Response.json({
+      choices: [{ message: { content: ["```text", opening, "", references, "", body, "```"].join("\n") } }],
+    }));
+    const response = await onRequest({
+      request: request(key, JSON.stringify({ prompt, kind: "storyboard-video" })),
+      env,
+    });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ prompt: `${opening}\n\n${references}\n\n${body}` });
+    expect(JSON.parse(String(gateway.mock.calls[0][1].body)).messages[0].content).toContain("plain-text prompt paragraphs");
   });
 
   it("uses video enhancement on an edited prompt without generated headings", async () => {
