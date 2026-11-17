@@ -7,7 +7,7 @@ import {
   lazyRouteComponent,
   Link,
 } from "@tanstack/react-router";
-import { ArrowLeftRight, Grid2X2, Layers2, Clapperboard, Sparkles } from "lucide-react";
+import { ArrowLeftRight, Grid2X2, Layers2, Clapperboard, Scan, Sparkles } from "lucide-react";
 import { EvetryLogo } from "@evetry/ui/components/EvetryLogo";
 import { Badge } from "@evetry/ui/components/ui/badge";
 import { InstallApp } from "@evetry/ui/components/install-app";
@@ -44,6 +44,10 @@ function Shell() {
           <Link to="/reel">
             <Clapperboard size={18} />
             <span>Reel</span>
+          </Link>
+          <Link to="/still">
+            <Scan size={18} />
+            <span>Still</span>
           </Link>
           <Link to="/relay">
             <ArrowLeftRight size={18} />
@@ -121,6 +125,11 @@ const vault = createRoute({
   path: "/vault",
   component: lazyRouteComponent(() => import("./features/vault"), "Vault"),
 });
+const still = createRoute({
+  getParentRoute: () => root,
+  path: "/still",
+  component: lazyRouteComponent(() => import("./features/still"), "Still"),
+});
 const validateSearch = (
   s: Record<string, unknown>,
 ): { project?: string; returnTo?: string } => ({
@@ -177,6 +186,7 @@ export const router = createRouter({
     relay,
     forma,
     reel,
+    still,
     spark.addChildren([
       ...sparkToolRoutes,
       sparkLibrary,

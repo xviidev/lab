@@ -16,6 +16,12 @@ Pada ponsel, workspace hanya menampilkan dock alatnya; navigasi aplikasi tidak d
 
 Forma dan seluruh workflow Spark memakai komponen bersama dari `packages/ui` dan shadcn Base UI. Layout menyesuaikan ruang layar: sidebar editor tetap di desktop, panel alat memakai Drawer pada layar sempit, dan picker memakai Dialog di desktop. Susun Dokumen mengikuti contoh resmi Drawer shadcn: dari kanan di desktop, dari bawah dengan handle usap di bawah 768px, serta ukuran bawaan komponen. Ukuran popup, header dan footer mengikuti komponen; penyesuaian hanya untuk tata letak isi dan gulir. Isian memakai Field/Input Group; pemilihan jamak memakai Checkbox, pilihan eksklusif panjang memakai Radio Group, dan format teks memakai Toggle/Toggle Group. Pencarian dibagi melalui SearchField di package UI. Bagian buka-tutup memakai Collapsible; form Spark dapat memakai dua kolom di layar lebar. Aturan desain berada di `packages/ui/DESIGN.md`; chrome editor di `packages/ui/src/workspace.css` dan pola media Spark di `packages/ui/src/mobile.css`. CSS aplikasi utama hanya mengatur shell, bukan menimpa kontrol editor.
 
+## Still
+
+Buka **Still** dari launcher dan pilih berkas video lokal (MP4, M4V, MOV, WebM, atau MKV, sesuai dukungan codec browser). Putar dan jeda video langsung di pratinjau, atau pilih momen lewat garis waktu bergambar. Garis waktu dapat diperbesar hingga 4×. Tombol sebelumnya/berikutnya dan tombol panah saat garis waktu mendapat fokus berpindah satu bingkai. Gunakan Shift + panah untuk berpindah sepuluh bingkai.
+
+**Simpan PNG** mengunduh gambar pada resolusi tampilan asli video. Pemilihan bingkai mengikuti stempel waktu video, termasuk video dengan laju bingkai variabel. Pemrosesan berlangsung di browser. Video dibuka dari perangkat dan sesi Still berakhir saat halaman ditutup.
+
 ## Struktur workspace
 
 Mengikuti pola `apps/*` dan `packages/*`, menggunakan Bun dan `bun.lock`.

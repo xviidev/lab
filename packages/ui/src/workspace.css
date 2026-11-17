@@ -4,13 +4,14 @@
 .workspace-color-picker .react-colorful__saturation { border-radius: var(--radius) var(--radius) 0 0; }
 .workspace-color-picker .react-colorful__hue { height: 24px; border-radius: 0 0 var(--radius) var(--radius); }
 .main-shell:has(:is(.studio-page, .magic-page)) > :is(.topbar, .footer) { display: none; }
-.main-shell:has(.reel-workspace) { height: 100dvh; min-height: 0; overflow: hidden; }
-.main-shell:has(.reel-workspace) > :is(.topbar, .footer) { display: none; }
+.main-shell:has(:is(.reel-workspace, .still-workspace)) { height: 100dvh; min-height: 0; overflow: hidden; }
+.main-shell:has(:is(.reel-workspace, .still-workspace)) > :is(.topbar, .footer) { display: none; }
 .reel-workspace { min-height: 0; overflow: hidden; }
-.reel-workspace > header { flex-shrink: 0; }
+.still-workspace { min-height: 0; overflow: auto; }
+:is(.reel-workspace, .still-workspace) > header { flex-shrink: 0; }
 .reel-workspace aside { min-height: 0; overscroll-behavior: contain; }
 @media (max-width: 1023px) {
-  :is(.reel-workspace, .workspace-overlay) :is([data-slot="button"], [data-slot="toggle-group-item"]) { min-height: 44px; min-width: 44px; }
+  :is(.reel-workspace, .still-workspace, .workspace-overlay) :is([data-slot="button"], [data-slot="toggle-group-item"]) { min-height: 44px; min-width: 44px; }
 }
 .page:is(.studio-page, .magic-page) { padding: 0; max-width: none; }
 .studio-frame { height: 100dvh; min-height: 0; }
@@ -71,8 +72,8 @@
 .mobile-wordmark { display: none; }
 
 @media (max-width: 1023px) {
-  .shell:has(:is(.studio-page, .magic-page, .reel-workspace)) .rail { display: none; }
-  .shell:has(:is(.studio-page, .magic-page, .reel-workspace)) .main-shell { margin: 0; padding: 0; width: 100%; }
+  .shell:has(:is(.studio-page, .magic-page, .reel-workspace, .still-workspace)) .rail { display: none; }
+  .shell:has(:is(.studio-page, .magic-page, .reel-workspace, .still-workspace)) .main-shell { margin: 0; padding: 0; width: 100%; }
   .editor-commandbar { min-height: 64px; padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 8px max(8px, env(safe-area-inset-left)); gap: 4px; }
   .editor-commandbar .editor-identity > svg { display: none; }
   .editor-commandbar .editor-identity > span { border: 0; padding: 0; }

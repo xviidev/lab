@@ -12,7 +12,7 @@ export default defineConfig({
       id: "/",
       name: "Evetry Lab",
       short_name: "Evetry Lab",
-      description: "Forma, Spark, dan Reel.",
+      description: "Forma, Spark, Reel, dan Still.",
       lang: "id",
       start_url: "/",
       scope: "/",

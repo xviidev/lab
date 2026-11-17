@@ -8,6 +8,7 @@ import {
   Clapperboard,
   FolderOpen,
   Layers2,
+  Scan,
   Search,
   Sparkles,
   Trash2,
@@ -166,7 +167,7 @@ export function Launcher() {
       <section aria-labelledby="apps-title">
         <div className="section-heading">
           <h2 id="apps-title">
-            Aplikasi <span>4</span>
+            Aplikasi <span>5</span>
           </h2>
         </div>
         <div className="app-grid">
@@ -237,6 +238,25 @@ export function Launcher() {
                 nativeButton={false}
               >
                 Buka Reel
+                <ArrowRight data-icon="inline-end" />
+              </Button>
+            </CardFooter>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                <div className="app-identity">
+                  <span className="app-symbol reel-symbol">
+                    <Scan />
+                  </span>
+                  <span>Still</span>
+                </div>
+              </CardTitle>
+              <CardDescription>Ambil gambar dari video</CardDescription>
+            </CardHeader>
+            <CardFooter className="justify-end">
+              <Button size="sm" render={<Link to="/still" />} nativeButton={false}>
+                Buka Still
                 <ArrowRight data-icon="inline-end" />
               </Button>
             </CardFooter>
