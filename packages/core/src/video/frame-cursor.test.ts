@@ -147,3 +147,40 @@ test("a seek superseding initial decoding can move backward by less than one sec
   expect((await latest)?.timestamp).toBe(8.5);
   await cursor.dispose();
 });
+
+test("releases evicted frames and decoder lookahead on seek and disposal", async () => {
+  const released: number[] = [];
+  const cursor = new FrameCursor(async function* (time) {
+    for (let i = Math.floor(time); i < 20; i++)
+      yield { timestamp: i, duration: 1 };
+  }, 1, frame => released.push(frame.timestamp));
+
+  await cursor.at(0);
+  await cursor.at(1);
+  await cursor.at(2);
+  expect(released).toEqual([0]);
+  await cursor.at(10);
+  expect(released).toEqual([0, 1, 2, 3]);
+  await cursor.dispose();
+  expect(released).toEqual([0, 1, 2, 3, 10, 11]);
+});
+
+test("returns the first matching frame before the decoder lookahead completes", async () => {
+  let finish!: () => void;
+  const lookahead = new Promise<void>(resolve => { finish = resolve; });
+  const cursor = new FrameCursor(async function* () {
+    yield { timestamp: 0, duration: 1 };
+    await lookahead;
+    yield { timestamp: 1, duration: 1 };
+  });
+  try {
+    const current = await Promise.race([
+      cursor.at(0),
+      new Promise<null>(resolve => setTimeout(() => resolve(null), 50)),
+    ]);
+    expect(current?.timestamp).toBe(0);
+  } finally {
+    finish();
+    await cursor.dispose();
+  }
+});

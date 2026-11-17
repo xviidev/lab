@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Download, Film, FolderOpen, Pause, Play, SkipBack, SkipForward } from "lucide-react";
 import { Link } from "@tanstack/react-router";
+import type { VideoSample } from "mediabunny";
 import { Badge } from "@evetry/ui/components/ui/badge";
 import { Alert, AlertDescription } from "@evetry/ui/components/ui/alert";
 import { Button } from "@evetry/ui/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@evetry/ui/components/ui/empty";
 import { StillTimeline } from "./timeline";
-import { frameAtTime, localVideoInput, readVideo, timeLabel, VideoReadError } from "./video";
+import { frameAtTime, frameDecodeTime, localVideoInput, readVideo, timeLabel, VideoReadError } from "./video";
 
 type Video = Awaited<ReturnType<typeof readVideo>>;
 
@@ -61,9 +62,14 @@ function StillSession({ file }: { file: File }) {
     const input = localVideoInput(file);
     const objectUrl = URL.createObjectURL(file);
     let active = true;
+    let opened: Video | undefined;
     setUrl(objectUrl);
     void readVideo(input).then(
-      (result) => { if (active) setVideo(result); },
+      (result) => {
+        opened = result;
+        if (active) setVideo(result);
+        else void result.preview.dispose();
+      },
       (reason: unknown) => {
         if (active) setError(reason instanceof VideoReadError
           ? reason.message
@@ -73,6 +79,7 @@ function StillSession({ file }: { file: File }) {
     return () => {
       active = false;
       input.dispose();
+      void opened?.preview.dispose();
       URL.revokeObjectURL(objectUrl);
     };
   }, [file]);
@@ -84,50 +91,58 @@ function StillSession({ file }: { file: File }) {
 
 function FramePicker({ fileName, video, url }: { fileName: string; video: Video; url: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const displayed = useRef<VideoSample | null>(null);
   const player = useRef<HTMLVideoElement>(null);
   const playRequest = useRef(0);
   const presentedTime = useRef<number | null>(null);
+  const scrubDecodeAt = useRef(-Infinity);
+  const scrubDecodeTimer = useRef<number | undefined>(undefined);
   const [index, setIndex] = useState(0);
   const [rendered, setRendered] = useState(-1);
   const [playing, setPlaying] = useState(false);
   const [playTime, setPlayTime] = useState(0);
   const [playbackReady, setPlaybackReady] = useState(false);
+  const [scrubTime, setScrubTime] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-  const { timestamps, sink, width, height, duration } = video;
+  const { timestamps, preview, width, height, previewWidth, previewHeight, duration } = video;
   const last = timestamps.length - 1;
   const timestamp = timestamps[index];
   const elapsed = timestamp - timestamps[0];
-  const position = playing ? Math.min(playTime, duration) : elapsed;
-  const activeIndex = playing ? frameAtTime(timestamps, timestamps[0] + position) : index;
+  const frameReady = rendered === index;
+  const position = playing ? Math.min(playTime, duration) : scrubTime ?? elapsed;
+  const activeIndex = playing || scrubTime !== null ? frameAtTime(timestamps, timestamps[0] + position) : index;
 
   useEffect(() => {
     if (playing || rendered === index) return;
     let active = true;
-    const timer = window.setTimeout(() => {
-      const next = timestamps[index + 1] ?? Infinity;
-      // Seek inside the frame interval to avoid rounding at a timestamp boundary.
-      const target = timestamp + Math.min(0.00001, (next - timestamp) / 2);
-      void sink.getCanvas(target).then((frame) => {
-        if (!active) return;
-        const context = canvas.current?.getContext("2d");
-        if (!frame || !context || Math.abs(frame.timestamp - timestamp) > 0.000001)
-          throw new Error("Bingkai ini tidak dapat ditampilkan.");
-        context.clearRect(0, 0, width, height);
-        context.drawImage(frame.canvas, 0, 0);
-        setRendered(index);
-      }).catch(() => {
-        if (active) setError("Bingkai ini tidak dapat ditampilkan. Coba bingkai lain.");
-      });
-    }, 45);
-    return () => { active = false; window.clearTimeout(timer); };
-  }, [height, index, playing, rendered, sink, timestamp, timestamps, width]);
+    void preview.at(frameDecodeTime(timestamps, index)).then((frame) => {
+      if (!active) return;
+      const surface = canvas.current;
+      if (!frame || !surface || Math.abs(frame.timestamp - timestamp) > 0.000001)
+        throw new Error("Bingkai ini tidak dapat ditampilkan.");
+      const context = surface.getContext("2d");
+      if (!context) throw new Error("Pratinjau tidak tersedia.");
+      context.clearRect(0, 0, previewWidth, previewHeight);
+      frame.draw(context, 0, 0, previewWidth, previewHeight);
+      const snapshot = frame.clone();
+      displayed.current?.close();
+      displayed.current = snapshot;
+      setRendered(index);
+    }).catch(() => {
+      if (active) setError("Bingkai ini tidak dapat ditampilkan. Coba bingkai lain.");
+    });
+    return () => { active = false; };
+  }, [index, playing, preview, previewHeight, previewWidth, rendered, timestamp, timestamps]);
 
   useEffect(() => {
     const element = player.current;
     return () => {
       playRequest.current += 1;
       element?.pause();
+      window.clearTimeout(scrubDecodeTimer.current);
+      displayed.current?.close();
+      displayed.current = null;
     };
   }, []);
 
@@ -144,12 +159,34 @@ function FramePicker({ fileName, video, url }: { fileName: string; video: Video;
     return () => element.cancelVideoFrameCallback(callback);
   }, [playing]);
 
-  function seek(next: number) {
-    playRequest.current += 1;
-    player.current?.pause();
+  function seek(next: number, scrubPosition: number | null = null) {
+    if (playing) {
+      playRequest.current += 1;
+      player.current?.pause();
+    }
     setPlaying(false);
+    setScrubTime(scrubPosition);
     setError("");
-    setIndex(Math.max(0, Math.min(next, last)));
+    window.clearTimeout(scrubDecodeTimer.current);
+    const target = Math.max(0, Math.min(next, last));
+    if (scrubPosition !== null) {
+      const now = performance.now();
+      // Let nearby adjustments update the canvas while a distant sweep waits
+      // for the pointer to settle. The playhead still follows every paint.
+      if (Math.abs(timestamps[target] - timestamp) > 0.2) {
+        scrubDecodeTimer.current = window.setTimeout(() => setIndex(target), 85);
+        return;
+      }
+      if (now - scrubDecodeAt.current < 65) return;
+      scrubDecodeAt.current = now;
+    } else {
+      scrubDecodeAt.current = -Infinity;
+    }
+    setIndex(target);
+  }
+
+  function scrub(position: number, dragging: boolean) {
+    seek(frameAtTime(timestamps, timestamps[0] + position), dragging ? position : null);
   }
 
   function pauseAtCurrentFrame() {
@@ -167,6 +204,8 @@ function FramePicker({ fileName, video, url }: { fileName: string; video: Video;
     const request = ++playRequest.current;
     const start = index === last ? 0 : elapsed;
     presentedTime.current = null;
+    window.clearTimeout(scrubDecodeTimer.current);
+    setScrubTime(null);
     element.currentTime = start;
     setPlayTime(start);
     setError("");
@@ -178,24 +217,34 @@ function FramePicker({ fileName, video, url }: { fileName: string; video: Video;
     });
   }
 
-  function save() {
-    if (!canvas.current || rendered !== index || playing || saving) return;
+  async function save() {
+    const frame = displayed.current;
+    if (!frame || !frameReady || playing || scrubTime !== null || saving) return;
     setSaving(true);
     setError("");
     const stem = fileName.replace(/\.[^.]+$/, "") || "still";
-    canvas.current.toBlob((blob) => {
-      setSaving(false);
-      if (!blob) {
-        setError("PNG gagal dibuat. Coba lagi.");
-        return;
-      }
+    try {
+      const surface = typeof OffscreenCanvas !== "undefined"
+        ? new OffscreenCanvas(width, height)
+        : Object.assign(document.createElement("canvas"), { width, height });
+      const context = surface.getContext("2d");
+      if (!context) throw new Error("PNG tidak tersedia.");
+      frame.draw(context, 0, 0, width, height);
+      const blob = "convertToBlob" in surface
+        ? await surface.convertToBlob({ type: "image/png" })
+        : await new Promise<Blob | null>(resolve => surface.toBlob(resolve, "image/png"));
+      if (!blob) throw new Error("PNG tidak tersedia.");
       const objectUrl = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = objectUrl;
       link.download = `${stem}-${index + 1}.png`;
       link.click();
       window.setTimeout(() => URL.revokeObjectURL(objectUrl), 2000);
-    }, "image/png");
+    } catch {
+      setError("PNG gagal dibuat. Coba lagi.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -230,8 +279,8 @@ function FramePicker({ fileName, video, url }: { fileName: string; video: Video;
           />
           <canvas
             ref={canvas}
-            width={width}
-            height={height}
+            width={previewWidth}
+            height={previewHeight}
             hidden={playing}
             role="img"
             aria-label="Pratinjau bingkai"
@@ -250,9 +299,16 @@ function FramePicker({ fileName, video, url }: { fileName: string; video: Video;
           <Button variant="secondary" size="icon" disabled={!playbackReady} aria-label={playing ? "Jeda video" : "Putar video"} title={playing ? "Jeda video" : "Putar video"} onClick={togglePlayback}>{playing ? <Pause /> : <Play />}</Button>
           <Button variant="ghost" size="icon" aria-label="Bingkai berikutnya" title="Bingkai berikutnya" disabled={activeIndex === last} onClick={() => seek(activeIndex + 1)}><SkipForward /></Button>
         </div>
-        <Button className="justify-self-end" disabled={rendered !== index || playing || saving} onClick={save}><Download data-icon="inline-start" /> Simpan PNG</Button>
+        <Button className="justify-self-end" disabled={!frameReady || playing || scrubTime !== null || saving} onClick={() => void save()}><Download data-icon="inline-start" /> Simpan PNG</Button>
       </div>
-      <StillTimeline video={video} index={activeIndex} position={position} onSelect={seek} />
+      <StillTimeline
+        video={video}
+        index={activeIndex}
+        position={position}
+        interacting={playing || scrubTime !== null || saving || (rendered !== index && !error)}
+        onSelect={seek}
+        onScrub={scrub}
+      />
     </section>
   );
 }

@@ -14,6 +14,7 @@ export class FrameCursor<T extends { timestamp: number; duration?: number }> {
   constructor(
     private create: (time: number) => AsyncGenerator<T>,
     private historySize = 0,
+    private release?: (frame: T) => void,
   ) {}
   at(time: number): Promise<T | null> {
     if (this.latest?.time === time) return this.latest.request;
@@ -34,15 +35,13 @@ export class FrameCursor<T extends { timestamp: number; duration?: number }> {
         time < this.previousTime ||
         time - this.previousTime > 1
       ) {
-        await this.pending;
-        await this.iterator?.return(undefined);
+        await this.reset();
         if (obsolete()) return null;
-        this.history = [];
         this.error = undefined;
         this.iterator = this.create(time);
         this.previousTime = time;
         this.current = (await this.iterator.next()).value ?? null;
-        this.next = (await this.iterator.next()).value ?? null;
+        if (this.current) this.prefetch();
       }
       if (obsolete()) return null;
       this.previousTime = time;
@@ -58,9 +57,12 @@ export class FrameCursor<T extends { timestamp: number; duration?: number }> {
         this.next &&
         this.next.timestamp <= time + 1e-7
       ) {
-        if (this.current && this.historySize > 0) {
+        if (this.current) {
           this.history.push(this.current);
-          if (this.history.length > this.historySize) this.history.shift();
+          if (this.history.length > this.historySize) {
+            const dropped = this.history.shift()!;
+            this.release?.(dropped);
+          }
         }
         this.current = this.next;
         this.next = null;
@@ -90,8 +92,7 @@ export class FrameCursor<T extends { timestamp: number; duration?: number }> {
     const pending = iterator
       .next()
       .then((result) => {
-        if (!this.disposed && this.iterator === iterator)
-          this.next = result.value ?? null;
+        if (!result.done) this.next = result.value;
       })
       .catch((error) => {
         this.error = error;
@@ -101,18 +102,25 @@ export class FrameCursor<T extends { timestamp: number; duration?: number }> {
       });
     this.pending = pending;
   }
+  private async reset() {
+    await this.pending;
+    try {
+      await this.iterator?.return(undefined);
+    } finally {
+      if (this.release) {
+        for (const frame of this.history) this.release(frame);
+        if (this.current) this.release(this.current);
+        if (this.next) this.release(this.next);
+      }
+      this.iterator = null;
+      this.current = null;
+      this.next = null;
+      this.history = [];
+    }
+  }
   dispose() {
     this.disposed = true;
     this.latest = null;
-    return this.queue
-      .then(async () => {
-        await this.pending;
-        await this.iterator?.return(undefined);
-        this.iterator = null;
-        this.current = null;
-        this.next = null;
-        this.history = [];
-      })
-      .catch(() => {});
+    return this.queue.then(() => this.reset()).catch(() => {});
   }
 }

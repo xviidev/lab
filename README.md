@@ -20,7 +20,7 @@ Forma dan seluruh workflow Spark memakai komponen bersama dari `packages/ui` dan
 
 Buka **Still** dari launcher dan pilih berkas video lokal (MP4, M4V, MOV, WebM, atau MKV, sesuai dukungan codec browser). Putar dan jeda video langsung di pratinjau, atau pilih momen lewat garis waktu bergambar. Garis waktu dapat diperbesar hingga 4×. Tombol sebelumnya/berikutnya dan tombol panah saat garis waktu mendapat fokus berpindah satu bingkai. Gunakan Shift + panah untuk berpindah sepuluh bingkai.
 
-**Simpan PNG** mengunduh gambar pada resolusi tampilan asli video. Pemilihan bingkai mengikuti stempel waktu video, termasuk video dengan laju bingkai variabel. Pemrosesan berlangsung di browser. Video dibuka dari perangkat dan sesi Still berakhir saat halaman ditutup.
+**Simpan PNG** mengunduh gambar pada resolusi tampilan asli video. Pratinjau bingkai saat dijeda dibatasi hingga 960 piksel pada sisi terpanjang agar kontrol tetap responsif. Pemilihan bingkai mengikuti stempel waktu video, termasuk video dengan laju bingkai variabel. Pemrosesan berlangsung di browser. Video dibuka dari perangkat dan sesi Still berakhir saat halaman ditutup.
 
 ## Struktur workspace
 

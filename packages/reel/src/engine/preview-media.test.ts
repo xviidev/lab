@@ -1,7 +1,7 @@
 import { expect, test, vi } from "vitest";
 import type { ReelProject } from "@evetry/core/reel-document";
 import { PreviewMediaPool } from "./preview-media";
-import { FrameCursor } from "./frame-cursor";
+import { FrameCursor } from "@evetry/core/video/frame-cursor";
 import type { WrappedCanvas } from "mediabunny";
 
 test("prewarming contiguous short cuts preserves the active source time and warms only the earliest future cut", async () => {

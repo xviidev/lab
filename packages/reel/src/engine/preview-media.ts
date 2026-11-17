@@ -1,6 +1,6 @@
 import { CanvasSink, type WrappedCanvas } from "mediabunny";
 import { MediaPool, type ReelVideoFrame } from "./media-pool";
-import { FrameCursor } from "./frame-cursor";
+import { FrameCursor } from "@evetry/core/video/frame-cursor";
 import { clipVideoTime, type ReelProject } from "@evetry/core/reel-document";
 import { previewStreams } from "./preview-plan";
 import { loadReelPreviewAsset } from "@evetry/core/reel-storage";

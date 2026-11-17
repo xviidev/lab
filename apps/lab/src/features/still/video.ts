@@ -1,4 +1,5 @@
-import { BlobSource, CanvasSink, EncodedPacketSink, Input, MATROSKA, MP4, QTFF, WEBM } from "mediabunny";
+import { BlobSource, CanvasSink, EncodedPacketSink, Input, MATROSKA, MP4, QTFF, VideoSampleSink, WEBM } from "mediabunny";
+import { FrameCursor } from "@evetry/core/video/frame-cursor";
 
 export class VideoReadError extends Error {}
 
@@ -18,14 +19,31 @@ export async function readVideo(input: Input) {
   const timestamps = [...times].sort((a, b) => a - b);
   if (!timestamps.length) throw new VideoReadError("Video ini tidak memiliki bingkai.");
 
+  const width = track.displayWidth;
+  const height = track.displayHeight;
+  const scale = Math.min(1, 960 / Math.max(width, height));
+  const recentFrames = Math.max(2, Math.min(6, Math.floor(12_500_000 / (width * height))));
+  const preview = new VideoSampleSink(track);
   return {
     timestamps,
     duration: Math.max(end, timestamps[timestamps.length - 1]) - timestamps[0],
-    width: track.displayWidth,
-    height: track.displayHeight,
-    sink: new CanvasSink(track, { alpha: true }),
+    width,
+    height,
+    previewWidth: Math.max(1, Math.round(width * scale)),
+    previewHeight: Math.max(1, Math.round(height * scale)),
+    preview: new FrameCursor(
+      time => preview.samples(timestamps[frameAtTime(timestamps, time)]),
+      recentFrames,
+      frame => frame.close(),
+    ),
     thumbnailSink: new CanvasSink(track, { width: 128, height: 72, fit: "contain", poolSize: 1 }),
   };
+}
+
+export function frameDecodeTime(timestamps: readonly number[], index: number) {
+  const start = timestamps[index];
+  const end = timestamps[index + 1] ?? Infinity;
+  return start + Math.min(0.00001, (end - start) / 2);
 }
 
 export function localVideoInput(file: Blob) {

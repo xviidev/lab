@@ -23,6 +23,7 @@
     "./reel-storage": "./src/reel-storage.ts",
     "./reel-backup": "./src/reel-backup.ts",
     "./video/video-project": "./src/video/video-project.ts",
+    "./video/frame-cursor": "./src/video/frame-cursor.ts",
     "./video/presentation": "./src/video/presentation.ts",
     "./video/video-storage": "./src/video/video-storage.ts",
     "./types": "./src/types/index.ts"
