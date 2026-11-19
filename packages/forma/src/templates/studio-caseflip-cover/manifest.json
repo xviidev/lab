@@ -1,0 +1,209 @@
+{
+  "id": "studio-caseflip-cover",
+  "name": "Sampul Caseflip",
+  "description": "Foto penuh dengan logo Caseflip, judul, dan subjudul.",
+  "category": "Produk",
+  "version": 4,
+  "role": "cover",
+  "pageKind": "cover",
+  "pageLabel": "Sampul Caseflip",
+  "canvas": {
+    "width": 1080,
+    "height": 1350,
+    "aspectRatio": "4:5"
+  },
+  "fonts": [
+    {
+      "family": "Oswald",
+      "weights": [
+        600,
+        650,
+        700
+      ]
+    }
+  ],
+  "layers": [
+    "background",
+    "photo",
+    "shade",
+    "logo",
+    "name",
+    "variant"
+  ],
+  "inputs": [
+    {
+      "id": "title",
+      "label": "Judul",
+      "type": "textarea",
+      "source": "page.title",
+      "section": {
+        "id": "content",
+        "label": "Konten"
+      },
+      "defaultValue": "Nano Glaze",
+      "maxLength": 48,
+      "formats": [
+        "highlight",
+        "bold",
+        "italic"
+      ],
+      "rows": 2
+    },
+    {
+      "id": "subtitle",
+      "label": "Subjudul",
+      "type": "textarea",
+      "source": "templateValues.subtitle",
+      "section": {
+        "id": "content",
+        "label": "Konten"
+      },
+      "defaultValue": "Red Wine",
+      "maxLength": 48,
+      "formats": [
+        "highlight",
+        "bold",
+        "italic"
+      ],
+      "rows": 2
+    },
+    {
+      "id": "photo",
+      "label": "Foto utama",
+      "type": "image",
+      "source": "page.image",
+      "section": {
+        "id": "photo",
+        "label": "Foto"
+      },
+      "defaultValue": "",
+      "actionLabel": "Pilih dari aset",
+      "selectedActionLabel": "Ganti foto"
+    },
+    {
+      "id": "zoom",
+      "label": "Perbesar foto",
+      "type": "range",
+      "source": "page.zoom",
+      "section": {
+        "id": "photo",
+        "label": "Foto"
+      },
+      "defaultValue": 1,
+      "min": 1,
+      "max": 3,
+      "step": 0.05
+    },
+    {
+      "id": "offsetX",
+      "label": "Posisi horizontal",
+      "type": "range",
+      "source": "page.offsetX",
+      "section": {
+        "id": "photo",
+        "label": "Foto"
+      },
+      "defaultValue": 0,
+      "min": -100,
+      "max": 100,
+      "step": 1
+    },
+    {
+      "id": "offsetY",
+      "label": "Posisi vertikal",
+      "type": "range",
+      "source": "page.offsetY",
+      "section": {
+        "id": "photo",
+        "label": "Foto"
+      },
+      "defaultValue": 0,
+      "min": -100,
+      "max": 100,
+      "step": 1
+    }
+  ],
+  "components": [
+    {
+      "id": "photo",
+      "label": "Foto utama",
+      "kind": "image",
+      "editable": true,
+      "inputId": "photo",
+      "position": {
+        "cover": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1350
+        }
+      }
+    },
+    {
+      "id": "logo",
+      "label": "Logo Caseflip",
+      "kind": "logo",
+      "editable": false,
+      "position": {
+        "cover": {
+          "x": 82,
+          "y": 858,
+          "width": 125,
+          "height": 40
+        }
+      }
+    },
+    {
+      "id": "name",
+      "label": "Judul",
+      "kind": "text",
+      "editable": true,
+      "inputId": "title",
+      "position": {
+        "cover": {
+          "x": 98,
+          "y": 918,
+          "width": 948,
+          "height": 139
+        }
+      }
+    },
+    {
+      "id": "variant",
+      "label": "Subjudul",
+      "kind": "text",
+      "editable": true,
+      "inputId": "subtitle",
+      "position": {
+        "cover": {
+          "x": 95,
+          "y": 1052,
+          "width": 948,
+          "height": 111
+        }
+      }
+    }
+  ],
+  "layouts": {
+    "cover": {
+      "heroImage": {
+        "x": 0,
+        "y": 0,
+        "width": 1080,
+        "height": 1350
+      },
+      "title": {
+        "x": 98,
+        "y": 918,
+        "width": 948,
+        "maxLines": 2
+      }
+    }
+  },
+  "pageLayouts": [
+    "cover"
+  ],
+  "assets": {
+    "caseflipLogo": "assets/caseflip.svg"
+  }
+}

@@ -3,7 +3,9 @@ import { PAGE_KINDS, applyPageTemplate, pageKind, templatesForKind } from './pag
 import type { BannerPage } from './studio-types'
 import { formattedText } from './templates/formatted-text'
 import meta, { listPosition } from './templates/ranked-list/components/meta'
-import { createLibraryFillDraft } from './panels/template-input-values'
+import { restorePageText } from './studio-document'
+import { getBannerTemplate } from './templates/banner-templates'
+import { createPageDraft, createLibraryFillDraft } from './panels/template-input-values'
 import type { TemplateContext } from './templates/template-context'
 
 const page = (id: string, templateId: string): BannerPage => ({
@@ -35,6 +37,34 @@ describe('page kinds and template changes', () => {
     expect(changed.designLayers).toEqual(original.designLayers)
     expect(pageKind(original)).toBe('cover')
     expect(pageKind(JSON.parse(JSON.stringify(changed)) as BannerPage)).toBe('list')
+  })
+  it('edits the same title and subtitle across cover switches, including an explicitly empty subtitle', () => {
+    const template = getBannerTemplate('studio-caseflip-cover')!
+    const sources = template.inputs.filter(i => i.type === 'textarea').map(i => i.source)
+    expect(sources).toEqual(['page.title', 'templateValues.subtitle'])
+    const bindings = template.layout!.layers.flatMap(l => l.nodes.flatMap(n => n.children?.map(c => c.props?.text) ?? []))
+    expect(bindings).toEqual(sources.map(bind => ({ bind })))
+
+    const original = page('a', 'tiktok-cover')
+    const cover = applyPageTemplate([original], 'a', template.id)[0]
+    expect([cover.title, cover.templateValues?.subtitle]).toEqual(['Judul edit', 'Teks edit'])
+    const edited = { ...cover, ...createPageDraft(cover, { [sources[0]]: '**Baru**', [sources[1]]: '' }) }
+    const other = applyPageTemplate([edited], 'a', 'product-cover')[0]
+    const back = applyPageTemplate([other], 'a', template.id)[0]
+    for (const p of [other, back]) expect([p.title, p.templateValues?.subtitle]).toEqual(['**Baru**', ''])
+  })
+  it('restores older Caseflip edits once and keeps shared captions ahead of sample text', () => {
+    const old = { ...page('a', 'studio-caseflip-cover'), templateValues: {
+      subtitle: 'Teks edit', caseName: '**Judul lama**', caseVariant: '', note: 'catatan',
+    } }
+    const restored = restorePageText(old)
+    expect(restored.title).toBe('**Judul lama**')
+    expect(restored.templateValues).toEqual({ subtitle: '', note: 'catatan' })
+    expect(restorePageText(restored)).toBe(restored)
+    const samples = restorePageText({ ...old, templateValues: { subtitle: 'Teks edit', caseName: 'Nano Glaze', caseVariant: 'Red Wine' } })
+    expect([samples.title, samples.templateValues?.subtitle]).toEqual(['Judul edit', 'Teks edit'])
+    const switched = restorePageText({ ...old, templateId: 'tiktok-cover' })
+    expect([switched.title, switched.templateValues?.subtitle]).toEqual(['Judul edit', 'Teks edit'])
   })
   it('applies to pages of the same semantic kind, not all legacy content layouts', () => {
     const originals = [page('a', 'tiktok-cover'), page('b', 'tiktok-cover'), page('c', 'editorial'), page('d', 'ranked-list'), page('e', 'fly-cta')]

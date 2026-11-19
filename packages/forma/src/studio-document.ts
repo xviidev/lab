@@ -1,5 +1,25 @@
 import type { BannerDesignObject, BannerPage, PageDraft } from "./studio-types";
 
+/** Early Caseflip drafts stored their visible captions separately from the page text. */
+export function restorePageText(page: BannerPage): BannerPage {
+  const values = page.templateValues;
+  if (!values || !("caseName" in values || "caseVariant" in values)) return page;
+
+  const { caseName, caseVariant, ...shared } = values;
+  const caseflip = page.templateId === "studio-caseflip-cover";
+  function caption(current: unknown, legacy: unknown, sample: string) {
+    if (typeof legacy !== "string") return current;
+    if (caseflip && legacy !== sample) return legacy;
+    return current ?? legacy;
+  }
+
+  const title = caseflip && !page.title && caseName === "Nano Glaze"
+    ? caseName : caption(page.title, caseName, "Nano Glaze");
+  const subtitle = caption(shared.subtitle, caseVariant, "Red Wine");
+  if (typeof subtitle === "string") shared.subtitle = subtitle;
+  return { ...page, title: typeof title === "string" ? title : page.title, templateValues: shared };
+}
+
 /** Keep product counters correct when covers are removed, inserted, or reordered. */
 export function numberStudioPages(pages: readonly BannerPage[]): BannerPage[] {
   const totalProductPages = pages.filter(

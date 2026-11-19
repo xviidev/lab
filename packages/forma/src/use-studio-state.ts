@@ -26,7 +26,7 @@ import {
   getBannerTemplateInputDefaults,
 } from "./templates/banner-templates";
 import { downloadAllPagesAsPng } from "./engine/export-service";
-import { applyStudioPageDraft, numberStudioPages } from "./studio-document";
+import { applyStudioPageDraft, numberStudioPages, restorePageText } from "./studio-document";
 import { applyPageTemplate } from "./page-kinds";
 import { createPagesFromSources, sourceShortCode } from "./source-pages";
 import { resolveFormaData } from "./data";
@@ -347,7 +347,7 @@ export function useStudioState(props: StudioProps) {
     setComposition(saved.composition ?? emptyDocumentPlan());
     setSelection(saved.selection);
     setActivePageId(saved.activePageId);
-    setDocumentPages(saved.pages);
+    setDocumentPages(saved.pages.map(restorePageText));
   }, [storageKey, assetsStorageKey]);
 
   const activePage = pages.find((page) => page.id === activePageId) || pages[0];
@@ -755,7 +755,7 @@ export function useStudioState(props: StudioProps) {
         JSON.stringify(
           numberStudioPages(
             (props.initialDocument?.pages ?? []).map((page) =>
-              applyStudioPageDraft(page, {}),
+              applyStudioPageDraft(restorePageText(page), {}),
             ),
           ),
         );

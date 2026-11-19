@@ -1,0 +1,157 @@
+{
+  "layers": [
+    {
+      "id": "background",
+      "nodes": [
+        {
+          "id": "base",
+          "type": "Rect",
+          "attrs": {
+            "x": 0,
+            "y": 0,
+            "width": 1080,
+            "height": 1350,
+            "fill": "#222328"
+          }
+        }
+      ]
+    },
+    {
+      "id": "photo",
+      "nodes": [
+        {
+          "id": "hero",
+          "type": "Image",
+          "image": {
+            "bind": "page.image"
+          },
+          "attrs": {
+            "x": 0,
+            "y": 0,
+            "width": 1080,
+            "height": 1350,
+            "fit": "cover"
+          }
+        }
+      ]
+    },
+    {
+      "id": "shade",
+      "nodes": [
+        {
+          "id": "tint",
+          "type": "Rect",
+          "attrs": {
+            "x": 0,
+            "y": 0,
+            "width": 1080,
+            "height": 1350,
+            "fillLinearGradientStartPoint": {
+              "x": 0,
+              "y": 0
+            },
+            "fillLinearGradientEndPoint": {
+              "x": 0,
+              "y": 1350
+            },
+            "fillLinearGradientColorStops": [
+              0,
+              "rgba(26,13,23,0.30)",
+              0.18,
+              "rgba(26,13,23,0)",
+              0.5,
+              "rgba(26,13,23,0.02)",
+              0.76,
+              "rgba(26,13,23,0.53)",
+              1,
+              "rgba(26,13,23,0.85)"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "logo",
+      "nodes": [
+        {
+          "id": "brand",
+          "type": "Image",
+          "image": {
+            "bind": "assets.caseflipLogo"
+          },
+          "attrs": {
+            "x": 82,
+            "y": 858,
+            "width": 125,
+            "height": 40
+          }
+        }
+      ]
+    },
+    {
+      "id": "name",
+      "nodes": [
+        {
+          "id": "name-line",
+          "type": "Group",
+          "attrs": {
+            "x": 98,
+            "y": 918,
+            "skewX": -0.14
+          },
+          "children": [
+            {
+              "id": "title",
+              "type": "Component",
+              "component": "caption",
+              "props": {
+                "text": {
+                  "bind": "page.title"
+                },
+                "width": 948,
+                "height": 139,
+                "size": 124,
+                "fill": "#FFF1DB",
+                "highlightFill": "#FFC19B",
+                "fontFamily": "Oswald",
+                "weight": 650
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "variant",
+      "nodes": [
+        {
+          "id": "variant-line",
+          "type": "Group",
+          "attrs": {
+            "x": 95,
+            "y": 1052,
+            "skewX": -0.14
+          },
+          "children": [
+            {
+              "id": "subtitle",
+              "type": "Component",
+              "component": "caption",
+              "props": {
+                "text": {
+                  "bind": "templateValues.subtitle"
+                },
+                "width": 948,
+                "height": 111,
+                "size": 98,
+                "fill": "#FFC19B",
+                "highlightFill": "#FFF1DB",
+                "fontFamily": "Oswald"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
