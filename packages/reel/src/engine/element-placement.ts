@@ -58,7 +58,7 @@ export function defaultShapeElement(frame: Frame, shape: Extract<ReelElement, { 
 }
 
 export function defaultText(frame: Frame) {
-  return { text: { value: "Teks", fontSize: 28,
+  return { text: { value: "Teks", fontSize: 32,
     color: "#ffffff", align: "center" as const, fontFamily: "Figtree" as const, fontWeight: 400 as const },
     transform: transformFor(frame, textPlacement) };
 }

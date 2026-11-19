@@ -22,12 +22,14 @@ test("default template positions fit every supported frame and keep clear top an
       expect(Math.abs(t.x) + element.width * t.scale / 2).toBeLessThan(frame.width / 2);
       expect(Math.abs(t.y) + element.height * t.scale / 2).toBeLessThan(frame.height / 2);
       if (template.id === "number") { expect(t.x).toBe(0); expect(t.y).toBe(0); expect(element.width * t.scale).toBeCloseTo(Math.min(frame.width, frame.height) * .32); }
-      if (template.id === "evetry-logo" || template.id === "caseflip-logo") {
+      if (template.id === "evetry-logo") {
         expect(t.x).toBe(0);
         expect(element.width * t.scale).toBeLessThanOrEqual(frame.width * .19);
-        if (template.id === "caseflip-logo") expect(t).toMatchObject({ y: -775 * (frame.height / 1920), opacity: .75 });
-        else expect(frame.height / 2 + t.y - element.height * t.scale / 2)
+        expect(frame.height / 2 + t.y - element.height * t.scale / 2)
           .toBeCloseTo(frame.height > frame.width ? frame.height * .15 : Math.min(frame.width, frame.height) * .06);
+      }
+      if (template.id === "caseflip-logo") {
+        expect(t).toMatchObject({ x: 0, y: -775 * (frame.height / 1920), opacity: .75 });
       }
       if (template.id === "title") { expect(t.x).toBe(0); expect(t.y).toBeGreaterThan(0); }
     }
@@ -53,7 +55,7 @@ test("shapes, images, icons and text get proportional geometry without altering 
     expect(element.width).toBeLessThan(frame.width / 2); expect(element.height).toBeLessThan(frame.height / 2);
     expect(placeElement(frame, element)).toMatchObject({ x: 0, y: 0, scale: 1 });
   }
-  expect(defaultText(frame)).toMatchObject({ text: { fontSize: 28, fontWeight: 400 }, transform: { x: 0, y: -320 } });
+  expect(defaultText(frame)).toMatchObject({ text: { fontSize: 32, fontWeight: 400 }, transform: { x: 0, y: -320 } });
 });
 
 test("reset restores every overlay anchor while preserving edited scale, rotation and opacity", () => {
