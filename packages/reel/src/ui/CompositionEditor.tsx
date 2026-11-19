@@ -1,3 +1,4 @@
+import { TextStyleFields } from "./TextStyleFields";
 import { useId, useState } from "react";
 import { Plus, Copy, Trash2, ArrowUp, ArrowDown } from "lucide-react";
 import { Button } from "@evetry/ui/components/ui/button";
@@ -129,9 +130,7 @@ function CompositionPartsEditor({ element, onChange }: EditorProps) {
           <Field><FieldLabel htmlFor={`${id}-text-stroke`}>Warna garis angka/teks</FieldLabel><ColorPicker id={`${id}-text-stroke`} label="Warna garis angka/teks" value={node.stroke} onChange={stroke => patch({ stroke })} /></Field>
           <NumberField label="Tebal garis angka/teks" value={node.strokeWidth} min={0} max={100} onChange={strokeWidth => patch({ strokeWidth })} />
           <NumberField label="Ukuran huruf bagian" value={node.fontSize} min={1} max={2000} onChange={fontSize => patch({ fontSize })} />
-          <Choice label="Font bagian" value={node.fontFamily} options={[["Figtree", "Figtree"], ["Outfit", "Outfit"]]} onChange={fontFamily => patch({ fontFamily: fontFamily as ReelElementNode["fontFamily"] })} />
-          <Choice label="Ketebalan huruf bagian" value={String(node.fontWeight)} options={[["400", "Normal"], ["600", "Sedang"], ["700", "Tebal"]]} onChange={value => patch({ fontWeight: Number(value) as 400 | 600 | 700 })} />
-          <Choice label="Rata teks bagian" value={node.align} options={[["left", "Kiri"], ["center", "Tengah"], ["right", "Kanan"]]} onChange={align => patch({ align: align as ReelElementNode["align"] })} />
+          <TextStyleFields text={node} onChange={patch} />
         </>}
         <div className="flex gap-2"><Button size="sm" variant="outline" disabled={index === element.nodes.length - 1} onClick={() => move(1)}><ArrowUp data-icon="inline-start" />Ke depan</Button><Button size="sm" variant="outline" disabled={index === 0} onClick={() => move(-1)}><ArrowDown data-icon="inline-start" />Ke belakang</Button></div>
       </FieldGroup></TabsContent>

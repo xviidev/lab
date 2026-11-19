@@ -1,32 +1,48 @@
 import { defaultReelTransform, timelineDuration, type ReelClip, type ReelElement, type ReelProject, type ReelTransform } from "@evetry/core/reel-document";
 
+import { elementTemplates, type ElementPlacement } from "./element-templates";
+
 type Frame = Pick<ReelProject, "width" | "height">;
+
+const imagePlacement: ElementPlacement = { fit: { width: 0.5, height: 0.4 } };
+const iconPlacement: ElementPlacement = {
+  fit: { shortSide: 0.14 },
+  x: (frame, width) => frame.width / 2 - Math.min(frame.width, frame.height) * 0.06 - width / 2,
+};
+const textPlacement: ElementPlacement = { y: frame => -frame.height / 6 };
+
+function templateFor(element: ReelElement) {
+  return element.kind === "composition" ? elementTemplates.find(template => template.id === element.templateId) : undefined;
+}
+
 export function elementClipDuration(project: ReelProject, element: ReelElement, start: number) {
-  const preferred = element.kind === "composition" && element.templateId === "number" ? 1.4 : 5;
+  const preferred = templateFor(element)?.duration ?? 5;
   const remaining = Math.max(0, timelineDuration(project) - start);
   return Math.max(1 / project.fps, Math.min(preferred, remaining || preferred));
 }
+
+function fittedScale(frame: Frame, element: Frame, fit: ElementPlacement["fit"]) {
+  if (!fit) return 1;
+  if ("shortSide" in fit) return Math.min(frame.width, frame.height) * fit.shortSide / Math.max(element.width, element.height);
+  return Math.min(frame.width * fit.width / element.width, frame.height * fit.height / element.height);
+}
+
+function transformFor(frame: Frame, placement: ElementPlacement, width = 0, height = 0, scale = 1): ReelTransform {
+  return {
+    ...defaultReelTransform,
+    x: placement.x?.(frame, width * scale) ?? 0,
+    y: placement.y?.(frame, height * scale) ?? 0,
+    opacity: placement.opacity ?? defaultReelTransform.opacity,
+    scale,
+  };
+}
+
 export function placeElement(frame: Frame, element: ReelElement, role: "image" | "icon" = "image", currentScale?: number): ReelTransform {
-  const { width: w, height: h } = frame, short = Math.min(w, h), margin = short * 0.06;
-  let width = w * 0.5, height = h * 0.4;
-  let anchor: "center" | "bottom" | "title" | "top" | "right" = "center";
-  if (element.kind === "composition") {
-    if (element.templateId === "fashion-palette") { width = w * 0.42; height = h * 0.065; anchor = "bottom"; }
-    if (element.templateId === "title") { width = w * 0.82; height = h * 0.18; anchor = "title"; }
-    if (element.templateId === "number") { width = height = short * 0.32; anchor = "center"; }
-    if (element.templateId === "evetry-logo") { width = w * 0.19; height = h * 0.055; anchor = "top"; }
-    if (element.templateId === "caseflip-logo") { width = w * 0.16; height = h * 0.065; anchor = "top"; }
-  } else if (element.kind === "image" && role === "icon") {
-    width = height = short * 0.14; anchor = "right";
-  } else if (element.kind === "shape") {
-    return { ...defaultReelTransform };
-  }
-  const scale = currentScale ?? Math.min(width / element.width, height / element.height);
-  const ew = element.width * scale, eh = element.height * scale;
-  const x = anchor === "right" ? w / 2 - margin - ew / 2 : 0;
-  const y = anchor === "bottom" ? h * 0.22 - eh / 2 : anchor === "title" ? h * 0.22 :
-    anchor === "top" ? -h / 2 + (h > w ? h * 0.15 : margin) + eh / 2 : 0;
-  return { ...defaultReelTransform, x, y, scale };
+  let placement: ElementPlacement = {};
+  if (element.kind === "composition") placement = templateFor(element)?.placement ?? imagePlacement;
+  if (element.kind === "image") placement = role === "icon" ? iconPlacement : imagePlacement;
+  const scale = currentScale ?? fittedScale(frame, element, placement.fit);
+  return transformFor(frame, placement, element.width, element.height, scale);
 }
 
 export function defaultImageElement(frame: Frame, width: number, height: number, icon = false): ReelElement {
@@ -42,9 +58,9 @@ export function defaultShapeElement(frame: Frame, shape: Extract<ReelElement, { 
 }
 
 export function defaultText(frame: Frame) {
-  return { text: { value: "Teks", fontSize: Math.min(96, Math.max(12, Math.min(frame.width, frame.height) * 0.05)),
-    color: "#ffffff", align: "center" as const, fontFamily: "Figtree" as const, fontWeight: 600 as const },
-    transform: { ...defaultReelTransform, y: frame.height * 0.08 } };
+  return { text: { value: "Teks", fontSize: 28,
+    color: "#ffffff", align: "center" as const, fontFamily: "Figtree" as const, fontWeight: 400 as const },
+    transform: transformFor(frame, textPlacement) };
 }
 
 /** Restore the anchor while retaining size, rotation and opacity edits. */

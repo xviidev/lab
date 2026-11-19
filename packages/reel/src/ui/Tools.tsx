@@ -1,4 +1,5 @@
-import { Upload, Plus, AlignLeft, AlignCenter, AlignRight, RotateCcw, ArrowUp, ArrowDown } from "lucide-react";
+import { TextStyleFields } from "./TextStyleFields";
+import { Upload, Plus, RotateCcw, ArrowUp, ArrowDown } from "lucide-react";
 import { NumberField } from "@evetry/ui/components/number-field";
 import { AiTextSuggestion } from "@evetry/ui/components/ai-text-suggestion";
 import { defaultImageElement, placeElement, defaultText, resetOverlayPosition } from "../engine/element-placement";
@@ -540,46 +541,7 @@ export function Tools({ section, proxies, documentActions, onOpenContent }: {
                 }
               />
             </Field>
-            <Field><FieldLabel id={`${id}-font`}>Font teks</FieldLabel>
-              <ToggleGroup variant="outline" aria-labelledby={`${id}-font`} value={[selected.text.fontFamily ?? "Figtree"]}
-                onValueChange={values => { const fontFamily = values[0]; if (fontFamily === "Figtree" || fontFamily === "Outfit") update({ text: { ...selected.text!, fontFamily } }); }}>
-                <ToggleGroupItem value="Figtree">Figtree</ToggleGroupItem><ToggleGroupItem value="Outfit">Outfit</ToggleGroupItem>
-              </ToggleGroup></Field>
-            <Field><FieldLabel id={`${id}-weight`}>Ketebalan teks</FieldLabel>
-              <ToggleGroup variant="outline" aria-labelledby={`${id}-weight`} value={[String(selected.text.fontWeight ?? 400)]}
-                onValueChange={values => { const fontWeight = Number(values[0]); if (fontWeight === 400 || fontWeight === 600 || fontWeight === 700) update({ text: { ...selected.text!, fontWeight } }); }}>
-                <ToggleGroupItem value="400">Biasa</ToggleGroupItem><ToggleGroupItem value="600">Sedang</ToggleGroupItem><ToggleGroupItem value="700">Tebal</ToggleGroupItem>
-              </ToggleGroup></Field>
-            <Field>
-              <FieldLabel id={`${id}-align`}>Perataan teks</FieldLabel>
-              <ToggleGroup
-                variant="outline"
-                aria-labelledby={`${id}-align`}
-                value={[selected.text.align]}
-                onValueChange={(values) => {
-                  const align = values[0];
-                  if (
-                    align === "left" ||
-                    align === "center" ||
-                    align === "right"
-                  )
-                    update({ text: { ...selected.text!, align } });
-                }}
-              >
-                {(
-                  [
-                    ["left", "Rata kiri"],
-                    ["center", "Rata tengah"],
-                    ["right", "Rata kanan"],
-                  ] as const
-                ).map(([value, label]) => (
-                  <ToggleGroupItem key={value} value={value}>
-                    {value === "left" ? <AlignLeft data-icon="inline-start" /> : value === "right" ? <AlignRight data-icon="inline-start" /> : <AlignCenter data-icon="inline-start" />}
-                    {label}
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
-            </Field>
+            <TextStyleFields text={selected.text} onChange={change => update({ text: { ...selected.text!, ...change } })} />
           </FieldGroup>
         )}
         {((section === "clip" && !selected) || (section === "text" && !selected?.text)) && (

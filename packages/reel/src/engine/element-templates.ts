@@ -11,33 +11,65 @@ export function createElementNode(kind: ReelElementNode["kind"], patch: Partial<
       exit: "fade", exitDuration: 0.2, ...patch.animation } };
 }
 
-type ElementTemplate = { id: string; name: string; create: () => ReelComposition };
+type Frame = Pick<ReelComposition, "width" | "height">;
+
+/** Positions are measured from frame center; size is the scaled element extent on that axis. */
+export interface ElementPlacement {
+  fit?: { width: number; height: number } | { shortSide: number };
+  x?: (frame: Frame, size: number) => number;
+  y?: (frame: Frame, size: number) => number;
+  opacity?: number;
+}
+
+type ElementTemplate = {
+  id: string;
+  name: string;
+  placement: ElementPlacement;
+  duration?: number;
+  create: () => ReelComposition;
+};
 const composition = (templateId: string, width: number, height: number, nodes: ReelElementNode[]): ReelComposition =>
   ({ kind: "composition", version: 1, templateId, width, height, nodes });
 
 /** Templates create independent editable scenes; no live link or executable document data. */
 export const elementTemplates: readonly ElementTemplate[] = [
-  { id: "fashion-palette", name: "Palet warna", create: () => composition("fashion-palette", 600, 120,
+  { id: "fashion-palette", name: "Palet warna",
+    placement: { fit: { width: 0.42, height: 0.065 }, y: (frame, height) => frame.height * 0.22 - height / 2 },
+    create: () => composition("fashion-palette", 600, 120,
     ["#eee5d8", "#bda58c", "#6f7e66", "#394b59", "#252329"].map((fill, i) => createElementNode("shape", {
       name: `Warna ${i + 1}`, shape: "ellipse", x: i * 120 + 10, y: 10, width: 100, height: 100, fill,
       stroke: "#ffffff", strokeWidth: 3,
       animation: { enter: "soft-pop", duration: 0.24, delay: i * 0.06, loop: "none", period: 2 },
     }))) },
-  { id: "number", name: "Nomor", create: () => composition("number", 256, 192, [
+  { id: "number", name: "Nomor",
+    placement: { fit: { shortSide: 0.32 } }, duration: 1.4,
+    create: () => composition("number", 256, 192, [
     createElementNode("text", { name: "Nomor", text: "1", width: 256, height: 192, fontSize: 160, fill: "#ffffff",
       stroke: "#000000", strokeWidth: 0,
       animation: { enter: "soft-pop", duration: 0.12, delay: 0, loop: "none", period: 2, exit: "soft-pop", exitDuration: 0.16 } }),
   ]) },
-  { id: "title", name: "Judul", create: () => composition("title", 720, 220, [
+  { id: "title", name: "Judul",
+    placement: { fit: { width: 0.82, height: 0.18 }, y: frame => frame.height * 0.22 },
+    create: () => composition("title", 720, 220, [
     createElementNode("shape", { name: "Latar judul", width: 720, height: 220, fill: "#171717", radius: 20, opacity: 0.9 }),
     createElementNode("text", { name: "Judul", x: 32, y: 24, width: 656, height: 96, fontSize: 64, text: "Mix & Match", align: "left" }),
     createElementNode("text", { name: "Subjudul", x: 32, y: 128, width: 656, height: 56, fontSize: 32, fontWeight: 400, text: "Pilihan gaya hari ini", align: "left", fill: "#d4d4d4" }),
   ]) },
-  { id: "evetry-logo", name: "Logo Evetry", create: () => composition("evetry-logo", 440, 96, [
+  { id: "evetry-logo", name: "Logo Evetry",
+    placement: {
+      fit: { width: 0.19, height: 0.055 },
+      y: (frame, height) => {
+        const inset = frame.height > frame.width ? frame.height * 0.15 : Math.min(frame.width, frame.height) * 0.06;
+        return -frame.height / 2 + inset + height / 2;
+      },
+    },
+    create: () => composition("evetry-logo", 440, 96, [
     createElementNode("logo", { width: 440, height: 96,
       animation: { enter: "soft-pop", duration: 0.22, delay: 0, loop: "logo-reveal", period: 3.35 } }),
   ]) },
-  { id: "caseflip-logo", name: "Logo Caseflip", create: () => composition("caseflip-logo", 300, 96, [
+  { id: "caseflip-logo", name: "Logo Caseflip",
+    placement: { fit: { width: 0.16, height: 0.065 }, y: frame => -775 * (frame.height / 1920), opacity: 0.75 },
+    create: () => composition("caseflip-logo", 300, 96, [
     createElementNode("logo", { logo: "caseflip", width: 300, height: 96,
       animation: { enter: "soft-pop", duration: 0.22, delay: 0, loop: "logo-reveal", period: 3.35 } }),
   ]) },

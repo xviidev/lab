@@ -25,7 +25,8 @@ test("default template positions fit every supported frame and keep clear top an
       if (template.id === "evetry-logo" || template.id === "caseflip-logo") {
         expect(t.x).toBe(0);
         expect(element.width * t.scale).toBeLessThanOrEqual(frame.width * .19);
-        expect(frame.height / 2 + t.y - element.height * t.scale / 2)
+        if (template.id === "caseflip-logo") expect(t).toMatchObject({ y: -775 * (frame.height / 1920), opacity: .75 });
+        else expect(frame.height / 2 + t.y - element.height * t.scale / 2)
           .toBeCloseTo(frame.height > frame.width ? frame.height * .15 : Math.min(frame.width, frame.height) * .06);
       }
       if (template.id === "title") { expect(t.x).toBe(0); expect(t.y).toBeGreaterThan(0); }
@@ -52,7 +53,7 @@ test("shapes, images, icons and text get proportional geometry without altering 
     expect(element.width).toBeLessThan(frame.width / 2); expect(element.height).toBeLessThan(frame.height / 2);
     expect(placeElement(frame, element)).toMatchObject({ x: 0, y: 0, scale: 1 });
   }
-  expect(defaultText(frame).transform.y).toBeGreaterThan(0);
+  expect(defaultText(frame)).toMatchObject({ text: { fontSize: 28, fontWeight: 400 }, transform: { x: 0, y: -320 } });
 });
 
 test("reset restores every overlay anchor while preserving edited scale, rotation and opacity", () => {
@@ -69,5 +70,15 @@ test("reset restores every overlay anchor while preserving edited scale, rotatio
     expect(clip.transform).toEqual(transform);
   }
   const text = { id: "text", assetId: null, start: 0, duration: 2, in: 0, volume: 1, ...defaultText(frame) };
-  expect(resetOverlayPosition(frame, { ...text, transform: { ...text.transform, x: 500, y: 600 } })).toMatchObject({ x: 0, y: frame.height * .08 });
+  expect(resetOverlayPosition(frame, { ...text, transform: { ...text.transform, x: 500, y: 600 } })).toMatchObject({ x: 0, y: -frame.height / 6 });
+});
+
+test("unregistered compositions use the default fit and clip duration", () => {
+  const project = createReelProject();
+  const element = { ...elementTemplates[0]!.create(), templateId: "imported-layout", width: 400, height: 200 };
+  const transform = placeElement(project, element);
+  expect(transform).toEqual({
+    ...defaultReelTransform, scale: Math.min(project.width * 0.5 / 400, project.height * 0.4 / 200),
+  });
+  expect(elementClipDuration(project, element, 0)).toBe(5);
 });
