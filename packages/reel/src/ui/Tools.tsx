@@ -1,4 +1,5 @@
 import { TextStyleFields } from "./TextStyleFields";
+import { CaptionFields } from "./CaptionFields";
 import { Upload, Plus, RotateCcw, ArrowUp, ArrowDown } from "lucide-react";
 import { NumberField } from "@evetry/ui/components/number-field";
 import { AiTextSuggestion } from "@evetry/ui/components/ai-text-suggestion";
@@ -523,11 +524,11 @@ export function Tools({ section, proxies, documentActions, onOpenContent }: {
             </Field>
             <NumberField
               label="Ukuran teks (px)"
-              value={selected.text.fontSize}
+              value={selected.text.fontSize * selected.transform.scale}
               min={1}
               max={2000}
               onChange={(fontSize) =>
-                update({ text: { ...selected.text!, fontSize } })
+                update({ text: { ...selected.text!, fontSize: fontSize / selected.transform.scale } })
               }
             />
             <Field>
@@ -541,7 +542,15 @@ export function Tools({ section, proxies, documentActions, onOpenContent }: {
                 }
               />
             </Field>
+            <NumberField label="Tebal garis tepi (px)" min={0} max={100} value={selected.text.strokeWidth ?? 0}
+              onChange={strokeWidth => update({ text: { ...selected.text!, strokeWidth } })} />
+            <Field>
+              <FieldLabel htmlFor={`${id}-text-stroke`}>Warna garis tepi</FieldLabel>
+              <ColorPicker id={`${id}-text-stroke`} label="Warna garis tepi" value={selected.text.stroke ?? "#000000"}
+                onChange={stroke => update({ text: { ...selected.text!, stroke } })} />
+            </Field>
             <TextStyleFields text={selected.text} onChange={change => update({ text: { ...selected.text!, ...change } })} />
+            <CaptionFields text={selected.text} clip={selected} project={project} update={update} />
           </FieldGroup>
         )}
         {((section === "clip" && !selected) || (section === "text" && !selected?.text)) && (

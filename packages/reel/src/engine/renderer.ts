@@ -4,6 +4,7 @@ import { incomingTransition, transitionProgress } from "./transitions";
 import { drawShape, drawComposition } from "./elements";
 import { canvasFont, prepareReelFonts } from "./fonts";
 import { transitionVisual } from "./transition-visual";
+import { textLayout } from "./text-layout";
 
 export async function renderFrame(
   canvas: HTMLCanvasElement,
@@ -42,14 +43,29 @@ export async function renderFrame(
         ctx.globalAlpha = t.opacity * alpha;
         if (clip.text) {
           ctx.font = canvasFont(clip.text.fontFamily ?? "Figtree", clip.text.fontWeight ?? 400, clip.text.fontSize);
+          const layout = textLayout(clip.text);
+          const background = clip.text.background;
+          if (background && background.opacity > 0) {
+            ctx.save();
+            ctx.globalAlpha *= background.opacity;
+            ctx.fillStyle = background.color;
+            ctx.fillRect(layout.x - layout.width / 2, layout.y - layout.height / 2, layout.width, layout.height);
+            ctx.restore();
+          }
           ctx.fillStyle = clip.text.color;
           ctx.textAlign = clip.text.align;
           ctx.textBaseline = "middle";
-          clip.text.value
-            .split("\n")
-            .forEach((line, i) =>
-              ctx.fillText(line, 0, i * clip.text!.fontSize * 1.2),
-            );
+          const { stroke = "#000000", strokeWidth = 0 } = clip.text;
+          if (strokeWidth > 0) {
+            ctx.strokeStyle = stroke;
+            ctx.lineWidth = strokeWidth;
+            ctx.lineJoin = "round";
+          }
+          layout.lines.forEach((line, i) => {
+            const y = i * layout.lineHeight;
+            if (strokeWidth > 0) ctx.strokeText(line, 0, y);
+            ctx.fillText(line, 0, y);
+          });
         } else if (clip.element?.kind === "composition") {
           drawComposition(ctx, clip.element, time - clip.start, clip.duration);
         } else if (clip.element?.kind === "shape") {

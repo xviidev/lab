@@ -5,6 +5,7 @@ import {
   clampClip,
   clipAt,
   reelProjectSchema,
+  reelTextSchema,
   timelineDuration,
   trackEnd,
   type ReelClip,
@@ -50,6 +51,15 @@ function project(tracks: ReelTrack[]): ReelProject {
     tracks,
   };
 }
+
+test("text outlines survive validation and remain optional for older clips", () => {
+  const text = { value: "Dua\nbaris", fontSize: 32, color: "#ffffff", align: "center" };
+  const outlined = { ...text, stroke: "#123456", strokeWidth: 3 };
+  assert.deepEqual(reelTextSchema.parse(text), text);
+  assert.deepEqual(reelTextSchema.parse(outlined), outlined);
+  assert.equal(reelTextSchema.safeParse({ ...outlined, strokeWidth: -1 }).success, false);
+  assert.equal(reelTextSchema.safeParse({ ...outlined, stroke: "invalid" }).success, false);
+});
 
 test("trackEnd uses the furthest clip end", () => {
   const value = track({

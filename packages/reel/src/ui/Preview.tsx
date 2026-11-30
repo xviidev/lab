@@ -13,11 +13,11 @@ import {
 import { renderFrame } from "../engine/renderer";
 import { AudioPreview, audioSourceKey } from "../engine/audio-preview";
 import type { usePreviewProxies } from "./use-preview-proxies";
-import { Play, Pause, SkipBack, SkipForward, Film, Shapes, Type, Repeat2 } from "lucide-react";
+import { Play, Pause, SkipBack, SkipForward, Film, Shapes, Type, Repeat2, Maximize, Minimize } from "lucide-react";
 import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from "@evetry/ui/components/ui/empty";
 import { attachCanvasEditing, drawCanvasSelection } from "../engine/canvas-editing";
 
-function PlaybackControls({ preparing = false }: { preparing?: boolean }) {
+function PlaybackControls({ preparing, expanded, toggleFullscreen }: { preparing: boolean; expanded: boolean; toggleFullscreen: () => void }) {
   const { project, playhead, playing, looping, setPlaying, setPlayhead, setLooping } = useReel(
     useShallow((s) => ({
       project: s.project,
@@ -61,6 +61,9 @@ function PlaybackControls({ preparing = false }: { preparing?: boolean }) {
       <output className="shrink-0 text-xs tabular-nums" aria-label={`${playhead.toFixed(2)} dari ${duration.toFixed(2)} detik`} title={`${playhead.toFixed(2)} / ${duration.toFixed(2)} dtk`}>
         {playhead.toFixed(2)}<span className="hidden sm:inline"> / {duration.toFixed(2)} dtk</span>
       </output>
+      <Button size="icon-sm" variant="ghost" className="min-h-11 min-w-11 shrink-0 sm:min-h-0 sm:min-w-0"
+        aria-label={expanded ? "Keluar layar penuh" : "Layar penuh"} title={expanded ? "Keluar layar penuh" : "Layar penuh"}
+        disabled={!duration && !expanded} onClick={toggleFullscreen}>{expanded ? <Minimize /> : <Maximize />}</Button>
     </div>
   );
 }
@@ -68,6 +71,44 @@ function PlaybackControls({ preparing = false }: { preparing?: boolean }) {
 export function Preview({ proxies, onSelect, onAdd }: { proxies: ReturnType<typeof usePreviewProxies>; onSelect: () => void; onAdd: (kind: string) => void }) {
   const project = useReel((s) => s.project);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const surface = useRef<HTMLElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const redraw = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    const section = surface.current;
+    if (!section) return;
+    const sync = () => setExpanded(document.fullscreenElement === section || section.hasAttribute("popover"));
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && section.hasAttribute("popover")) section.hidePopover();
+    };
+    const popoverChanged = () => {
+      if (!section.matches(":popover-open")) section.removeAttribute("popover");
+      sync();
+    };
+    document.addEventListener("fullscreenchange", sync);
+    section.addEventListener("toggle", popoverChanged);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("fullscreenchange", sync);
+      section.removeEventListener("toggle", popoverChanged);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [project?.id]);
+  useEffect(() => { redraw.current?.(); }, [expanded]);
+  const toggleFullscreen = async () => {
+    const section = surface.current;
+    if (!section) return;
+    if (document.fullscreenElement === section) { await document.exitFullscreen(); return; }
+    if (section.hasAttribute("popover")) { section.hidePopover(); return; }
+    try {
+      await section.requestFullscreen();
+    } catch {
+      if (!section.isConnected) return;
+      if (!section.showPopover) { setError("Layar penuh tidak tersedia di browser ini."); return; }
+      section.setAttribute("popover", "manual");
+      section.showPopover();
+    }
+  };
   const [error, setError] = useState("");
   const [buffering, setBuffering] = useState(false);
   const select = useRef(onSelect); select.current = onSelect;
@@ -191,7 +232,8 @@ export function Preview({ proxies, onSelect, onAdd }: { proxies: ReturnType<type
               if (visible.height !== working.height)
                 visible.height = working.height;
               visible.getContext("2d")?.drawImage(working, 0, 0);
-              if (!state.playing) drawCanvasSelection(visible, document, state.selectedClipId, time);
+              if (!state.playing && !surface.current?.hasAttribute("data-preview-expanded"))
+                drawCanvasSelection(visible, document, state.selectedClipId, time);
               paintedFrame = frameIndex;
               paintedEpoch = version;
               paintedDocument = state.project;
@@ -300,6 +342,7 @@ export function Preview({ proxies, onSelect, onAdd }: { proxies: ReturnType<type
       if (edited) draftProject = null;
       if (edited || state.playhead !== previous.playhead || state.selectedClipId !== previous.selectedClipId) requestFrame();
     });
+    redraw.current = () => { epoch++; requestFrame(); };
     const detach = canvas.current ? attachCanvasEditing(canvas.current, document => {
       draftProject = document; epoch++; requestFrame();
     }, () => select.current()) : () => {};
@@ -309,6 +352,7 @@ export function Preview({ proxies, onSelect, onAdd }: { proxies: ReturnType<type
     if (useReel.getState().playing) start();
     return () => {
       stopped = true;
+      redraw.current = null;
       playRequest++;
       epoch++;
       unsubscribe();
@@ -322,16 +366,18 @@ export function Preview({ proxies, onSelect, onAdd }: { proxies: ReturnType<type
   if (!project) return null;
   return (
     <section
-      className="flex min-h-0 flex-1 flex-col gap-3 p-3"
+      ref={surface} data-preview-expanded={expanded || undefined}
+      className={expanded ? "fixed inset-0 m-0 flex h-dvh w-screen max-w-none flex-col gap-3 border-0 bg-background p-3 text-foreground" : "flex min-h-0 flex-1 flex-col gap-3 p-3"}
       aria-label="Preview"
     >
-      <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-muted/40">
+      <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-muted/40" style={expanded ? { containerType: "size" } : undefined}>
         <canvas
           ref={canvas}
-          tabIndex={0}
+          tabIndex={expanded ? -1 : 0}
           aria-label="Pratinjau komposisi"
           className="max-h-full max-w-full touch-none object-contain"
-          style={{ aspectRatio: `${project.width}/${project.height}` }}
+          style={{ aspectRatio: `${project.width}/${project.height}`,
+            ...(expanded && { width: `min(100cqw, ${100 * project.width / project.height}cqh)`, pointerEvents: "none" }) }}
         />
         {timelineDuration(project) === 0 && <div className="absolute inset-0 flex items-center justify-center bg-background/95">
           <Empty><EmptyHeader><EmptyTitle>Belum ada klip</EmptyTitle><EmptyDescription>Tambahkan media, teks, atau elemen.</EmptyDescription></EmptyHeader>
@@ -350,7 +396,7 @@ export function Preview({ proxies, onSelect, onAdd }: { proxies: ReturnType<type
           {error}
         </p>
       )}
-      {proxies.assets.length > 0 && (
+      {!expanded && proxies.assets.length > 0 && (
         <div className="flex max-h-28 flex-col gap-2 overflow-y-auto">
           {proxies.assets.map((asset) => {
             const status = proxies.states[asset.id];
@@ -385,7 +431,7 @@ export function Preview({ proxies, onSelect, onAdd }: { proxies: ReturnType<type
           })}
         </div>
       )}
-      <PlaybackControls preparing={proxies.busy} />
+      <PlaybackControls preparing={proxies.busy} expanded={expanded} toggleFullscreen={toggleFullscreen} />
     </section>
   );
 }

@@ -19,16 +19,22 @@ export const reelTransformSchema = z.object({
   opacity: z.number().min(0).max(1),
 });
 
+const color = z.string().regex(/^#[\da-f]{6}$/i);
 export const reelTextSchema = z.object({
   value: z.string().max(2000),
   fontSize: z.number().finite().positive(),
-  color: z.string().regex(/^#[\da-f]{6}$/i),
+  color,
+  stroke: color.optional(),
+  strokeWidth: z.number().finite().min(0).max(100).optional(),
+  boxWidth: z.number().finite().min(1).max(10000).optional(),
+  background: z.object({
+    color, opacity: z.number().min(0).max(1), padding: z.number().min(0).max(200),
+  }).optional(),
   align: z.enum(["left", "center", "right"]),
   fontFamily: z.enum(["Figtree", "Outfit"]).optional(),
   fontWeight: z.union([z.literal(400), z.literal(600), z.literal(700)]).optional(),
 });
 
-const color = z.string().regex(/^#[\da-f]{6}$/i);
 export const reelNodeAnimationSchema = z.object({
   enter: z.enum(["none", "fade", "slide", "pop", "soft-pop"]),
   duration: z.number().finite().min(0.05).max(5),

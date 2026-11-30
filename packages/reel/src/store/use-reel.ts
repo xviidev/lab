@@ -5,6 +5,7 @@ import {
   sortedClips,
   timelineDuration,
   type ReelClip,
+  type ReelText,
   type ReelProject,
   type ReelTrack,
   type ReelTransition,
@@ -15,6 +16,8 @@ import { magneticProject, reorderVideo } from "../engine/magnetic-timeline";
 const HISTORY_LIMIT = 50;
 
 type ReelState = {
+  copiedTextStyle: Omit<ReelText, "value" | "boxWidth"> | null;
+  copyTextStyle: (text: ReelText) => void;
   project: ReelProject | null;
   selectedClipId: string | null;
   playhead: number;
@@ -66,6 +69,8 @@ function mapTrack(
 }
 
 export const useReel = create<ReelState>((set, get) => ({
+  copiedTextStyle: null,
+  copyTextStyle: ({ value: _value, boxWidth: _width, ...style }) => set({ copiedTextStyle: style }),
   project: null,
   selectedClipId: null,
   playhead: 0,

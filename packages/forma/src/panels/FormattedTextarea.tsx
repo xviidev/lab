@@ -35,7 +35,7 @@ export function FormattedTextarea({ id, value, formats, onChange, rows, maxLengt
       {tools.filter(tool => formats.includes(tool.format)).map(({ format, label, icon: Icon }) =>
         <InputGroupButton key={format} type="button" variant="ghost" size="xs" aria-label={label} title={label}
           onMouseDown={event => event.preventDefault()} onClick={() => apply(format)}>
-          <Icon data-icon="inline-start" />{label}
+          <Icon data-icon="inline-start" />
         </InputGroupButton>)}
     </InputGroupAddon>}
   </InputGroup>
